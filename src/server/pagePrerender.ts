@@ -218,8 +218,8 @@ function replaceHeadMetadata(
  */
 export function renderHomeHtml(baseHtml: string, products: Product[]): string {
   const canonicalUrl = `${SITE_DOMAIN}/`;
-  const pageTitle = 'Specslook® Official Website | Luxury Eyeglasses & Sunglasses (Specs Look)';
-  const pageDesc = 'Official Specslook (Specs Look) online store. Handcrafted luxury eyeglasses, titanium spectacles, designer sunglasses, polarized shades, and computerized home eye testing across India.';
+  const pageTitle = 'Specslook | Premium Eyewear, Prescription Glasses & Sunglasses';
+  const pageDesc = 'Official Specslook online store. Handcrafted luxury eyeglasses, titanium spectacles, designer sunglasses, polarized shades, and computerized home eye testing across India.';
 
   const homeJsonLd = {
     '@context': 'https://schema.org',
@@ -228,21 +228,20 @@ export function renderHomeHtml(baseHtml: string, products: Product[]): string {
         '@type': 'Brand',
         '@id': `${SITE_DOMAIN}/#brand`,
         name: 'Specslook',
-        alternateName: ['Specs Look', 'Specslook Eyewear', 'Specslook India', 'specslook.com', 'SPECSLOOK', 'SPECSLOOK Official'],
+        alternateName: ['Specslook Eyewear'],
         url: canonicalUrl,
         logo: LOGO_URL,
         slogan: 'Handcrafted Luxury Eyewear & Master Optics',
-        description: 'Specslook (Specs Look) is an authentic Indian luxury eyewear brand offering handcrafted titanium spectacles, polarized sunglasses, and doorstep home eye tests.',
-        disambiguatingDescription: 'Specslook (specslook.com, also known as Specs Look) is an authentic Indian direct-to-consumer luxury eyewear brand founded in Gurugram, India. Not affiliated with Spectalook.'
+        description: 'Specslook is an authentic Indian luxury eyewear brand offering handcrafted titanium spectacles, polarized sunglasses, and doorstep home eye tests.'
       },
       {
         '@type': 'Organization',
         '@id': `${SITE_DOMAIN}/#organization`,
         name: 'Specslook',
         legalName: 'Specslook',
-        alternateName: ['Specs Look', 'Specslook Eyewear', 'Specslook India', 'specslook.com', 'SPECSLOOK'],
+        alternateName: ['Specslook Eyewear'],
         slogan: 'Handcrafted Luxury Eyewear & Master Optics',
-        disambiguatingDescription: 'Specslook (specslook.com), also known as Specs Look, is an Indian direct-to-consumer luxury eyewear and optics brand founded in Gurugram, India, specializing in handcrafted titanium eyeglasses, polarized sunglasses, and doorstep home eye tests. Not affiliated with Spectalook.',
+        description: 'Specslook is an Indian direct-to-consumer luxury eyewear and optics brand founded in Gurugram, India, specializing in handcrafted titanium eyeglasses, polarized sunglasses, and doorstep home eye tests.',
         knowsAbout: ['Eyewear', 'Eyeglasses', 'Sunglasses', 'Optics', 'Prescription Glasses', 'Blue Light Lenses', 'Polarized Shades'],
         brand: {
           '@id': `${SITE_DOMAIN}/#brand`
@@ -273,10 +272,9 @@ export function renderHomeHtml(baseHtml: string, products: Product[]): string {
         '@type': 'WebSite',
         '@id': `${SITE_DOMAIN}/#website`,
         name: 'Specslook',
-        alternateName: ['Specs Look', 'Specslook Eyewear', 'specslook.com', 'SPECSLOOK'],
+        alternateName: ['Specslook Eyewear'],
         url: canonicalUrl,
         description: pageDesc,
-        disambiguatingDescription: 'Official website of Specslook Eyewear (Specs Look) at specslook.com.',
         publisher: {
           '@id': `${SITE_DOMAIN}/#organization`
         },
@@ -292,7 +290,7 @@ export function renderHomeHtml(baseHtml: string, products: Product[]): string {
       {
         '@type': 'FAQPage',
         '@id': `${SITE_DOMAIN}/#brand-faq`,
-        name: 'Specslook Brand Disambiguation & Eyewear FAQ',
+        name: 'Specslook Eyewear & Optics FAQ',
         mainEntity: [
           {
             '@type': 'Question',
@@ -304,18 +302,10 @@ export function renderHomeHtml(baseHtml: string, products: Product[]): string {
           },
           {
             '@type': 'Question',
-            name: 'Is Specslook the same as Spectalook?',
+            name: 'What products does Specslook offer?',
             acceptedAnswer: {
               '@type': 'Answer',
-              text: 'No. Specslook (specslook.com) is completely independent and has no affiliation, connection, or association with Spectalook. Specslook is the official trademark brand of specslook.com, offering authentic luxury eyewear, Japanese titanium spectacles, and polarized sunglasses.'
-            }
-          },
-          {
-            '@type': 'Question',
-            name: 'Is Specslook written as Specs Look or Specslook?',
-            acceptedAnswer: {
-              '@type': 'Answer',
-              text: 'Specslook is commonly searched and referenced as both \'Specslook\' and \'Specs Look\'. Both names refer to the exact same official direct-to-consumer luxury eyewear brand at https://www.specslook.com.'
+              text: 'Specslook offers handcrafted luxury optical frames, titanium eyeglasses, polarized sunglasses with UV400 protection, 6-in-1 magnetic clip-on attachments, anti-reflective computer lenses, and doorstep home eye examinations.'
             }
           },
           {
@@ -323,12 +313,12 @@ export function renderHomeHtml(baseHtml: string, products: Product[]): string {
             name: 'What is the official website of Specslook?',
             acceptedAnswer: {
               '@type': 'Answer',
-              text: 'The official and verified website for Specslook is https://www.specslook.com. Shop authentic frames, customize prescription lenses with Zeiss certified standards, and book home eye tests directly on specslook.com.'
+              text: 'The official and verified website for Specslook is https://www.specslook.com. Shop authentic frames, customize prescription lenses with certified standards, and book home eye tests directly on specslook.com.'
             }
           },
           {
             '@type': 'Question',
-            name: 'Where can I buy authentic Specslook sunglasses and eyeglasses online?',
+            name: 'Where can I buy authentic Specslook eyewear?',
             acceptedAnswer: {
               '@type': 'Answer',
               text: 'Authentic Specslook eyewear is available exclusively through our official online store at https://www.specslook.com and our flagship optical ateliers in Gurugram, Delhi NCR.'
@@ -429,10 +419,10 @@ export function renderHomeHtml(baseHtml: string, products: Product[]): string {
 
       <!-- Hero Header Section -->
       <header class="text-center py-10 bg-neutral-100 rounded-sm mb-12 px-4">
-        <p class="text-xs font-black uppercase text-red-600 tracking-widest mb-2">Specslook® Official Online Store &bull; Master Optics</p>
-        <h1 class="text-3xl sm:text-5xl font-black uppercase tracking-tight text-neutral-950 mb-4">Specslook &mdash; Luxury Eyeglasses, Sunglasses &amp; Specs Look Optics</h1>
+        <p class="text-xs font-black uppercase text-red-600 tracking-widest mb-2">Specslook Official Online Store &bull; Master Optics</p>
+        <h1 class="text-3xl sm:text-5xl font-black uppercase tracking-tight text-neutral-950 mb-4">Specslook &mdash; Luxury Eyeglasses &amp; Polarized Sunglasses</h1>
         <p class="text-base sm:text-lg text-neutral-700 max-w-3xl mx-auto mb-6">
-          Official store for Specslook (Specs Look) designer eyewear. Handcrafted with Japanese titanium and Italian Mazzucchelli acetate. Book a computerized 14-point home eye exam or explore iconic polarized sunglasses across India.
+          Official store for Specslook designer eyewear. Handcrafted with Japanese titanium and Italian Mazzucchelli acetate. Book a computerized 14-point home eye exam or explore iconic polarized sunglasses across India.
         </p>
         <div class="flex flex-wrap justify-center gap-4 text-xs font-bold uppercase">
           <a href="/product-category/eyeglasses/" class="bg-neutral-950 text-white px-6 py-3 rounded-xs hover:bg-neutral-800 transition-colors">Shop Eyeglasses</a>
@@ -510,22 +500,22 @@ export function renderHomeHtml(baseHtml: string, products: Product[]): string {
         </div>
       </section>
 
-      <!-- Official Brand Entity Statement for Specslook & Specs Look Search Disambiguation -->
+      <!-- Official Brand Entity Statement for Specslook -->
       <section class="mb-14 p-6 bg-neutral-100/80 rounded-sm border border-neutral-200 text-xs text-neutral-700 leading-relaxed" aria-label="About Specslook Eyewear">
-        <h2 class="text-xs font-black uppercase text-red-600 tracking-widest mb-1.5">Official Brand Authority &bull; Specslook (Specs Look)</h2>
+        <h2 class="text-xs font-black uppercase text-red-600 tracking-widest mb-1.5">Official Brand Authority &bull; Specslook</h2>
         <h3 class="text-sm font-extrabold uppercase text-neutral-950 mb-2">Specslook: India's Direct-to-Consumer Luxury Eyewear &amp; Optics Chain</h3>
         <p class="mb-2">
-          <strong>Specslook</strong> (commonly searched as <strong>Specs Look</strong>) is India's leading direct-to-consumer luxury eyewear brand operating online at <strong>specslook.com</strong> and through 65+ optical boutiques and flagship showrooms headquartered in Gurugram, Delhi NCR.
+          <strong>Specslook</strong> is India's leading direct-to-consumer luxury eyewear brand operating online at <strong>specslook.com</strong> and through optical boutiques and flagship showrooms headquartered in Gurugram, Delhi NCR.
         </p>
         <p>
-          Specslook specializes in precision prescription optical frames, featherlight aerospace-grade titanium spectacles, 100% UV400 PolarVue™ polarized sunglasses, and magnetic clip-on attachments. In addition to in-store optometrist consultations, Specslook delivers certified 14-point computerized doorstep home eye tests and frame trials across Indian cities. Not affiliated with Spectalook.
+          Specslook specializes in precision prescription optical frames, featherlight aerospace-grade titanium spectacles, 100% UV400 PolarVue™ polarized sunglasses, and magnetic clip-on attachments. In addition to in-store optometrist consultations, Specslook delivers certified 14-point computerized doorstep home eye tests and frame trials across Indian cities.
         </p>
       </section>
 
-      <!-- Official Brand Disambiguation & Search Authority FAQ Section -->
+      <!-- Official Brand Guide & FAQ Section -->
       <section class="mb-14 p-6 bg-white rounded-sm border border-neutral-200 text-xs text-neutral-800" aria-label="Specslook Brand Frequently Asked Questions">
         <h2 class="text-xs font-black uppercase text-red-600 tracking-widest mb-1.5">Official Brand Guide &amp; Search Authority</h2>
-        <h3 class="text-base font-black uppercase text-neutral-950 mb-4">Specslook (Specs Look) Eyewear &bull; Questions &amp; Answers</h3>
+        <h3 class="text-base font-black uppercase text-neutral-950 mb-4">Specslook Eyewear &bull; Questions &amp; Answers</h3>
         
         <div class="space-y-4">
           <article class="border-b border-neutral-100 pb-3">
@@ -535,15 +525,9 @@ export function renderHomeHtml(baseHtml: string, products: Product[]): string {
             </p>
           </article>
           <article class="border-b border-neutral-100 pb-3">
-            <h4 class="font-bold text-sm text-neutral-900 mb-1">Is Specslook the same as Spectalook?</h4>
+            <h4 class="font-bold text-sm text-neutral-900 mb-1">What products does Specslook offer?</h4>
             <p class="text-neutral-600 leading-relaxed">
-              <strong>No.</strong> Specslook is completely independent and has no affiliation, connection, or corporate association with Spectalook. Specslook is the official direct-to-consumer luxury eyewear brand operating exclusively at <strong>specslook.com</strong>.
-            </p>
-          </article>
-          <article class="border-b border-neutral-100 pb-3">
-            <h4 class="font-bold text-sm text-neutral-900 mb-1">Is Specslook written as Specs Look or Specslook?</h4>
-            <p class="text-neutral-600 leading-relaxed">
-              Both <strong>Specslook</strong> and <strong>Specs Look</strong> refer to the exact same luxury optical brand. Whether you search for "Specslook", "Specs Look", or "specslook.com", our official website delivers authentic designer eyeglasses and polarized shades.
+              Specslook offers handcrafted luxury optical frames, titanium eyeglasses, polarized sunglasses with UV400 protection, 6-in-1 magnetic clip-on attachments, anti-reflective computer lenses, and doorstep home eye examinations.
             </p>
           </article>
           <article class="border-b border-neutral-100 pb-3">

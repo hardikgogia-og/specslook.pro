@@ -103,18 +103,17 @@ export function updateJsonLd(params: {
   const { canonicalUrl, product, breadcrumbs } = params;
   const schemas: any[] = [];
 
-  // 0. Brand Schema (for strict brand query & typo disambiguation: Specslook & Specs Look)
+  // 0. Brand Schema
   schemas.push({
     '@context': 'https://schema.org',
     '@type': 'Brand',
     '@id': `${SITE_DOMAIN}/#brand`,
     name: 'Specslook',
-    alternateName: ['Specs Look', 'Specslook Eyewear', 'Specslook India', 'specslook.com'],
+    alternateName: ['Specslook Eyewear'],
     url: `${SITE_DOMAIN}/`,
     logo: `${SITE_DOMAIN}/shop-logopng.png`,
     slogan: 'Handcrafted Luxury Eyewear & Master Optics',
-    description: 'Specslook (Specs Look) is an authentic Indian luxury eyewear brand offering handcrafted titanium spectacles, polarized sunglasses, and doorstep home eye tests.',
-    disambiguatingDescription: 'Specslook (specslook.com, also known as Specs Look) is an authentic Indian direct-to-consumer luxury eyewear brand founded in Gurugram, India. Not affiliated with Spectalook.'
+    description: 'Specslook is an authentic Indian luxury eyewear brand offering handcrafted titanium spectacles, polarized sunglasses, and doorstep home eye tests.'
   });
 
   // 1. Organization Schema
@@ -124,7 +123,7 @@ export function updateJsonLd(params: {
     '@id': `${SITE_DOMAIN}/#organization`,
     name: 'Specslook',
     legalName: 'Specslook',
-    alternateName: ['Specs Look', 'Specslook Eyewear', 'Specslook India', 'specslook.com'],
+    alternateName: ['Specslook Eyewear'],
     url: `${SITE_DOMAIN}/`,
     logo: {
       '@type': 'ImageObject',
@@ -133,7 +132,7 @@ export function updateJsonLd(params: {
       height: '512'
     },
     slogan: 'Handcrafted Luxury Eyewear & Master Optics',
-    disambiguatingDescription: 'Specslook (specslook.com), also known as Specs Look, is an Indian direct-to-consumer luxury eyewear and optics brand founded in Gurugram, India, specializing in handcrafted titanium eyeglasses, polarized sunglasses, and doorstep home eye tests. Not affiliated with Spectalook.',
+    description: 'Specslook is an Indian direct-to-consumer luxury eyewear and optics brand founded in Gurugram, India, specializing in handcrafted titanium eyeglasses, polarized sunglasses, and doorstep home eye tests.',
     knowsAbout: ['Eyewear', 'Eyeglasses', 'Sunglasses', 'Optics', 'Prescription Glasses', 'Blue Light Lenses', 'Polarized Shades'],
     brand: {
       '@id': `${SITE_DOMAIN}/#brand`
@@ -167,10 +166,9 @@ export function updateJsonLd(params: {
     '@type': 'WebSite',
     '@id': `${SITE_DOMAIN}/#website`,
     name: 'Specslook',
-    alternateName: ['Specs Look', 'Specslook Eyewear', 'specslook.com'],
+    alternateName: ['Specslook Eyewear'],
     url: `${SITE_DOMAIN}/`,
-    description: 'Official Specslook (Specs Look) online store. Luxury handcrafted eyewear, designer sunglasses, prescription lenses, and home eye tests across India.',
-    disambiguatingDescription: 'Official website of Specslook Eyewear (Specs Look) at specslook.com.',
+    description: 'Official Specslook online store. Luxury handcrafted eyewear, designer sunglasses, prescription lenses, and home eye tests across India.',
     publisher: {
       '@id': `${SITE_DOMAIN}/#organization`
     },

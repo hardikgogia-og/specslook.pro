@@ -72,8 +72,8 @@ const AppContent: React.FC = () => {
 
     if (currentView === 'home') {
       updateSEO({
-        title: 'Specslook® Official Website | Luxury Eyeglasses & Sunglasses (Specs Look)',
-        description: 'Official Specslook (Specs Look) online store. Handcrafted luxury eyeglasses, titanium spectacles, designer sunglasses, polarized shades, and computerized home eye testing across India.',
+        title: 'Specslook | Premium Eyewear, Prescription Glasses & Sunglasses',
+        description: 'Official Specslook online store. Handcrafted luxury eyeglasses, titanium spectacles, designer sunglasses, polarized shades, and computerized home eye testing across India.',
         canonicalPath: '/',
         breadcrumbs: [{ name: 'Home', url: '/' }]
       });

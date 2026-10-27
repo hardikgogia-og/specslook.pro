@@ -2,6 +2,30 @@ import fs from 'fs';
 import path from 'path';
 
 export default function handler(req: any, res: any) {
+  const urlPath = (req.url || '').split('?')[0].toLowerCase();
+
+  // Safety redirect: If a legitimate category request reaches legacy handler, 301 redirect to canonical category
+  if (urlPath.includes('/category/eyeglasses') || urlPath.includes('/category/optical') || urlPath.includes('/category/eyewear') || urlPath.includes('/category/frames')) {
+    res.statusCode = 301;
+    res.setHeader('Location', 'https://www.specslook.com/product-category/eyeglasses/');
+    return res.end();
+  }
+  if (urlPath.includes('/category/sunglasses') || urlPath.includes('/category/shades')) {
+    res.statusCode = 301;
+    res.setHeader('Location', 'https://www.specslook.com/product-category/sunglasses/');
+    return res.end();
+  }
+  if (urlPath.includes('/category/attachments')) {
+    res.statusCode = 301;
+    res.setHeader('Location', 'https://www.specslook.com/product-category/attachments/');
+    return res.end();
+  }
+  if (urlPath.includes('/category/polarized')) {
+    res.statusCode = 301;
+    res.setHeader('Location', 'https://www.specslook.com/product-category/polarized/');
+    return res.end();
+  }
+
   // Return HTTP 410 Gone with noindex headers to permanently purge legacy WordPress spam from Google's index
   res.statusCode = 410;
   if (typeof res.status === 'function') {

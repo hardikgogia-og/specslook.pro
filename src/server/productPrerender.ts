@@ -43,25 +43,24 @@ export function renderProductHtml(baseHtml: string, product: Product): string {
         '@type': 'Brand',
         '@id': `${SITE_DOMAIN}/#brand`,
         name: 'Specslook',
-        alternateName: ['Specs Look', 'Specslook Eyewear', 'Specslook India', 'specslook.com', 'SPECSLOOK', 'SPECSLOOK Official'],
+        alternateName: ['Specslook Eyewear'],
         url: `${SITE_DOMAIN}/`,
         logo: `${SITE_DOMAIN}/shop-logopng.png`,
         slogan: 'Handcrafted Luxury Eyewear & Master Optics',
-        description: 'Specslook (Specs Look) is an authentic Indian luxury eyewear brand offering handcrafted titanium spectacles, polarized sunglasses, and doorstep home eye tests.',
-        disambiguatingDescription: 'Specslook (specslook.com, also known as Specs Look) is an authentic Indian direct-to-consumer luxury eyewear brand founded in Gurugram, India. Not affiliated with Spectalook.'
+        description: 'Specslook is an authentic Indian luxury eyewear brand offering handcrafted titanium spectacles, polarized sunglasses, and doorstep home eye tests.'
       },
       {
         '@type': 'Organization',
         '@id': `${SITE_DOMAIN}/#organization`,
         name: 'Specslook',
         legalName: 'Specslook',
-        alternateName: ['Specs Look', 'Specslook Eyewear', 'Specslook India', 'specslook.com', 'SPECSLOOK'],
+        alternateName: ['Specslook Eyewear'],
         url: `${SITE_DOMAIN}/`,
         logo: `${SITE_DOMAIN}/shop-logopng.png`,
         telephone: '+91-8368853448',
         email: 'info@specslook.com',
         slogan: 'Handcrafted Luxury Eyewear & Master Optics',
-        disambiguatingDescription: 'Specslook (specslook.com), also known as Specs Look, is an Indian direct-to-consumer luxury eyewear and optics brand founded in Gurugram, India, specializing in handcrafted titanium eyeglasses, polarized sunglasses, and doorstep home eye tests. Not affiliated with Spectalook.',
+        description: 'Specslook is an Indian direct-to-consumer luxury eyewear and optics brand founded in Gurugram, India, specializing in handcrafted titanium eyeglasses, polarized sunglasses, and doorstep home eye tests.',
         knowsAbout: ['Eyewear', 'Eyeglasses', 'Sunglasses', 'Optics', 'Prescription Glasses', 'Blue Light Lenses', 'Polarized Shades'],
         brand: {
           '@id': `${SITE_DOMAIN}/#brand`

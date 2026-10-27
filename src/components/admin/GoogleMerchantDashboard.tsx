@@ -377,9 +377,9 @@ export const GoogleMerchantDashboard: React.FC<Props> = ({ products }) => {
 
           <div className="p-3.5 bg-neutral-950/70 border border-neutral-800 rounded-xs space-y-1.5">
             <span className="inline-block px-2 py-0.5 bg-emerald-950 text-emerald-300 border border-emerald-800 font-bold rounded-xs text-[10px]">Step 3: Entity Ingestion</span>
-            <p className="font-bold text-neutral-200">Overriding Typo Heuristic</p>
+            <p className="font-bold text-neutral-200">Consolidated Brand Entity</p>
             <p className="text-neutral-400 text-[11px] leading-relaxed">
-              Our live server delivers rich FAQPage JSON-LD and HTML answering "Is Specslook related to Spectalook? No". Google uses this to override the typo prompt.
+              Our live server delivers unified WebSite and Organization JSON-LD asserting Specslook as the authoritative entity, enabling Google to associate all branded queries directly with specslook.com.
             </p>
           </div>
         </div>

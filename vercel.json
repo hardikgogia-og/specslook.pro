@@ -65,18 +65,34 @@
   ],
   "redirects": [
     {
-      "source": "/",
+      "source": "/:path*",
       "has": [
         {
-          "type": "query",
-          "key": "p"
+          "type": "host",
+          "value": "specslook.com"
         }
       ],
-      "destination": "/api/legacy-handler",
-      "permanent": false
+      "destination": "https://www.specslook.com/:path*",
+      "permanent": true
     },
     { "source": "/home", "destination": "/", "permanent": true },
     { "source": "/home/", "destination": "/", "permanent": true },
+    { "source": "/category/eyeglasses", "destination": "/product-category/eyeglasses/", "permanent": true },
+    { "source": "/category/eyeglasses/:path*", "destination": "/product-category/eyeglasses/", "permanent": true },
+    { "source": "/category/sunglasses", "destination": "/product-category/sunglasses/", "permanent": true },
+    { "source": "/category/sunglasses/:path*", "destination": "/product-category/sunglasses/", "permanent": true },
+    { "source": "/category/optical", "destination": "/product-category/eyeglasses/", "permanent": true },
+    { "source": "/category/optical/:path*", "destination": "/product-category/eyeglasses/", "permanent": true },
+    { "source": "/category/eyewear", "destination": "/product-category/eyeglasses/", "permanent": true },
+    { "source": "/category/eyewear/:path*", "destination": "/product-category/eyeglasses/", "permanent": true },
+    { "source": "/category/frames", "destination": "/product-category/eyeglasses/", "permanent": true },
+    { "source": "/category/frames/:path*", "destination": "/product-category/eyeglasses/", "permanent": true },
+    { "source": "/category/shades", "destination": "/product-category/sunglasses/", "permanent": true },
+    { "source": "/category/shades/:path*", "destination": "/product-category/sunglasses/", "permanent": true },
+    { "source": "/category/attachments", "destination": "/product-category/attachments/", "permanent": true },
+    { "source": "/category/attachments/:path*", "destination": "/product-category/attachments/", "permanent": true },
+    { "source": "/category/polarized", "destination": "/product-category/polarized/", "permanent": true },
+    { "source": "/category/polarized/:path*", "destination": "/product-category/polarized/", "permanent": true },
     { "source": "/eyeglasses", "destination": "/product-category/eyeglasses/", "permanent": true },
     { "source": "/eyeglasses/", "destination": "/product-category/eyeglasses/", "permanent": true },
     { "source": "/eyewear", "destination": "/product-category/eyeglasses/", "permanent": true },
@@ -118,7 +134,8 @@
       "has": [
         {
           "type": "query",
-          "key": "p"
+          "key": "p",
+          "value": "^[0-9]+$"
         }
       ],
       "destination": "/api/legacy-handler"

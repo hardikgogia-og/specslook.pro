@@ -45,6 +45,17 @@ try {
 }
 
 // Enable CORS and rich JSON body parsing (including base64 product images from local system)
+// Canonical Host Enforcement: 301 permanent redirect apex domain (specslook.com) to https://www.specslook.com
+app.use((req: Request, res: Response, next: NextFunction) => {
+  const host = req.headers['x-forwarded-host'] || req.headers.host || '';
+  const hostStr = Array.isArray(host) ? host[0] : host;
+  const cleanHost = hostStr.split(':')[0].toLowerCase();
+  if (cleanHost === 'specslook.com') {
+    return res.redirect(301, 'https://www.specslook.com' + (req.originalUrl || req.url));
+  }
+  next();
+});
+
 app.use(cors());
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
@@ -178,6 +189,22 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 
 // 301 Permanent Redirects for legacy & shorthand URLs to preserve search equity without chains or loops
 const legacy301Redirects: Record<string, string> = {
+  '/category/eyeglasses': '/product-category/eyeglasses/',
+  '/category/eyeglasses/': '/product-category/eyeglasses/',
+  '/category/sunglasses': '/product-category/sunglasses/',
+  '/category/sunglasses/': '/product-category/sunglasses/',
+  '/category/optical': '/product-category/eyeglasses/',
+  '/category/optical/': '/product-category/eyeglasses/',
+  '/category/eyewear': '/product-category/eyeglasses/',
+  '/category/eyewear/': '/product-category/eyeglasses/',
+  '/category/frames': '/product-category/eyeglasses/',
+  '/category/frames/': '/product-category/eyeglasses/',
+  '/category/shades': '/product-category/sunglasses/',
+  '/category/shades/': '/product-category/sunglasses/',
+  '/category/attachments': '/product-category/attachments/',
+  '/category/attachments/': '/product-category/attachments/',
+  '/category/polarized': '/product-category/polarized/',
+  '/category/polarized/': '/product-category/polarized/',
   '/home': '/',
   '/home/': '/',
   '/eyeglasses': '/product-category/eyeglasses/',

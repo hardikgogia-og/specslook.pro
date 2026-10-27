@@ -846,13 +846,13 @@ export const HomeView: React.FC = () => {
               Official Specslook Eyewear &bull; Gurugram, India
             </h2>
             <h3 className="text-lg sm:text-xl font-black text-neutral-900 uppercase tracking-tight mb-2.5">
-              Specslook (Specs Look) &mdash; Handcrafted Titanium Eyeglasses &amp; Polarized Optics
+              Specslook &mdash; Handcrafted Titanium Eyeglasses &amp; Polarized Optics
             </h3>
             <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed mb-3">
-              <strong>Specslook</strong> (commonly searched as <strong>Specs Look</strong>) is India’s premier direct-to-consumer luxury eyewear brand, headquartered at Dreamz Mall in Gurugram, Haryana. Founded to challenge overpriced legacy optical retail, Specslook engineers master-grade Japanese titanium spectacles, Italian Mazzucchelli acetate frames, high-definition PolarVue™ polarized sunglasses, and 6-in-1 magnetic clip-on attachments.
+              <strong>Specslook</strong> is India’s premier direct-to-consumer luxury eyewear brand, headquartered at Dreamz Mall in Gurugram, Haryana. Founded to challenge overpriced legacy optical retail, Specslook engineers master-grade Japanese titanium spectacles, Italian Mazzucchelli acetate frames, high-definition PolarVue™ polarized sunglasses, and 6-in-1 magnetic clip-on attachments.
             </p>
             <p className="text-xs text-neutral-500 leading-relaxed">
-              With 65+ optical showrooms and 200+ partner clinics, Specslook offers certified 14-point computerized doorstep home eye tests, zero-cost frame trials, and prescription lens fitting across India. Official brand website: <span className="font-semibold text-neutral-700">specslook.com</span>. Not affiliated with Spectalook.
+              Specslook offers certified 14-point computerized doorstep home eye tests, zero-cost frame trials, and prescription lens fitting across India. Official brand website: <span className="font-semibold text-neutral-700">specslook.com</span>.
             </p>
           </div>
         </div>
