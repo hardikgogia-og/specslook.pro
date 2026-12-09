@@ -1,8 +1,49 @@
-import React, { useEffect, Suspense, lazy } from 'react';
+import React, { useEffect, Suspense, lazy, Component, type ErrorInfo, type ReactNode } from 'react';
 import { StoreProvider, useStore } from './context/StoreContext.tsx';
 import { Navbar } from './components/Navbar.tsx';
 import { Footer } from './components/Footer.tsx';
 import { CartDrawer } from './components/CartDrawer.tsx';
+
+class AppErrorBoundary extends Component<
+  { children: ReactNode },
+  { hasError: boolean; message: string }
+> {
+  declare props: { children: ReactNode };
+  state: { hasError: boolean; message: string } = { hasError: false, message: '' };
+
+  constructor(props: { children: ReactNode }) {
+    super(props);
+  }
+
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, message: error?.message || 'Unexpected application error' };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('Specslook ErrorBoundary caught:', error, info);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen bg-neutral-50 flex items-center justify-center p-6">
+          <div className="bg-white border border-neutral-200 rounded-xs p-6 max-w-md w-full text-center space-y-4 shadow-sm">
+            <h2 className="text-lg font-black uppercase text-neutral-900">Something went wrong</h2>
+            <p className="text-xs text-neutral-600">{this.state.message}</p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-5 py-2.5 uppercase tracking-wider cursor-pointer"
+            >
+              Reload Page
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 // Eager view for instant homepage first paint
 import { HomeView } from './views/HomeView.tsx';
@@ -42,7 +83,8 @@ const ViewLoadingFallback: React.FC = () => (
 );
 
 const AppContent: React.FC = () => {
-  const { currentView, viewParams, toastMessage } = useStore();
+  const { currentView, viewParams, toasts } = useStore();
+  const latestToast = toasts && toasts.length > 0 ? toasts[toasts.length - 1] : null;
 
   // Scroll to top on view change
   useEffect(() => {
@@ -314,10 +356,10 @@ const AppContent: React.FC = () => {
   return (
     <div className="min-h-screen flex flex-col bg-white selection:bg-red-600 selection:text-white">
       {/* Toast Notification Banner */}
-      {toastMessage && (
+      {latestToast && (
         <div className="fixed bottom-6 right-6 z-50 bg-neutral-900 text-white text-xs font-semibold px-4 py-3 rounded-xs shadow-2xl border border-neutral-700 flex items-center gap-2 animate-in fade-in slide-in-from-bottom-2 duration-200">
-          <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-          <span>{toastMessage}</span>
+          <div className={`w-2 h-2 rounded-full animate-pulse ${latestToast.type === 'error' ? 'bg-red-500' : 'bg-emerald-500'}`} />
+          <span>{latestToast.message}</span>
         </div>
       )}
 
@@ -356,8 +398,10 @@ const AppContent: React.FC = () => {
 
 export default function App() {
   return (
-    <StoreProvider>
-      <AppContent />
-    </StoreProvider>
+    <AppErrorBoundary>
+      <StoreProvider>
+        <AppContent />
+      </StoreProvider>
+    </AppErrorBoundary>
   );
 }

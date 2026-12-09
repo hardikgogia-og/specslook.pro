@@ -12,9 +12,12 @@ import {
   Mail,
   Eye,
   Check,
-  Glasses
+  Glasses,
+  Loader2,
+  AlertCircle
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
+import { createEyeTestBooking } from '../lib/firestoreStore.ts';
 
 export const HomeEyeTestView: React.FC = () => {
   const { showToast } = useStore();
@@ -32,15 +35,41 @@ export const HomeEyeTestView: React.FC = () => {
   });
 
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [bookingError, setBookingError] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name || !formData.phone || !formData.address || !formData.preferredDate) {
-      showToast('Please fill in required booking details', 'error');
+    setBookingError('');
+
+    const cleanPhone = formData.phone.replace(/\D/g, '');
+    if (!formData.name.trim() || cleanPhone.length < 10 || !formData.address.trim() || !formData.preferredDate) {
+      const msg = 'Please enter your name, a valid 10-digit phone number, address, and preferred date.';
+      setBookingError(msg);
+      showToast(msg, 'error');
       return;
     }
-    setSubmitted(true);
-    showToast('Home Eye Test appointment requested! Our optometrist coordinator will call to confirm.');
+
+    setSubmitting(true);
+    try {
+      await createEyeTestBooking({
+        name: formData.name,
+        phone: cleanPhone,
+        email: formData.email,
+        address: formData.address,
+        city: formData.city,
+        preferredDate: formData.preferredDate,
+        preferredSlot: formData.preferredTime
+      });
+      setSubmitted(true);
+      showToast('Home Eye Test appointment booked! Our optometrist coordinator will call to confirm.');
+    } catch (err: any) {
+      const msg = err?.message || 'Unable to save your appointment right now. Please try again.';
+      setBookingError(msg);
+      showToast(msg, 'error');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const steps = [
@@ -129,6 +158,12 @@ export const HomeEyeTestView: React.FC = () => {
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
+                {bookingError && (
+                  <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xs flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{bookingError}</span>
+                  </div>
+                )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1.5">
@@ -265,10 +300,20 @@ export const HomeEyeTestView: React.FC = () => {
                 <div className="pt-3">
                   <button
                     type="submit"
-                    className="w-full bg-neutral-950 text-white hover:bg-red-600 font-extrabold text-xs uppercase tracking-widest py-3.5 px-6 rounded-xs transition-colors shadow-md flex items-center justify-center gap-2"
+                    disabled={submitting}
+                    className="w-full bg-neutral-950 text-white hover:bg-red-600 disabled:bg-neutral-400 font-extrabold text-xs uppercase tracking-widest py-3.5 px-6 rounded-xs transition-colors shadow-md flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <Calendar className="w-4 h-4" />
-                    <span>Confirm Home Eye Test Booking</span>
+                    {submitting ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Scheduling Visit...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Calendar className="w-4 h-4" />
+                        <span>Confirm Home Eye Test Booking</span>
+                      </>
+                    )}
                   </button>
                   <p className="text-[11px] text-neutral-500 text-center mt-2">
                     Complimentary eye exam with any frame order. No forced purchase.

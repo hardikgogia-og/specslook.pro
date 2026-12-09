@@ -1,0 +1,232 @@
+{
+  "entities": {
+    "Customer": {
+      "title": "Customer",
+      "description": "Deduplicated Specslook customer profile keyed by sanitized phone number.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Customer full name"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Customer email address"
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 20,
+          "pattern": "^[0-9+\\-\\s]{10,20}$",
+          "description": "Customer phone number"
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400,
+          "description": "Delivery street address"
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Delivery city"
+        },
+        "latestRx": {
+          "type": "object",
+          "description": "Latest manual optical prescription values (OD/OS/PD) or null"
+        },
+        "totalOrders": {
+          "type": "integer",
+          "description": "Total order count incremented via FieldValue.increment"
+        },
+        "lastOrderAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest order or profile update"
+        }
+      },
+      "required": [
+        "name",
+        "email",
+        "phone",
+        "address",
+        "city",
+        "totalOrders",
+        "lastOrderAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Compact eyewear order record keyed by PayU transaction ID (txnid).",
+      "type": "object",
+      "properties": {
+        "txnid": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "PayU transaction ID"
+        },
+        "custPhone": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 20,
+          "description": "Customer sanitized phone"
+        },
+        "custName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Customer full name"
+        },
+        "custEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Customer email address"
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400,
+          "description": "Shipping street address"
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Shipping city"
+        },
+        "items": {
+          "type": "array",
+          "description": "Compact array of ordered items ({ id, name, qty, price, lensType, rx })"
+        },
+        "total": {
+          "type": "number",
+          "description": "Order total in INR"
+        },
+        "payStatus": {
+          "type": "string",
+          "enum": ["pending", "paid", "failed"],
+          "description": "Payment verification status"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["processing", "lens_fitting", "shipped", "delivered", "cancelled"],
+          "description": "Optical lab and shipping fulfillment status"
+        },
+        "courier": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Assigned courier partner name"
+        },
+        "tracking": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Courier AWB tracking number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of order creation"
+        }
+      },
+      "required": [
+        "txnid",
+        "custPhone",
+        "custName",
+        "custEmail",
+        "address",
+        "city",
+        "items",
+        "total",
+        "payStatus",
+        "status",
+        "courier",
+        "tracking",
+        "createdAt"
+      ]
+    },
+    "EyeTest": {
+      "title": "EyeTest",
+      "description": "Home Eye Test booking scheduled by a customer.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Patient or requester full name"
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 20,
+          "description": "Contact phone number"
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400,
+          "description": "Visit address"
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Visit city or NCR region"
+        },
+        "preferredDate": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 30,
+          "description": "Preferred visit date"
+        },
+        "preferredSlot": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 60,
+          "description": "Preferred time window"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["scheduled", "confirmed", "completed", "cancelled"],
+          "description": "Appointment status"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of booking"
+        }
+      },
+      "required": [
+        "name",
+        "phone",
+        "address",
+        "city",
+        "preferredDate",
+        "preferredSlot",
+        "status",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/customers/{phoneId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Deduplicated customer profiles keyed by sanitized phone number."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Compact eyewear orders keyed by txnid."
+    },
+    "/eye_tests/{testId}": {
+      "schema": { "$ref": "#/entities/EyeTest" },
+      "description": "Home Eye Test appointment bookings."
+    }
+  }
+}

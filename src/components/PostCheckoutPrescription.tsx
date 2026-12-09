@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import { Order, PrescriptionSubmission, ManualEyePower, OptometristAppointment } from '../types.ts';
 import { useStore } from '../context/StoreContext.tsx';
+import { compressPrescriptionPhoto } from '../lib/rxCompression.ts';
+import { attachPostCheckoutRxToFirestore, type CompactOrderItem, type CompactManualRx } from '../lib/firestoreStore.ts';
 
 interface Props {
   order: Order;
@@ -163,24 +165,27 @@ export const PostCheckoutPrescription: React.FC<Props> = ({ order, onUpdated }) 
     existingPrescription?.optometristAppointment?.specialInstructions || ''
   );
 
-  // Handle File Upload & Convert to Base64
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Handle File Upload with Ultra-Compact < 60 KB grayscale JPEG compression
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 8 * 1024 * 1024) {
-      setErrorMessage('File size exceeds 8MB. Please choose a smaller image or PDF.');
+    if (!file.type.startsWith('image/')) {
+      setErrorMessage('Please upload an image photo (JPG, PNG, WEBP) of your prescription slip so our lab can verify it.');
       return;
     }
 
     setErrorMessage('');
     setUploadedFileName(file.name);
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      setUploadedFileBase64(reader.result as string);
-    };
-    reader.readAsDataURL(file);
+    try {
+      const { dataUrl, byteSize } = await compressPrescriptionPhoto(file);
+      setUploadedFileBase64(dataUrl);
+      showToast(`Prescription compressed to ${(byteSize / 1024).toFixed(1)} KB for lab verification`);
+    } catch (err: any) {
+      setErrorMessage(err?.message || 'Unable to compress prescription image.');
+      setUploadedFileBase64('');
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -277,6 +282,43 @@ export const PostCheckoutPrescription: React.FC<Props> = ({ order, onUpdated }) 
       setIsSubmitting(false);
 
       if (res.ok && updatedOrder) {
+        if (order.paymentTransactionId && (selectedMode === 'manual' || selectedMode === 'upload')) {
+          const manualSnapshot: CompactManualRx | null =
+            selectedMode === 'manual'
+              ? {
+                  od: { sph: odSph, cyl: odCyl, axis: odAxis },
+                  os: { sph: osSph, cyl: osCyl, axis: osAxis },
+                  pd
+                }
+              : null;
+
+          const compactItems: CompactOrderItem[] = (order.items || []).map(it => ({
+            id: it.productId,
+            name: it.productName,
+            qty: it.quantity,
+            price: it.price,
+            lensType: it.lensAddonName || it.selectedLensType || 'Standard',
+            rx: {
+              od: manualSnapshot ? manualSnapshot.od : { sph: '0.00', cyl: '0.00', axis: '0' },
+              os: manualSnapshot ? manualSnapshot.os : { sph: '0.00', cyl: '0.00', axis: '0' },
+              pd: manualSnapshot ? manualSnapshot.pd : '63',
+              rxPhoto: selectedMode === 'upload' ? uploadedFileBase64 : '',
+              rxUrl: ''
+            }
+          }));
+
+          attachPostCheckoutRxToFirestore({
+            txnid: order.paymentTransactionId,
+            custPhone: order.customer.phone,
+            custName: order.customer.fullName,
+            custEmail: order.customer.email,
+            address: order.customer.addressLine1,
+            city: order.customer.city,
+            items: compactItems,
+            latestRx: manualSnapshot
+          }).catch(err => console.warn('Firestore post-checkout Rx sync note:', err));
+        }
+
         setLastPlacedOrder(updatedOrder);
         if (onUpdated) onUpdated(updatedOrder);
         setIsEditing(false);

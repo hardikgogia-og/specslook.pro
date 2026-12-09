@@ -1217,8 +1217,8 @@ app.post('/api/payments/payu/initiate', async (req: Request, res: Response) => {
         customerName: sanitizePayUField(customer.fullName, 50),
         customerEmail: sanitizePayUField(customer.email, 50),
         customerPhone: cleanPhone,
-        successURL: `${baseUrl}/checkout/?paymentStatus=success&orderId=${encodeURIComponent(order.id)}&flow=oneapi&invoiceNumber=${encodeURIComponent(txnid)}`,
-        failureURL: `${baseUrl}/checkout/?paymentStatus=failure&orderId=${encodeURIComponent(order.id)}&flow=oneapi&reason=${encodeURIComponent('Payment was cancelled or declined')}`
+        successURL: `${baseUrl}/checkout/?paymentStatus=success&orderId=${encodeURIComponent(order.id)}&txnid=${encodeURIComponent(txnid)}&flow=oneapi&invoiceNumber=${encodeURIComponent(txnid)}`,
+        failureURL: `${baseUrl}/checkout/?paymentStatus=failure&orderId=${encodeURIComponent(order.id)}&txnid=${encodeURIComponent(txnid)}&flow=oneapi&reason=${encodeURIComponent('Payment was cancelled or declined')}`
       });
 
       return res.status(201).json({
@@ -1364,12 +1364,15 @@ app.post(
       }
       return res.redirect(
         303,
-        `/checkout/?paymentStatus=failure${order ? `&orderId=${encodeURIComponent(order.id)}` : ''}&reason=${encodeURIComponent('Payment signature verification failed')}`
+        `/checkout/?paymentStatus=failure${order ? `&orderId=${encodeURIComponent(order.id)}` : ''}${txnid ? `&txnid=${encodeURIComponent(txnid)}` : ''}&reason=${encodeURIComponent('Payment signature verification failed')}`
       );
     }
 
     if (!order) {
-      return res.redirect(303, '/checkout/?paymentStatus=failure&reason=Order%20record%20not%20found');
+      return res.redirect(
+        303,
+        `/checkout/?paymentStatus=failure${txnid ? `&txnid=${encodeURIComponent(txnid)}` : ''}&reason=Order%20record%20not%20found`
+      );
     }
 
     if (!isNaN(paidAmount) && Math.abs(paidAmount - order.total) > 0.05) {
@@ -1379,7 +1382,7 @@ app.post(
       });
       return res.redirect(
         303,
-        `/checkout/?paymentStatus=failure&orderId=${encodeURIComponent(order.id)}&reason=${encodeURIComponent('Payment amount verification mismatch')}`
+        `/checkout/?paymentStatus=failure&orderId=${encodeURIComponent(order.id)}${txnid ? `&txnid=${encodeURIComponent(txnid)}` : ''}&reason=${encodeURIComponent('Payment amount verification mismatch')}`
       );
     }
 
@@ -1393,7 +1396,7 @@ app.post(
       });
       return res.redirect(
         303,
-        `/checkout/?paymentStatus=success&orderId=${encodeURIComponent(order.id)}&txnid=${encodeURIComponent(refId)}`
+        `/checkout/?paymentStatus=success&orderId=${encodeURIComponent(order.id)}&txnid=${encodeURIComponent(txnid || refId)}${mihpayid ? `&mihpayid=${encodeURIComponent(mihpayid)}` : ''}`
       );
     }
 
@@ -1405,7 +1408,7 @@ app.post(
     });
     return res.redirect(
       303,
-      `/checkout/?paymentStatus=failure&orderId=${encodeURIComponent(order.id)}&reason=${encodeURIComponent(rawReason)}`
+      `/checkout/?paymentStatus=failure&orderId=${encodeURIComponent(order.id)}${txnid ? `&txnid=${encodeURIComponent(txnid)}` : ''}&reason=${encodeURIComponent(rawReason)}`
     );
   }
 );

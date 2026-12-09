@@ -387,17 +387,17 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number; message: string } | null>(null);
   const [lastPlacedOrder, setLastPlacedOrder] = useState<Order | null>(null);
 
-  // Admin Auth - Resilient cross-device & page-refresh session
+  // Admin Auth - Session-scoped state (no localStorage)
   const [adminToken, setAdminToken] = useState<string | null>(() => {
     try {
-      return sessionStorage.getItem('specslook_admin_token') || localStorage.getItem('specslook_admin_token') || null;
+      return sessionStorage.getItem('specslook_admin_token') || null;
     } catch {
       return null;
     }
   });
   const [adminUser, setAdminUser] = useState<any | null>(() => {
     try {
-      const saved = sessionStorage.getItem('specslook_admin_user') || localStorage.getItem('specslook_admin_user');
+      const saved = sessionStorage.getItem('specslook_admin_user');
       return saved ? JSON.parse(saved) : null;
     } catch {
       return null;
@@ -419,28 +419,22 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setAdminToken(t);
           try {
             sessionStorage.setItem('specslook_admin_token', t);
-            localStorage.setItem('specslook_admin_token', t);
             sessionStorage.setItem('specslook_admin_user', JSON.stringify(data.user));
-            localStorage.setItem('specslook_admin_user', JSON.stringify(data.user));
           } catch {}
           return true;
         }
       }
-      // If server returns 401 explicitly, clear session; if 404 (e.g. static Vercel), preserve stored session if valid
       if (res.status === 401) {
         setAdminUser(null);
         setAdminToken(null);
         try {
           sessionStorage.removeItem('specslook_admin_token');
-          localStorage.removeItem('specslook_admin_token');
           sessionStorage.removeItem('specslook_admin_user');
-          localStorage.removeItem('specslook_admin_user');
         } catch {}
         return false;
       }
       return !!adminToken;
     } catch {
-      // Offline / serverless cold-start: preserve local admin session
       return !!adminToken;
     } finally {
       setAdminAuthLoading(false);
@@ -650,7 +644,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       try {
         return !!(
           sessionStorage.getItem('specslook_admin_token') ||
-          localStorage.getItem('specslook_admin_token') ||
           window.location.pathname.startsWith('/admin')
         );
       } catch {
@@ -1225,10 +1218,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setAdminAuthLoading(false);
     try {
       sessionStorage.setItem('specslook_admin_token', token);
-      localStorage.setItem('specslook_admin_token', token);
       if (user) {
         sessionStorage.setItem('specslook_admin_user', JSON.stringify(user));
-        localStorage.setItem('specslook_admin_user', JSON.stringify(user));
       }
     } catch {}
     showToast(`Welcome back, ${user.name || 'Admin'}`);
@@ -1246,9 +1237,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setAdminAuthLoading(false);
     try {
       sessionStorage.removeItem('specslook_admin_token');
-      localStorage.removeItem('specslook_admin_token');
       sessionStorage.removeItem('specslook_admin_user');
-      localStorage.removeItem('specslook_admin_user');
     } catch {}
     showToast('Logged out of Admin Portal', 'info');
   };

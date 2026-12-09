@@ -8,11 +8,21 @@ import {
   CheckCircle2,
   AlertCircle,
   Loader2,
-  XCircle
+  XCircle,
+  Eye,
+  Upload
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
 import { playTactileClickSound } from '../utils/audio.ts';
 import { trackInitiateCheckout, trackPurchase } from '../utils/analytics.ts';
+import { compressPrescriptionPhoto } from '../lib/rxCompression.ts';
+import {
+  upsertCustomerProfile,
+  createFirestoreOrder,
+  updateOrderPayStatusByTxnid,
+  type CompactOrderItem,
+  type CompactManualRx
+} from '../lib/firestoreStore.ts';
 
 const INDIAN_STATES = [
   'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
@@ -63,6 +73,29 @@ export const CheckoutView: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
+  // Optional Optical Prescription Details (for prescription eyewear / Rx sunglasses)
+  const [rxMode, setRxMode] = useState<'later' | 'manual' | 'upload'>('later');
+  const [rxManual, setRxManual] = useState({
+    odSph: '0.00',
+    odCyl: '0.00',
+    odAxis: '0',
+    osSph: '0.00',
+    osCyl: '0.00',
+    osAxis: '0',
+    pd: '63'
+  });
+  const [rxPhotoDataUrl, setRxPhotoDataUrl] = useState('');
+  const [rxPhotoFileName, setRxPhotoFileName] = useState('');
+  const [rxPhotoSizeKb, setRxPhotoSizeKb] = useState<number | null>(null);
+  const [rxCompressing, setRxCompressing] = useState(false);
+
+  const hasPrescriptionFrame = cart.some(item => {
+    const isPlainShades =
+      item.product.category?.toLowerCase().includes('sunglass') &&
+      (!item.lensAddon || item.lensAddon.id === 'sg-standard' || item.lensAddon.id === 'none');
+    return !isPlainShades;
+  });
+
   const FREE_SHIPPING_THRESHOLD = 999;
   const shippingFee = cartSubtotal >= FREE_SHIPPING_THRESHOLD ? 0 : 199;
   const discountAmount = appliedCoupon ? appliedCoupon.discount : 0;
@@ -76,6 +109,7 @@ export const CheckoutView: React.FC = () => {
     const orderId = search.get('orderId');
     const flow = search.get('flow');
     const invoiceNumber = search.get('invoiceNumber');
+    const txnid = search.get('txnid') || invoiceNumber || '';
     const reason = search.get('reason');
 
     if (!paymentStatus) return;
@@ -86,6 +120,12 @@ export const CheckoutView: React.FC = () => {
 
     if (paymentStatus === 'success' && orderId) {
       setVerifyingReturn(true);
+      if (txnid) {
+        updateOrderPayStatusByTxnid(txnid, 'paid').catch(err =>
+          console.warn('Firestore payStatus paid update note:', err)
+        );
+      }
+
       const verifyPromise =
         flow === 'oneapi'
           ? fetch('/api/payments/payu/verify-link', {
@@ -103,6 +143,9 @@ export const CheckoutView: React.FC = () => {
         .then((verifiedOrder: Order | null) => {
           setVerifyingReturn(false);
           if (verifiedOrder && verifiedOrder.id) {
+            if (!txnid && verifiedOrder.paymentTransactionId) {
+              updateOrderPayStatusByTxnid(verifiedOrder.paymentTransactionId, 'paid').catch(() => {});
+            }
             try {
               trackPurchase(verifiedOrder);
             } catch {}
@@ -120,6 +163,11 @@ export const CheckoutView: React.FC = () => {
           setErrorMessage(err?.message || 'Unable to verify payment status right now. Please check Order Tracking.');
         });
     } else if (paymentStatus === 'failure') {
+      if (txnid) {
+        updateOrderPayStatusByTxnid(txnid, 'failed').catch(err =>
+          console.warn('Firestore payStatus failed update note:', err)
+        );
+      }
       setErrorMessage(
         reason
           ? `Payment was not completed: ${reason}. Please try again.`
@@ -243,6 +291,73 @@ export const CheckoutView: React.FC = () => {
     couponCode: appliedCoupon?.code
   });
 
+  const handleRxPhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setErrorMessage('');
+    setRxCompressing(true);
+    try {
+      const { dataUrl, byteSize } = await compressPrescriptionPhoto(file);
+      setRxPhotoDataUrl(dataUrl);
+      setRxPhotoFileName(file.name);
+      setRxPhotoSizeKb(Number((byteSize / 1024).toFixed(1)));
+      showToast(`Prescription compressed to ${(byteSize / 1024).toFixed(1)} KB`);
+    } catch (err: any) {
+      setErrorMessage(err?.message || 'Unable to process prescription image.');
+      setRxPhotoDataUrl('');
+      setRxPhotoFileName('');
+      setRxPhotoSizeKb(null);
+    } finally {
+      setRxCompressing(false);
+    }
+  };
+
+  const buildCompactFirestorePayload = (): {
+    items: CompactOrderItem[];
+    latestRx: CompactManualRx | null;
+  } => {
+    const manualSnapshot: CompactManualRx | null =
+      rxMode === 'manual'
+        ? {
+            od: { sph: rxManual.odSph, cyl: rxManual.odCyl, axis: rxManual.odAxis },
+            os: { sph: rxManual.osSph, cyl: rxManual.osCyl, axis: rxManual.osAxis },
+            pd: rxManual.pd
+          }
+        : null;
+
+    const compactItems: CompactOrderItem[] = cart.map(item => {
+      const isPlainShades =
+        item.product.category?.toLowerCase().includes('sunglass') &&
+        (!item.lensAddon || item.lensAddon.id === 'sg-standard' || item.lensAddon.id === 'none');
+
+      let itemRx: CompactOrderItem['rx'] = null;
+      if (!isPlainShades && (rxMode === 'manual' || (rxMode === 'upload' && rxPhotoDataUrl))) {
+        itemRx = {
+          od: manualSnapshot
+            ? manualSnapshot.od
+            : { sph: '0.00', cyl: '0.00', axis: '0' },
+          os: manualSnapshot
+            ? manualSnapshot.os
+            : { sph: '0.00', cyl: '0.00', axis: '0' },
+          pd: manualSnapshot ? manualSnapshot.pd : '63',
+          rxPhoto: rxMode === 'upload' ? rxPhotoDataUrl : '',
+          rxUrl: ''
+        };
+      }
+
+      return {
+        id: item.productId,
+        name: item.product.name,
+        qty: item.quantity,
+        price: item.product.salePrice + (item.lensAddon?.price || 0),
+        lensType: item.lensAddon?.name || item.selectedLensType || 'Standard',
+        rx: itemRx
+      };
+    });
+
+    return { items: compactItems, latestRx: manualSnapshot };
+  };
+
   const handleProceedOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
@@ -251,6 +366,11 @@ export const CheckoutView: React.FC = () => {
     if (validationError) {
       setErrorMessage(validationError);
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    if (rxMode === 'upload' && !rxPhotoDataUrl) {
+      setErrorMessage('Please upload your prescription photo or choose "Provide Later / Store Exam".');
       return;
     }
 
@@ -269,6 +389,48 @@ export const CheckoutView: React.FC = () => {
         setIsSubmitting(false);
         setErrorMessage(data?.error || 'Could not initiate payment. Please try again.');
         return;
+      }
+
+      const txnId =
+        data.params?.txnid ||
+        data.txnid ||
+        data.invoiceNumber ||
+        data.order?.paymentTransactionId ||
+        '';
+
+      // Persist deduplicated customer profile & lightweight order into Firestore right before PayU redirect
+      if (txnId) {
+        const fullAddress = [formData.addressLine1, formData.addressLine2, formData.state, formData.pinCode]
+          .filter(Boolean)
+          .join(', ');
+        const { items: compactItems, latestRx } = buildCompactFirestorePayload();
+        const orderTotal = typeof data.order?.total === 'number' ? data.order.total : grandTotal;
+
+        try {
+          await Promise.all([
+            upsertCustomerProfile({
+              name: formData.fullName,
+              email: formData.email,
+              phone: formData.phone,
+              address: fullAddress,
+              city: formData.city,
+              latestRx,
+              incrementOrderCount: true
+            }),
+            createFirestoreOrder({
+              txnid: txnId,
+              custPhone: formData.phone,
+              custName: formData.fullName,
+              custEmail: formData.email,
+              address: fullAddress,
+              city: formData.city,
+              items: compactItems,
+              total: orderTotal
+            })
+          ]);
+        } catch (fsErr) {
+          console.error('Firestore checkout persistence error:', fsErr);
+        }
       }
 
       if (data.mode === 'hosted' && data.actionUrl && data.params) {
@@ -315,6 +477,11 @@ export const CheckoutView: React.FC = () => {
       });
 
       const data = await res.json().catch(() => null);
+      await updateOrderPayStatusByTxnid(
+        simulatorSession.txnid,
+        outcome === 'success' ? 'paid' : 'failed'
+      ).catch(err => console.warn('Firestore simulator payStatus sync note:', err));
+
       setSimProcessing(false);
       setSimulatorSession(null);
 
@@ -499,6 +666,192 @@ export const CheckoutView: React.FC = () => {
                 />
               </div>
             </div>
+
+            {/* Optional Optical Prescription Card */}
+            {hasPrescriptionFrame && (
+              <div className="bg-white p-6 border border-neutral-200 rounded-xs shadow-xs space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-neutral-200">
+                  <div className="flex items-center gap-2">
+                    <Eye className="w-4 h-4 text-red-600" />
+                    <h2 className="font-extrabold text-sm uppercase tracking-wider text-neutral-900">
+                      Optical Prescription (Optional)
+                    </h2>
+                  </div>
+                  <span className="text-[11px] text-neutral-500 font-medium">Share now or after checkout</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setRxMode('later')}
+                    className={`p-3 border rounded-xs text-left font-bold cursor-pointer transition-colors ${
+                      rxMode === 'later'
+                        ? 'border-neutral-950 bg-neutral-900 text-white'
+                        : 'border-neutral-200 bg-neutral-50 text-neutral-700 hover:border-neutral-400'
+                    }`}
+                  >
+                    Provide Later / Exam
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRxMode('manual')}
+                    className={`p-3 border rounded-xs text-left font-bold cursor-pointer transition-colors ${
+                      rxMode === 'manual'
+                        ? 'border-neutral-950 bg-neutral-900 text-white'
+                        : 'border-neutral-200 bg-neutral-50 text-neutral-700 hover:border-neutral-400'
+                    }`}
+                  >
+                    Enter OD / OS / PD
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRxMode('upload')}
+                    className={`p-3 border rounded-xs text-left font-bold cursor-pointer transition-colors ${
+                      rxMode === 'upload'
+                        ? 'border-neutral-950 bg-neutral-900 text-white'
+                        : 'border-neutral-200 bg-neutral-50 text-neutral-700 hover:border-neutral-400'
+                    }`}
+                  >
+                    Upload Rx Photo
+                  </button>
+                </div>
+
+                {rxMode === 'manual' && (
+                  <div className="bg-neutral-50 border border-neutral-200 p-4 rounded-xs space-y-3 text-xs">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="bg-white p-3 border border-neutral-200 rounded-xs space-y-2">
+                        <span className="font-black text-[11px] uppercase text-neutral-900 block">Right Eye (OD)</span>
+                        <div className="grid grid-cols-3 gap-2">
+                          <div>
+                            <label className="block text-[10px] font-bold text-neutral-500">SPH</label>
+                            <input
+                              type="text"
+                              value={rxManual.odSph}
+                              onChange={e => setRxManual({ ...rxManual, odSph: e.target.value })}
+                              placeholder="-1.50"
+                              className="w-full p-2 border border-neutral-300 font-mono text-xs"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-bold text-neutral-500">CYL</label>
+                            <input
+                              type="text"
+                              value={rxManual.odCyl}
+                              onChange={e => setRxManual({ ...rxManual, odCyl: e.target.value })}
+                              placeholder="-0.50"
+                              className="w-full p-2 border border-neutral-300 font-mono text-xs"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-bold text-neutral-500">AXIS</label>
+                            <input
+                              type="text"
+                              value={rxManual.odAxis}
+                              onChange={e => setRxManual({ ...rxManual, odAxis: e.target.value })}
+                              placeholder="90"
+                              className="w-full p-2 border border-neutral-300 font-mono text-xs"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="bg-white p-3 border border-neutral-200 rounded-xs space-y-2">
+                        <span className="font-black text-[11px] uppercase text-neutral-900 block">Left Eye (OS)</span>
+                        <div className="grid grid-cols-3 gap-2">
+                          <div>
+                            <label className="block text-[10px] font-bold text-neutral-500">SPH</label>
+                            <input
+                              type="text"
+                              value={rxManual.osSph}
+                              onChange={e => setRxManual({ ...rxManual, osSph: e.target.value })}
+                              placeholder="-1.25"
+                              className="w-full p-2 border border-neutral-300 font-mono text-xs"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-bold text-neutral-500">CYL</label>
+                            <input
+                              type="text"
+                              value={rxManual.osCyl}
+                              onChange={e => setRxManual({ ...rxManual, osCyl: e.target.value })}
+                              placeholder="-0.25"
+                              className="w-full p-2 border border-neutral-300 font-mono text-xs"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-bold text-neutral-500">AXIS</label>
+                            <input
+                              type="text"
+                              value={rxManual.osAxis}
+                              onChange={e => setRxManual({ ...rxManual, osAxis: e.target.value })}
+                              placeholder="85"
+                              className="w-full p-2 border border-neutral-300 font-mono text-xs"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="max-w-xs">
+                      <label className="block text-[10px] font-bold text-neutral-600 uppercase mb-1">
+                        Pupillary Distance (PD in mm)
+                      </label>
+                      <input
+                        type="text"
+                        value={rxManual.pd}
+                        onChange={e => setRxManual({ ...rxManual, pd: e.target.value })}
+                        placeholder="63"
+                        className="w-full p-2 border border-neutral-300 font-mono text-xs bg-white"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {rxMode === 'upload' && (
+                  <div className="bg-neutral-50 border border-neutral-200 p-4 rounded-xs space-y-3 text-xs">
+                    <label className="block border-2 border-dashed border-neutral-300 hover:border-neutral-500 bg-white rounded-xs p-4 text-center cursor-pointer transition-colors">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleRxPhotoChange}
+                        className="hidden"
+                      />
+                      <div className="flex flex-col items-center justify-center gap-1.5">
+                        {rxCompressing ? (
+                          <Loader2 className="w-6 h-6 animate-spin text-red-600" />
+                        ) : (
+                          <Upload className="w-6 h-6 text-neutral-400" />
+                        )}
+                        <span className="font-bold text-neutral-900">
+                          {rxCompressing
+                            ? 'Compressing prescription photo...'
+                            : rxPhotoFileName || 'Click to upload prescription slip photo'}
+                        </span>
+                        <span className="text-[11px] text-neutral-500">
+                          Auto-optimized grayscale (&lt; 60 KB) for optometrist review
+                        </span>
+                      </div>
+                    </label>
+
+                    {rxPhotoDataUrl && (
+                      <div className="flex items-center gap-3 bg-emerald-50 border border-emerald-200 p-2.5 rounded-xs">
+                        <img
+                          src={rxPhotoDataUrl}
+                          alt="Compressed prescription preview"
+                          className="w-14 h-14 object-cover border border-emerald-300 rounded-xs bg-white shrink-0"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <div className="font-bold text-emerald-950 truncate">{rxPhotoFileName}</div>
+                          <div className="text-[11px] text-emerald-800">
+                            Ready ({rxPhotoSizeKb} KB grayscale JPEG)
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Right Column: Order Summary & Placement (5 Cols) */}

@@ -1,56 +1,206 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Admin role verification helper
+
+    // Pillar 4.1: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Pillar 3: Hardened global primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
     function isAdmin() {
-      return request.auth != null && (
-        request.auth.token.role == 'superadmin' ||
-        request.auth.token.role == 'admin' ||
-        request.auth.token.email == 'honeygogia@specslook.com' ||
-        request.auth.token.email == 'honey@specslook.com'
-      );
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email == 'hardikgogia175@gmail.com'
+          || request.auth.token.email == 'honeygogia@specslook.com'
+          || request.auth.token.email == 'honey@specslook.com'
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
     }
 
-    // Public catalog read; Admin restricted write/update/delete
-    match /products/{productId} {
-      allow read: if true;
-      allow write: if isAdmin();
+    // Validate compact Rx object on customers.latestRx when present
+    function isValidEyeVal(eye) {
+      return eye is map
+        && eye.keys().hasAll(['sph', 'cyl', 'axis'])
+        && eye.keys().hasOnly(['sph', 'cyl', 'axis'])
+        && eye.sph is string && eye.sph.size() <= 20
+        && eye.cyl is string && eye.cyl.size() <= 20
+        && eye.axis is string && eye.axis.size() <= 20;
     }
 
-    match /categories/{categoryId} {
-      allow read: if true;
-      allow write: if isAdmin();
+    function isValidManualRxMap(rx) {
+      return rx is map
+        && rx.keys().hasAll(['od', 'os', 'pd'])
+        && rx.keys().hasOnly(['od', 'os', 'pd'])
+        && isValidEyeVal(rx.od)
+        && isValidEyeVal(rx.os)
+        && rx.pd is string && rx.pd.size() <= 40;
     }
 
-    match /stores/{storeId} {
-      allow read: if true;
-      allow write: if isAdmin();
+    function isValidCustomer(data) {
+      return data.keys().hasAll(['name', 'email', 'phone', 'address', 'city', 'totalOrders', 'lastOrderAt'])
+        && data.keys().hasOnly(['name', 'email', 'phone', 'address', 'city', 'latestRx', 'totalOrders', 'lastOrderAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.email is string && data.email.size() <= 160
+        && data.phone is string && data.phone.size() >= 10 && data.phone.size() <= 20
+        && data.address is string && data.address.size() >= 1 && data.address.size() <= 400
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 80
+        && (!('latestRx' in data) || data.latestRx == null || isValidManualRxMap(data.latestRx))
+        && data.totalOrders is int && data.totalOrders >= 0 && data.totalOrders <= 100000
+        && data.lastOrderAt is timestamp;
     }
 
-    match /blogs/{blogId} {
-      allow read: if true;
-      allow write: if isAdmin();
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'txnid', 'custPhone', 'custName', 'custEmail', 'address', 'city',
+          'items', 'total', 'payStatus', 'status', 'courier', 'tracking', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'txnid', 'custPhone', 'custName', 'custEmail', 'address', 'city',
+          'items', 'total', 'payStatus', 'status', 'courier', 'tracking', 'createdAt'
+        ])
+        && data.txnid is string && data.txnid.size() >= 4 && data.txnid.size() <= 64 && data.txnid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.custPhone is string && data.custPhone.size() >= 10 && data.custPhone.size() <= 20
+        && data.custName is string && data.custName.size() >= 1 && data.custName.size() <= 120
+        && data.custEmail is string && data.custEmail.size() >= 3 && data.custEmail.size() <= 160
+        && data.address is string && data.address.size() >= 1 && data.address.size() <= 400
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 80
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 20 && data.items[0] is map
+        && data.total is number && data.total >= 0 && data.total <= 10000000
+        && data.payStatus in ['pending', 'paid', 'failed']
+        && data.status in ['processing', 'lens_fitting', 'shipped', 'delivered', 'cancelled']
+        && data.courier is string && data.courier.size() <= 100
+        && data.tracking is string && data.tracking.size() <= 100
+        && data.createdAt is timestamp;
     }
 
-    match /banners/{bannerId} {
-      allow read: if true;
-      allow write: if isAdmin();
+    function isValidEyeTest(data) {
+      return data.keys().hasAll([
+          'name', 'phone', 'address', 'city', 'preferredDate', 'preferredSlot', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'phone', 'address', 'city', 'preferredDate', 'preferredSlot', 'status', 'createdAt'
+        ])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.phone is string && data.phone.size() >= 10 && data.phone.size() <= 20
+        && data.address is string && data.address.size() >= 1 && data.address.size() <= 400
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 80
+        && data.preferredDate is string && data.preferredDate.size() >= 4 && data.preferredDate.size() <= 30
+        && data.preferredSlot is string && data.preferredSlot.size() >= 3 && data.preferredSlot.size() <= 60
+        && data.status in ['scheduled', 'confirmed', 'completed', 'cancelled']
+        && data.createdAt is timestamp;
     }
 
-    match /coupons/{couponId} {
-      allow read: if true;
-      allow write: if isAdmin();
+    // Startup connection check document (no PII)
+    match /test/connection {
+      allow get: if true;
     }
 
-    // Orders: Customer can submit; Admin has full access
+    // Admin registry collection
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    // Deduplicated Customers Collection (keyed by sanitized phone)
+    match /customers/{phoneId} {
+      allow get: if isValidId(phoneId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(phoneId)
+        && phoneId.matches('^[0-9]{10,15}$')
+        && isValidCustomer(incoming())
+        && incoming().lastOrderAt == request.time
+        && incoming().totalOrders >= 0
+        && incoming().totalOrders <= 1;
+
+      allow update: if isValidId(phoneId)
+        && phoneId.matches('^[0-9]{10,15}$')
+        && isValidCustomer(incoming())
+        && (
+          isAdmin()
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'email', 'phone', 'address', 'city', 'latestRx', 'totalOrders', 'lastOrderAt'
+            ])
+            && incoming().lastOrderAt == request.time
+            && (
+              incoming().totalOrders == existing().totalOrders
+              || incoming().totalOrders == existing().totalOrders + 1
+            )
+          )
+        );
+
+      allow delete: if isValidId(phoneId) && isAdmin();
+    }
+
+    // Lightweight Orders Collection (keyed by txnid)
     match /orders/{orderId} {
-      allow create: if true;
-      allow read, update, delete: if isAdmin() || (request.auth != null && request.auth.uid == resource.data.customerId);
+      allow get: if isValidId(orderId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().txnid == orderId
+        && incoming().payStatus == 'pending'
+        && incoming().status == 'processing'
+        && incoming().courier == ''
+        && incoming().tracking == ''
+        && incoming().createdAt == request.time;
+
+      allow update: if isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().txnid == existing().txnid
+        && (
+          isAdmin()
+          || (
+            existing().payStatus == 'pending'
+            && incoming().payStatus in ['paid', 'failed']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['payStatus'])
+          )
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly(['items'])
+            && incoming().items.size() == existing().items.size()
+          )
+        );
+
+      allow delete: if isValidId(orderId) && isAdmin();
     }
 
-    // Admin users collection
-    match /admin_users/{userId} {
-      allow read, write: if isAdmin();
+    // Home Eye Test Bookings Collection
+    match /eye_tests/{testId} {
+      allow get: if isValidId(testId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(testId)
+        && isValidEyeTest(incoming())
+        && incoming().status == 'scheduled'
+        && incoming().createdAt == request.time;
+
+      allow update: if isValidId(testId)
+        && isAdmin()
+        && isValidEyeTest(incoming())
+        && incoming().createdAt == existing().createdAt;
+
+      allow delete: if isValidId(testId) && isAdmin();
     }
   }
 }

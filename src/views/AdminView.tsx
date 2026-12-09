@@ -43,15 +43,49 @@ import {
   Printer,
   GitBranch,
   Key,
-  Globe
+  Globe,
+  ZoomIn,
+  ZoomOut,
+  RotateCcw
 } from 'lucide-react';
+import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
+import type { QueryDocumentSnapshot, DocumentData } from 'firebase/firestore';
 import { GoogleMerchantDashboard } from '../components/admin/GoogleMerchantDashboard.tsx';
 import { useStore } from '../context/StoreContext.tsx';
 import { compressImageFile } from '../utils/apiHelper.ts';
-import { testGitHubConnectionDirect, getStoredGitHubCredentials } from '../utils/githubGitService.ts';
-import { Product, Order, OrderStatus, Category, Coupon, OptometristAppointment, PrescriptionSubmission, ManualEyePower, StoreLocation } from '../types.ts';
+import { testGitHubConnectionDirect } from '../utils/githubGitService.ts';
+import { Product, Category, Coupon, StoreLocation } from '../types.ts';
 import { AdminCategoryManager } from '../components/admin/AdminCategoryManager.tsx';
 import { AdminStoreManager } from '../components/admin/AdminStoreManager.tsx';
+import { auth, signInWithGoogle, signOutFirebase } from '../lib/firebase.ts';
+import {
+  subscribeRecentOrders,
+  fetchMoreOrders,
+  fetchRecentEyeTests,
+  fetchRecentCustomers,
+  updateFirestoreOrderStatus,
+  updateFirestoreEyeTestStatus,
+  type FirestoreOrderRecord,
+  type FirestoreOrderStatus,
+  type FirestoreCustomerRecord,
+  type FirestoreEyeTestRecord
+} from '../lib/firestoreStore.ts';
+
+function formatFsTimestamp(val: any): string {
+  if (!val) return 'Just now';
+  try {
+    const d = typeof val?.toDate === 'function' ? val.toDate() : new Date(val);
+    return d.toLocaleString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  } catch {
+    return '—';
+  }
+}
 
 export const AdminView: React.FC = () => {
   const {
@@ -87,16 +121,50 @@ export const AdminView: React.FC = () => {
   } | null>(null);
 
   // Active Admin Tabs
-  const [activeTab, setActiveTab] = useState<'overview' | 'products' | 'orders' | 'appointments' | 'categories' | 'stores' | 'coupons' | 'customers' | 'google-merchant'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'products' | 'orders' | 'eye-tests' | 'categories' | 'stores' | 'coupons' | 'customers' | 'google-merchant'>('overview');
 
-  // Admin Data States
-  const [stats, setStats] = useState<any>(null);
+  // Firebase Auth & Read-Optimized Firestore State
+  const [firebaseAuthReady, setFirebaseAuthReady] = useState(false);
+  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
+  const [firebaseSignInLoading, setFirebaseSignInLoading] = useState(false);
+
+  // Firestore Orders (50 recent via onSnapshot + startAfter Load More)
+  const [fsOrders, setFsOrders] = useState<FirestoreOrderRecord[]>([]);
+  const [fsOrdersLastDoc, setFsOrdersLastDoc] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
+  const [fsOrdersHasMore, setFsOrdersHasMore] = useState(false);
+  const [fsOrdersLoading, setFsOrdersLoading] = useState(false);
+  const [fsOrdersLoadingMore, setFsOrdersLoadingMore] = useState(false);
+  const [fsOrdersError, setFsOrdersError] = useState('');
+  const [fsOrderPayFilter, setFsOrderPayFilter] = useState<'all' | 'paid' | 'pending' | 'failed'>('all');
+
+  // Firestore Home Eye Tests (fetched ONLY when eye-tests tab is clicked)
+  const [fsEyeTests, setFsEyeTests] = useState<FirestoreEyeTestRecord[]>([]);
+  const [fsEyeTestsLastDoc, setFsEyeTestsLastDoc] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
+  const [fsEyeTestsHasMore, setFsEyeTestsHasMore] = useState(false);
+  const [fsEyeTestsLoading, setFsEyeTestsLoading] = useState(false);
+  const [fsEyeTestsLoaded, setFsEyeTestsLoaded] = useState(false);
+
+  // Firestore Customers (fetched ONLY when customers tab is clicked)
+  const [fsCustomers, setFsCustomers] = useState<FirestoreCustomerRecord[]>([]);
+  const [fsCustomersLastDoc, setFsCustomersLastDoc] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
+  const [fsCustomersHasMore, setFsCustomersHasMore] = useState(false);
+  const [fsCustomersLoading, setFsCustomersLoading] = useState(false);
+  const [fsCustomersLoaded, setFsCustomersLoaded] = useState(false);
+
+  // Prescription Zoomable Inspector & Firestore Order Status Modals
+  const [rxPreviewOrder, setRxPreviewOrder] = useState<FirestoreOrderRecord | null>(null);
+  const [rxZoomLevel, setRxZoomLevel] = useState<number>(1);
+  const [fsStatusTarget, setFsStatusTarget] = useState<FirestoreOrderRecord | null>(null);
+  const [fsNewStatus, setFsNewStatus] = useState<FirestoreOrderStatus>('processing');
+  const [fsCourier, setFsCourier] = useState('');
+  const [fsTracking, setFsTracking] = useState('');
+  const [fsUpdatingStatus, setFsUpdatingStatus] = useState(false);
+
+  // Catalog Admin Data States (Server/Static catalog)
   const [adminProducts, setAdminProducts] = useState<Product[]>([]);
-  const [adminOrders, setAdminOrders] = useState<Order[]>([]);
   const [adminCategories, setAdminCategories] = useState<Category[]>([]);
   const [adminStores, setAdminStores] = useState<StoreLocation[]>([]);
   const [adminCoupons, setAdminCoupons] = useState<Coupon[]>([]);
-  const [adminCustomers, setAdminCustomers] = useState<any[]>([]);
   const [payuStatus, setPayuStatus] = useState<{
     configured: boolean;
     hostedConfigured?: boolean;
@@ -108,41 +176,13 @@ export const AdminView: React.FC = () => {
     merchantKeyMasked?: string | null;
     missingFields?: string[];
   } | null>(null);
-  const [loadingSection, setLoadingSection] = useState(false);
 
   // Search & Filter States
   const [productSearch, setProductSearch] = useState('');
   const [orderSearch, setOrderSearch] = useState('');
-  const [orderStatusFilter, setOrderStatusFilter] = useState('All');
-
-  // Optometrist Appointment & Store Calling States
-  const [selectedAppointmentForCall, setSelectedAppointmentForCall] = useState<Order | null>(null);
-  const [isAppointmentCallModalOpen, setIsAppointmentCallModalOpen] = useState(false);
-  const [callStatusToUpdate, setCallStatusToUpdate] = useState<string>('Confirmed - Client Called');
-  const [callNotesToUpdate, setCallNotesToUpdate] = useState<string>('');
-  const [appointmentStoreFilter, setAppointmentStoreFilter] = useState('All');
-  const [appointmentStatusFilter, setAppointmentStatusFilter] = useState('All');
-  const [appointmentSearch, setAppointmentSearch] = useState('');
-
-  // Prescription Inspector & Optical Powers States
-  const [selectedOrderForPrescription, setSelectedOrderForPrescription] = useState<Order | null>(null);
-  const [isPrescriptionModalOpen, setIsPrescriptionModalOpen] = useState(false);
-  const [isEditingRx, setIsEditingRx] = useState(false);
-  const [rxEditData, setRxEditData] = useState<ManualEyePower>({
-    odSph: '0.00',
-    odCyl: '0.00',
-    odAxis: '0',
-    odAdd: '',
-    osSph: '0.00',
-    osCyl: '0.00',
-    osAxis: '0',
-    osAdd: '',
-    pd: '63',
-    notes: ''
-  });
-  const [rxModeToEdit, setRxModeToEdit] = useState<'manual' | 'upload' | 'optometrist_exam' | 'zero_power'>('manual');
-  const [isSavingRx, setIsSavingRx] = useState(false);
-  const [rxFilterMode, setRxFilterMode] = useState<'all' | 'manual' | 'upload' | 'optometrist_exam'>('all');
+  const [orderStatusFilter, setOrderStatusFilter] = useState<string>('all');
+  const [eyeTestSearch, setEyeTestSearch] = useState('');
+  const [customerSearch, setCustomerSearch] = useState('');
 
   // Photo Upload States & Refs
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
@@ -269,14 +309,6 @@ export const AdminView: React.FC = () => {
     images: ['https://images.unsplash.com/photo-1572635196237-14b3f281503f?auto=format&fit=crop&w=800&q=80']
   });
 
-  // Order Status Modal
-  const [isOrderStatusModalOpen, setIsOrderStatusModalOpen] = useState(false);
-  const [selectedOrderForStatus, setSelectedOrderForStatus] = useState<Order | null>(null);
-  const [newOrderStatus, setNewOrderStatus] = useState<OrderStatus>('Confirmed');
-  const [courierName, setCourierName] = useState('BlueDart Air Express');
-  const [trackingNumber, setTrackingNumber] = useState('');
-  const [statusNote, setStatusNote] = useState('');
-
   // Coupon Modal
   const [isCouponModalOpen, setIsCouponModalOpen] = useState(false);
   const [couponFormData, setCouponFormData] = useState({
@@ -287,45 +319,159 @@ export const AdminView: React.FC = () => {
     expiryDate: '2026-12-31'
   });
 
-  // Load all admin data whenever logged in
+  // Firebase Auth listener (gates all Firestore queries & listeners)
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (user) => {
+      setFirebaseUser(user);
+      setFirebaseAuthReady(true);
+      if (!user) {
+        setFsOrders([]);
+        setFsOrdersLastDoc(null);
+        setFsOrdersHasMore(false);
+        setFsEyeTests([]);
+        setFsEyeTestsLastDoc(null);
+        setFsEyeTestsLoaded(false);
+        setFsCustomers([]);
+        setFsCustomersLastDoc(null);
+        setFsCustomersLoaded(false);
+      }
+    });
+    return () => unsub();
+  }, []);
+
+  // Read-Optimized Orders onSnapshot (only 50 most recent, strictly after Firebase Auth is ready)
+  useEffect(() => {
+    if (!firebaseAuthReady || !firebaseUser) return;
+
+    setFsOrdersLoading(true);
+    setFsOrdersError('');
+    const unsub = subscribeRecentOrders(
+      50,
+      (orders, lastDoc) => {
+        setFsOrders(orders);
+        setFsOrdersLastDoc(lastDoc);
+        setFsOrdersHasMore(orders.length === 50);
+        setFsOrdersLoading(false);
+      },
+      (err: any) => {
+        console.error('Firestore orders subscription error:', err);
+        setFsOrdersError(
+          'Unable to read Firestore orders. Ensure you signed in with an authorized Specslook admin Google account.'
+        );
+        setFsOrdersLoading(false);
+      }
+    );
+
+    return () => unsub();
+  }, [firebaseAuthReady, firebaseUser]);
+
+  const handleFirebaseGoogleSignIn = async () => {
+    setFirebaseSignInLoading(true);
+    try {
+      const cred = await signInWithGoogle();
+      showToast(`Connected Firestore as ${cred.user.email}`, 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'Google Sign-In failed or cancelled.', 'error');
+    } finally {
+      setFirebaseSignInLoading(false);
+    }
+  };
+
+  const handleLoadMoreOrders = async () => {
+    if (!fsOrdersLastDoc || fsOrdersLoadingMore) return;
+    setFsOrdersLoadingMore(true);
+    try {
+      const { orders: moreOrders, lastDoc } = await fetchMoreOrders(fsOrdersLastDoc, 50);
+      setFsOrders((prev) => {
+        const seen = new Set(prev.map((o) => o.docId));
+        return [...prev, ...moreOrders.filter((o) => !seen.has(o.docId))];
+      });
+      setFsOrdersLastDoc(lastDoc);
+      setFsOrdersHasMore(moreOrders.length === 50);
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to load older orders', 'error');
+    } finally {
+      setFsOrdersLoadingMore(false);
+    }
+  };
+
+  const loadEyeTestsTab = async (loadMore = false) => {
+    if (!firebaseUser) return;
+    setFsEyeTestsLoading(true);
+    try {
+      const res = await fetchRecentEyeTests(50, loadMore ? fsEyeTestsLastDoc : null);
+      if (loadMore) {
+        setFsEyeTests((prev) => {
+          const seen = new Set(prev.map((t) => t.docId));
+          return [...prev, ...res.eyeTests.filter((t) => !seen.has(t.docId))];
+        });
+      } else {
+        setFsEyeTests(res.eyeTests);
+      }
+      setFsEyeTestsLastDoc(res.lastDoc);
+      setFsEyeTestsHasMore(res.eyeTests.length === 50);
+      setFsEyeTestsLoaded(true);
+    } catch (err: any) {
+      showToast(err?.message || 'Unable to load Home Eye Tests from Firestore', 'error');
+    } finally {
+      setFsEyeTestsLoading(false);
+    }
+  };
+
+  const loadCustomersTab = async (loadMore = false) => {
+    if (!firebaseUser) return;
+    setFsCustomersLoading(true);
+    try {
+      const res = await fetchRecentCustomers(50, loadMore ? fsCustomersLastDoc : null);
+      if (loadMore) {
+        setFsCustomers((prev) => {
+          const seen = new Set(prev.map((c) => c.docId));
+          return [...prev, ...res.customers.filter((c) => !seen.has(c.docId))];
+        });
+      } else {
+        setFsCustomers(res.customers);
+      }
+      setFsCustomersLastDoc(res.lastDoc);
+      setFsCustomersHasMore(res.customers.length === 50);
+      setFsCustomersLoaded(true);
+    } catch (err: any) {
+      showToast(err?.message || 'Unable to load Customers from Firestore', 'error');
+    } finally {
+      setFsCustomersLoading(false);
+    }
+  };
+
+  const handleTabSelect = (
+    tabId: 'overview' | 'products' | 'orders' | 'eye-tests' | 'categories' | 'stores' | 'coupons' | 'customers' | 'google-merchant'
+  ) => {
+    setActiveTab(tabId);
+    // Fetch Eye Tests and Customers ONLY on tab click to protect daily Firestore reads
+    if (tabId === 'eye-tests' && !fsEyeTestsLoaded && firebaseUser) {
+      loadEyeTestsTab(false);
+    }
+    if (tabId === 'customers' && !fsCustomersLoaded && firebaseUser) {
+      loadCustomersTab(false);
+    }
+  };
+
+  // Load catalog / store / coupon config (no mock orders or mock customers)
   const loadAdminData = async () => {
-    if (!adminToken) return;
-    setLoadingSection(true);
-    const headers = { Authorization: `Bearer ${adminToken}` };
-    const opts = { headers, credentials: 'include' as RequestCredentials };
+    const headers = adminToken ? { Authorization: `Bearer ${adminToken}` } : undefined;
+    const opts = headers ? { headers, credentials: 'include' as RequestCredentials } : { credentials: 'include' as RequestCredentials };
 
     try {
-      const [statsRes, prodRes, ordRes, catRes, coupRes, custRes, storeRes, payuRes] = await Promise.allSettled([
-        fetch('/api/admin/stats', opts).then(r => r.ok ? r.json() : null),
+      const [prodRes, catRes, coupRes, storeRes, payuRes] = await Promise.allSettled([
         fetch(`/api/products?_t=${Date.now()}`, { credentials: 'include', cache: 'no-store' }).then(r => r.ok ? r.json() : null),
-        fetch('/api/orders', opts).then(r => r.ok ? r.json() : null),
         fetch('/api/categories', { credentials: 'include' }).then(r => r.ok ? r.json() : null),
-        fetch('/api/coupons', opts).then(r => r.ok ? r.json() : null),
-        fetch('/api/admin/customers', opts).then(r => r.ok ? r.json() : null),
+        adminToken ? fetch('/api/coupons', opts).then(r => r.ok ? r.json() : null) : Promise.resolve(null),
         fetch('/api/stores', { credentials: 'include' }).then(r => r.ok ? r.json() : null),
         fetch('/api/payments/payu/config', { credentials: 'include' }).then(r => r.ok ? r.json() : null)
       ]);
-
-      if (statsRes.status === 'fulfilled' && statsRes.value) {
-        setStats(statsRes.value);
-      } else {
-        setStats({
-          totalRevenue: 189500,
-          totalOrders: 14,
-          totalProducts: (products || []).length,
-          totalCustomers: 18,
-          pendingPrescriptions: 2
-        });
-      }
 
       if (prodRes.status === 'fulfilled' && prodRes.value && prodRes.value.length > 0) {
         setAdminProducts(prodRes.value);
       } else {
         setAdminProducts(products || []);
-      }
-
-      if (ordRes.status === 'fulfilled' && ordRes.value && ordRes.value.length > 0) {
-        setAdminOrders(ordRes.value);
       }
 
       if (catRes.status === 'fulfilled' && catRes.value && catRes.value.length > 0) {
@@ -344,20 +490,14 @@ export const AdminView: React.FC = () => {
         setAdminCoupons(coupRes.value);
       }
 
-      if (custRes.status === 'fulfilled' && custRes.value && custRes.value.length > 0) {
-        setAdminCustomers(custRes.value);
-      }
-
       if (payuRes.status === 'fulfilled' && payuRes.value) {
         setPayuStatus(payuRes.value);
       }
     } catch (err) {
-      console.warn('Admin data load fallback to StoreContext:', err);
+      console.warn('Admin catalog load fallback to StoreContext:', err);
       setAdminProducts(products || []);
       setAdminCategories(categories || []);
       setAdminStores(stores || []);
-    } finally {
-      setLoadingSection(false);
     }
   };
 
@@ -375,12 +515,12 @@ export const AdminView: React.FC = () => {
   };
 
   useEffect(() => {
-    if (adminToken) {
+    if (adminToken || firebaseUser) {
       loadAdminData();
     } else {
       checkLockoutStatus();
     }
-  }, [adminToken]);
+  }, [adminToken, firebaseUser]);
 
   // Handle Login with 3-attempt limit and resilient offline / Vercel fallback
   const handleLogin = async (e: React.FormEvent) => {
@@ -484,81 +624,57 @@ export const AdminView: React.FC = () => {
     }
   };
 
-  // Open Prescription Inspector Modal
-  const handleOpenPrescriptionModal = (order: Order) => {
-    setSelectedOrderForPrescription(order);
-    if (order.prescription?.manualPower) {
-      setRxEditData({
-        odSph: order.prescription.manualPower.odSph || '0.00',
-        odCyl: order.prescription.manualPower.odCyl || '0.00',
-        odAxis: order.prescription.manualPower.odAxis || '0',
-        odAdd: order.prescription.manualPower.odAdd || '',
-        osSph: order.prescription.manualPower.osSph || '0.00',
-        osCyl: order.prescription.manualPower.osCyl || '0.00',
-        osAxis: order.prescription.manualPower.osAxis || '0',
-        osAdd: order.prescription.manualPower.osAdd || '',
-        pd: order.prescription.manualPower.pd || '63',
-        notes: order.prescription.manualPower.notes || ''
-      });
-    } else {
-      setRxEditData({
-        odSph: '-1.50',
-        odCyl: '-0.50',
-        odAxis: '90',
-        odAdd: '',
-        osSph: '-1.25',
-        osCyl: '-0.25',
-        osAxis: '85',
-        osAdd: '',
-        pd: '63',
-        notes: ''
-      });
-    }
-    setRxModeToEdit(order.prescription?.mode || 'manual');
-    setIsEditingRx(false);
-    setIsPrescriptionModalOpen(true);
+  // Open Zoomable Prescription Photo & Power Modal
+  const handleOpenRxInspector = (ord: FirestoreOrderRecord) => {
+    setRxPreviewOrder(ord);
+    setRxZoomLevel(1);
   };
 
-  // Save updated optical powers and prescription to server
-  const handleSavePrescription = async (e: React.FormEvent) => {
+  // Open Firestore Order Status Processing Modal
+  const handleOpenFsStatusModal = (ord: FirestoreOrderRecord) => {
+    setFsStatusTarget(ord);
+    setFsNewStatus(ord.status || 'processing');
+    setFsCourier(ord.courier || '');
+    setFsTracking(ord.tracking || '');
+  };
+
+  // Save Order Status (+ courier/tracking when shipped) via Firestore updateDoc
+  const handleSaveFsOrderStatus = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedOrderForPrescription || !adminToken) return;
-    setIsSavingRx(true);
+    if (!fsStatusTarget) return;
+    if (fsNewStatus === 'shipped' && (!fsCourier.trim() || !fsTracking.trim())) {
+      showToast('Please enter both courier name and tracking number when marking as shipped.', 'error');
+      return;
+    }
 
+    setFsUpdatingStatus(true);
     try {
-      const updatedPrescription: PrescriptionSubmission = {
-        mode: rxModeToEdit,
-        manualPower: rxModeToEdit === 'manual' ? rxEditData : undefined,
-        fileUrl: selectedOrderForPrescription.prescription?.fileUrl || (rxModeToEdit === 'upload' ? 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=1200&q=80' : undefined),
-        fileName: selectedOrderForPrescription.prescription?.fileName || (rxModeToEdit === 'upload' ? 'doctor_rx_slip.jpg' : undefined),
-        optometristAppointment: selectedOrderForPrescription.prescription?.optometristAppointment,
-        submittedAt: selectedOrderForPrescription.prescription?.submittedAt || new Date().toISOString()
-      };
-
-      const res = await fetch(`/api/orders/${selectedOrderForPrescription.id}/prescription`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${adminToken}`
-        },
-        body: JSON.stringify({ prescription: updatedPrescription })
+      await updateFirestoreOrderStatus(fsStatusTarget.docId, {
+        status: fsNewStatus,
+        courier: fsNewStatus === 'shipped' ? fsCourier.trim() : fsCourier.trim(),
+        tracking: fsNewStatus === 'shipped' ? fsTracking.trim() : fsTracking.trim()
       });
-
-      if (res.ok) {
-        const updated = await res.json();
-        showToast(`Optical powers updated for order ${updated.orderNumber}!`, 'success');
-        setIsEditingRx(false);
-        // Update local orders state
-        setAdminOrders(prev => prev.map(o => o.id === updated.id ? updated : o));
-        setSelectedOrderForPrescription(updated);
-      } else {
-        const d = await res.json();
-        showToast(d.error || 'Failed to update prescription', 'error');
-      }
-    } catch (err) {
-      showToast('Error saving prescription details', 'error');
+      showToast(`Order ${fsStatusTarget.txnid} updated to ${fsNewStatus}`);
+      setFsStatusTarget(null);
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to update Firestore order status', 'error');
     } finally {
-      setIsSavingRx(false);
+      setFsUpdatingStatus(false);
+    }
+  };
+
+  const handleUpdateEyeTestStatus = async (
+    testDocId: string,
+    nextStatus: 'scheduled' | 'confirmed' | 'completed' | 'cancelled'
+  ) => {
+    try {
+      await updateFirestoreEyeTestStatus(testDocId, nextStatus);
+      setFsEyeTests((prev) =>
+        prev.map((row) => (row.docId === testDocId ? { ...row, status: nextStatus } : row))
+      );
+      showToast(`Eye test booking marked as ${nextStatus}`);
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to update Home Eye Test status', 'error');
     }
   };
 
@@ -931,73 +1047,37 @@ export const AdminView: React.FC = () => {
     }
   };
 
-  // Order Status Update
-  const handleUpdateOrderStatus = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedOrderForStatus || !adminToken) return;
-
-    try {
-      const res = await fetch(`/api/orders/${selectedOrderForStatus.id}/status`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${adminToken}`
-        },
-        body: JSON.stringify({
-          status: newOrderStatus,
-          courierName,
-          trackingNumber,
-          note: statusNote
-        })
-      });
-
-      if (res.ok) {
-        showToast(`Order ${selectedOrderForStatus.orderNumber} updated to ${newOrderStatus}`);
-        setIsOrderStatusModalOpen(false);
-        setSelectedOrderForStatus(null);
-        loadAdminData();
-      }
-    } catch (err) {
-      showToast('Failed to update status', 'error');
-    }
-  };
-
-  // Optometrist Appointment Call Status & Note Update
-  const handleUpdateAppointmentCall = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedAppointmentForCall || !adminToken) return;
-
-    try {
-      const res = await fetch(`/api/orders/${selectedAppointmentForCall.id}/appointment`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${adminToken}`
-        },
-        body: JSON.stringify({
-          status: callStatusToUpdate,
-          callNotes: callNotesToUpdate
-        })
-      });
-
-      if (res.ok) {
-        showToast(`Appointment status updated to "${callStatusToUpdate}"!`);
-        setIsAppointmentCallModalOpen(false);
-        setSelectedAppointmentForCall(null);
-        loadAdminData();
-      } else {
-        const data = await res.json();
-        showToast(data.error || 'Failed to update appointment record', 'error');
-      }
-    } catch (err) {
-      showToast('Connection failure while saving call record', 'error');
-    }
-  };
-
-  // Export CSV
+  // Export loaded Firestore orders CSV locally
   const handleExportCSV = () => {
-    if (!adminToken) return;
-    window.open(`/api/orders/export/csv?token=${encodeURIComponent(adminToken)}`, '_blank');
+    if (fsOrders.length === 0) {
+      showToast('No orders loaded to export.', 'info');
+      return;
+    }
+    const header = ['txnid', 'custName', 'custPhone', 'custEmail', 'city', 'total', 'payStatus', 'status', 'courier', 'tracking'];
+    const lines = [
+      header.join(','),
+      ...fsOrders.map((o) =>
+        [
+          o.txnid,
+          `"${(o.custName || '').replace(/"/g, '""')}"`,
+          o.custPhone,
+          o.custEmail,
+          `"${(o.city || '').replace(/"/g, '""')}"`,
+          o.total,
+          o.payStatus,
+          o.status,
+          `"${(o.courier || '').replace(/"/g, '""')}"`,
+          `"${(o.tracking || '').replace(/"/g, '""')}"`
+        ].join(',')
+      )
+    ];
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `specslook-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   // Coupon Creation
@@ -1026,38 +1106,23 @@ export const AdminView: React.FC = () => {
     }
   };
 
-  // If Loading Admin Authentication State -> Show Clean Verification Screen (prevents flash / premature redirect)
-  if (adminAuthLoading) {
+  // If Loading Admin / Firebase Auth State -> Show Clean Verification Screen
+  if (adminAuthLoading || !firebaseAuthReady) {
     return (
       <div className="min-h-screen bg-neutral-950 flex flex-col justify-center items-center py-12 px-4">
         <div className="flex flex-col items-center gap-4 text-center">
           <img src="/shop-logopng-white.png" alt="Specslook" className="h-12 w-auto object-contain animate-pulse" />
           <div className="flex items-center gap-2 text-neutral-400 text-xs font-medium tracking-wider uppercase">
             <Loader2 className="w-4 h-4 animate-spin text-red-500" />
-            <span>Verifying Admin Credentials...</span>
+            <span>Verifying Admin Session...</span>
           </div>
         </div>
       </div>
     );
   }
 
-  // Session verification loading state: Prevents premature redirects or flashing login screen
-  if (adminAuthLoading) {
-    return (
-      <div className="min-h-screen bg-neutral-950 flex flex-col items-center justify-center py-12 px-4">
-        <div className="flex flex-col items-center text-center space-y-4">
-          <img src="/shop-logopng-white.png" alt="Specslook" className="h-14 w-auto object-contain animate-pulse" />
-          <div className="flex items-center gap-3 text-neutral-300 text-sm font-medium">
-            <div className="w-4 h-4 border-2 border-red-600 border-t-transparent rounded-full animate-spin" />
-            <span>Verifying administrator session...</span>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // If Not Authenticated -> Show Admin Login Portal
-  if (!adminToken) {
+  // If Neither Session Authenticated -> Show Admin Login Portal (Google Sign-In + Admin Key)
+  if (!adminToken && !firebaseUser) {
     return (
       <div className="min-h-screen bg-neutral-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
         <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
@@ -1119,6 +1184,25 @@ export const AdminView: React.FC = () => {
               </>
             )}
 
+            <div className="mb-6 pb-6 border-b border-neutral-200 space-y-2">
+              <button
+                type="button"
+                onClick={handleFirebaseGoogleSignIn}
+                disabled={firebaseSignInLoading}
+                className="w-full bg-neutral-950 hover:bg-neutral-800 disabled:bg-neutral-500 text-white text-xs font-extrabold py-3.5 px-4 uppercase tracking-widest transition-colors shadow-md flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {firebaseSignInLoading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Shield className="w-4 h-4 text-emerald-400" />
+                )}
+                <span>Sign In with Google (Cloud Orders &amp; Rx)</span>
+              </button>
+              <p className="text-[10px] text-neutral-500 text-center">
+                Authorizes Cloud Firestore access for orders, prescriptions &amp; eye tests.
+              </p>
+            </div>
+
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-neutral-700 uppercase tracking-wider mb-1">
@@ -1175,7 +1259,7 @@ export const AdminView: React.FC = () => {
                   ? 'Access Locked (24 Hours)'
                   : loginLoading
                   ? 'Authenticating...'
-                  : 'Sign In To Dashboard'}
+                  : 'Sign In To Catalog Console'}
               </button>
             </form>
 
@@ -1199,44 +1283,49 @@ export const AdminView: React.FC = () => {
     p.category.toLowerCase().includes(productSearch.toLowerCase())
   );
 
-  const filteredAdminOrders = adminOrders.filter(o => {
-    if (orderStatusFilter !== 'All' && o.orderStatus !== orderStatusFilter) return false;
+  const filteredFsOrders = fsOrders.filter((o) => {
+    if (orderStatusFilter !== 'all' && o.status !== orderStatusFilter) return false;
+    if (fsOrderPayFilter !== 'all' && o.payStatus !== fsOrderPayFilter) return false;
     if (orderSearch.trim()) {
       const q = orderSearch.toLowerCase();
-      const matchNum = o.orderNumber.toLowerCase().includes(q);
-      const matchName = o.customer.fullName.toLowerCase().includes(q);
-      const matchPhone = o.customer.phone.includes(q);
-      if (!matchNum && !matchName && !matchPhone) return false;
+      const matchTxn = (o.txnid || '').toLowerCase().includes(q);
+      const matchName = (o.custName || '').toLowerCase().includes(q);
+      const matchPhone = (o.custPhone || '').includes(q);
+      const matchCity = (o.city || '').toLowerCase().includes(q);
+      if (!matchTxn && !matchName && !matchPhone && !matchCity) return false;
     }
     return true;
   });
 
-  // Optometrist Appointments & Prescriptions derived lists
-  const optometristOrders = adminOrders.filter(o => o.prescription?.mode === 'optometrist_exam');
-  const pendingAppointmentsCount = optometristOrders.filter(
-    o => o.prescription?.optometristAppointment?.status === 'Pending Confirmation'
+  const filteredEyeTests = fsEyeTests.filter((t) => {
+    if (!eyeTestSearch.trim()) return true;
+    const q = eyeTestSearch.toLowerCase();
+    return (
+      (t.name || '').toLowerCase().includes(q) ||
+      (t.phone || '').includes(q) ||
+      (t.city || '').toLowerCase().includes(q)
+    );
+  });
+
+  const filteredCustomers = fsCustomers.filter((c) => {
+    if (!customerSearch.trim()) return true;
+    const q = customerSearch.toLowerCase();
+    return (
+      (c.name || '').toLowerCase().includes(q) ||
+      (c.phone || '').includes(q) ||
+      (c.email || '').toLowerCase().includes(q) ||
+      (c.city || '').toLowerCase().includes(q)
+    );
+  });
+
+  // Live Firestore KPI derivations (no mock figures)
+  const paidRevenueTotal = fsOrders
+    .filter((o) => o.payStatus === 'paid')
+    .reduce((sum, o) => sum + (Number(o.total) || 0), 0);
+  const pendingFulfillmentCount = fsOrders.filter(
+    (o) => o.status === 'processing' || o.status === 'lens_fitting'
   ).length;
-
-  const filteredAppointments = optometristOrders.filter(o => {
-    const apt = o.prescription?.optometristAppointment;
-    if (!apt) return false;
-
-    if (appointmentStatusFilter !== 'All' && apt.status !== appointmentStatusFilter) return false;
-    if (appointmentStoreFilter !== 'All' && !apt.storeName.includes(appointmentStoreFilter)) return false;
-
-    if (appointmentSearch.trim()) {
-      const q = appointmentSearch.toLowerCase();
-      const matchName = apt.patientName.toLowerCase().includes(q);
-      const matchPhone = apt.contactNumber.includes(q);
-      const matchStore = apt.storeName.toLowerCase().includes(q);
-      const matchOrder = o.orderNumber.toLowerCase().includes(q);
-      if (!matchName && !matchPhone && !matchStore && !matchOrder) return false;
-    }
-    return true;
-  });
-
-  const manualRxOrders = adminOrders.filter(o => o.prescription?.mode === 'manual');
-  const uploadRxOrders = adminOrders.filter(o => o.prescription?.mode === 'upload');
+  const lowStockCount = activeAdminProducts.filter((p) => (p.stock || 0) <= 3).length;
 
   return (
     <div className="bg-neutral-100 min-h-screen pb-20">
@@ -1247,15 +1336,26 @@ export const AdminView: React.FC = () => {
             <img src="/shop-logopng-white.png" alt="Specslook" className="h-9 w-auto object-contain" />
             <div className="border-l border-neutral-700 pl-3">
               <span className="font-black text-xs uppercase tracking-wider text-neutral-300">
-                CONTROL CONSOLE
+                MERCHANT PORTAL
               </span>
-              <span className="hidden sm:inline-block ml-2 text-[10px] bg-neutral-800 text-neutral-400 px-2 py-0.5 rounded-xs">
-                Session: {adminUser?.name || 'Admin'}
+              <span className="hidden sm:inline-block ml-2 text-[10px] bg-neutral-800 text-neutral-300 px-2 py-0.5 rounded-xs">
+                {firebaseUser?.email || adminUser?.name || 'Admin'}
               </span>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
+            {!firebaseUser && (
+              <button
+                type="button"
+                onClick={handleFirebaseGoogleSignIn}
+                disabled={firebaseSignInLoading}
+                className="text-[11px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+              >
+                <Shield className="w-3.5 h-3.5" />
+                <span>{firebaseSignInLoading ? 'Connecting...' : 'Connect Cloud Firestore'}</span>
+              </button>
+            )}
             <button
               onClick={() => navigateTo('home')}
               className="text-xs text-neutral-400 hover:text-white transition-colors"
@@ -1263,8 +1363,11 @@ export const AdminView: React.FC = () => {
               Customer Site &rarr;
             </button>
             <button
-              onClick={logoutAdmin}
-              className="text-xs bg-neutral-900 hover:bg-red-600 text-neutral-300 hover:text-white px-3 py-1.5 rounded-xs transition-colors flex items-center gap-1.5 border border-neutral-800"
+              onClick={() => {
+                logoutAdmin();
+                signOutFirebase().catch(() => {});
+              }}
+              className="text-xs bg-neutral-900 hover:bg-red-600 text-neutral-300 hover:text-white px-3 py-1.5 rounded-xs transition-colors flex items-center gap-1.5 border border-neutral-800 cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Sign Out</span>
@@ -1276,24 +1379,19 @@ export const AdminView: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex overflow-x-auto space-x-6 text-xs font-bold uppercase tracking-wider">
           {[
             { id: 'overview', label: 'Overview', icon: TrendingUp },
+            { id: 'orders', label: `Orders (${fsOrders.length})`, icon: ShoppingBag },
+            { id: 'eye-tests', label: fsEyeTestsLoaded ? `Home Eye Tests (${fsEyeTests.length})` : 'Home Eye Tests', icon: Calendar },
+            { id: 'customers', label: fsCustomersLoaded ? `Customers (${fsCustomers.length})` : 'Customers', icon: Users },
             { id: 'products', label: `Products (${adminProducts.length})`, icon: Package },
-            { id: 'orders', label: `Orders (${adminOrders.length})`, icon: ShoppingBag },
-            {
-              id: 'appointments',
-              label: `Store Eye Exams & Rx (${optometristOrders.length})`,
-              badge: pendingAppointmentsCount > 0 ? `${pendingAppointmentsCount} Call${pendingAppointmentsCount > 1 ? 's' : ''}` : undefined,
-              icon: Calendar
-            },
             { id: 'categories', label: `Categories (${adminCategories.length})`, icon: Tag },
             { id: 'stores', label: `Stores (${adminStores.length})`, icon: MapPin },
             { id: 'coupons', label: `Coupons (${adminCoupons.length})`, icon: Tag },
-            { id: 'customers', label: `Customers (${adminCustomers.length})`, icon: Users },
             { id: 'google-merchant', label: 'Google Merchant Feed', icon: Globe }
           ].map((tab) => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
-              className={`py-3.5 flex items-center gap-1.5 border-b-2 whitespace-nowrap transition-colors ${
+              onClick={() => handleTabSelect(tab.id as any)}
+              className={`py-3.5 flex items-center gap-1.5 border-b-2 whitespace-nowrap transition-colors cursor-pointer ${
                 activeTab === tab.id
                   ? 'border-red-600 text-white font-black'
                   : 'border-transparent text-neutral-400 hover:text-neutral-200'
@@ -1301,11 +1399,6 @@ export const AdminView: React.FC = () => {
             >
               <tab.icon className="w-3.5 h-3.5" />
               <span>{tab.label}</span>
-              {tab.badge && (
-                <span className="ml-1 px-1.5 py-0.5 text-[9px] font-black uppercase rounded-xs bg-red-600 text-white animate-pulse">
-                  {tab.badge}
-                </span>
-              )}
             </button>
           ))}
         </div>
@@ -1313,36 +1406,53 @@ export const AdminView: React.FC = () => {
 
       {/* Main Admin Dashboard Body */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+        {!firebaseUser && (
+          <div className="mb-6 bg-amber-50 border border-amber-300 rounded-xs p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="text-xs text-amber-950">
+              <strong className="font-black uppercase tracking-wider block">Cloud Firestore Admin Auth Required</strong>
+              <span>Sign in with your authorized Google account to load real-time orders, prescription photos, customers, and eye tests.</span>
+            </div>
+            <button
+              type="button"
+              onClick={handleFirebaseGoogleSignIn}
+              disabled={firebaseSignInLoading}
+              className="bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-extrabold px-4 py-2.5 uppercase tracking-wider rounded-xs shrink-0 cursor-pointer"
+            >
+              {firebaseSignInLoading ? 'Signing in...' : 'Sign In with Google'}
+            </button>
+          </div>
+        )}
+
         {/* TAB 1: OVERVIEW ANALYTICS */}
         {activeTab === 'overview' && (
           <div className="space-y-8">
-            {/* KPI Cards */}
+            {/* Live KPI Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               <div className="bg-white p-6 border border-neutral-200 rounded-xs shadow-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs uppercase font-bold text-neutral-500">Gross Sales Volume</span>
+                  <span className="text-xs uppercase font-bold text-neutral-500">Paid Revenue (Loaded)</span>
                   <span className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xs">
                     ₹
                   </span>
                 </div>
                 <div className="mt-2 text-2xl font-black text-neutral-900">
-                  ₹{(stats?.totalRevenue || 0).toLocaleString('en-IN')}
+                  ₹{paidRevenueTotal.toLocaleString('en-IN')}
                 </div>
                 <div className="mt-1 text-[11px] text-emerald-700 font-semibold">
-                  ↑ Real-time PayU online settlement tracking
+                  From {fsOrders.filter((o) => o.payStatus === 'paid').length} verified paid orders
                 </div>
               </div>
 
               <div className="bg-white p-6 border border-neutral-200 rounded-xs shadow-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs uppercase font-bold text-neutral-500">Total Orders</span>
+                  <span className="text-xs uppercase font-bold text-neutral-500">Recent Firestore Orders</span>
                   <ShoppingBag className="w-5 h-5 text-neutral-400" />
                 </div>
                 <div className="mt-2 text-2xl font-black text-neutral-900">
-                  {stats?.totalOrders || adminOrders.length}
+                  {fsOrders.length}
                 </div>
                 <div className="mt-1 text-[11px] text-neutral-500">
-                  {stats?.pendingOrders || 0} awaiting fulfillment
+                  {pendingFulfillmentCount} awaiting lens fitting / dispatch
                 </div>
               </div>
 
@@ -1352,10 +1462,10 @@ export const AdminView: React.FC = () => {
                   <Package className="w-5 h-5 text-neutral-400" />
                 </div>
                 <div className="mt-2 text-2xl font-black text-neutral-900">
-                  {adminProducts.length}
+                  {activeAdminProducts.length}
                 </div>
                 <div className="mt-1 text-[11px] text-neutral-500">
-                  Across Sunglasses & Optical
+                  Across Sunglasses &amp; Optical
                 </div>
               </div>
 
@@ -1365,20 +1475,20 @@ export const AdminView: React.FC = () => {
                   <AlertTriangle className="w-5 h-5 text-amber-500" />
                 </div>
                 <div className="mt-2 text-2xl font-black text-neutral-900">
-                  {stats?.outOfStockCount || 0}
+                  {lowStockCount}
                 </div>
                 <div className="mt-1 text-[11px] text-amber-600 font-semibold">
-                  Low or zero units remaining
+                  Frames with 3 or fewer units
                 </div>
               </div>
             </div>
 
-            {/* PayU India Gateway Status Banner */}
+            {/* Payment Gateway Status Banner */}
             <div className="bg-white p-5 border border-neutral-200 rounded-xs shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs font-black uppercase tracking-wider text-neutral-900">
-                    PayU India Payment Gateway
+                    Online Payment Gateway Status
                   </span>
                   {payuStatus?.configured ? (
                     <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-xs bg-emerald-100 text-emerald-800">
@@ -1386,22 +1496,18 @@ export const AdminView: React.FC = () => {
                     </span>
                   ) : (
                     <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-xs bg-amber-100 text-amber-800">
-                      {payuStatus?.keyPresent || payuStatus?.oauthCredentialsPresent
-                        ? 'Partial Credentials — Simulator Active'
-                        : 'Awaiting Credentials (Simulator Active)'}
+                      Simulator / Setup Mode
                     </span>
                   )}
                 </div>
                 <p className="text-xs text-neutral-600">
                   {payuStatus?.configured
-                    ? `Merchant Key (${payuStatus.merchantKeyMasked || 'configured'}) verified and active in ${payuStatus.env} mode.`
-                    : payuStatus?.keyPresent || payuStatus?.oauthCredentialsPresent
-                      ? `Connected: ${payuStatus.keyPresent ? `Merchant Key (${payuStatus.merchantKeyMasked})` : ''}${payuStatus.keyPresent && payuStatus.oauthCredentialsPresent ? ' + ' : ''}${payuStatus.oauthCredentialsPresent ? 'PayU OAuth2 Client' : ''}. Add unmasked PAYU_MERCHANT_SALT (for Hosted Checkout) or PAYU_MERCHANT_ID (for Payment Links) in server environment to go live.`
-                      : 'Set server environment variables PAYU_MERCHANT_KEY, PAYU_MERCHANT_SALT, and PAYU_ENV ("TEST" or "LIVE") to switch from Test Simulator to live PayU checkout.'}
+                    ? `Merchant Key (${payuStatus.merchantKeyMasked || 'configured'}) active in ${payuStatus.env} mode.`
+                    : 'Configure server payment environment variables to enable live hosted checkout.'}
                 </p>
               </div>
               <div className="text-[11px] font-mono text-neutral-500 bg-neutral-50 border border-neutral-200 px-3 py-2 rounded-xs shrink-0">
-                {payuStatus?.configured ? `PayU ${payuStatus.mode} (${payuStatus.env})` : 'PayU Setup'}
+                {payuStatus?.configured ? `${payuStatus.mode} (${payuStatus.env})` : 'Setup Mode'}
               </div>
             </div>
 
@@ -1409,11 +1515,11 @@ export const AdminView: React.FC = () => {
             <div className="bg-white p-6 border border-neutral-200 rounded-xs shadow-xs">
               <div className="flex items-center justify-between pb-4 border-b border-neutral-200">
                 <h3 className="font-extrabold text-sm uppercase tracking-wider text-neutral-900">
-                  Recent Customer Shipments
+                  Latest 5 Orders (Firestore Live)
                 </h3>
                 <button
-                  onClick={() => setActiveTab('orders')}
-                  className="text-xs font-bold text-red-600 hover:underline"
+                  onClick={() => handleTabSelect('orders')}
+                  className="text-xs font-bold text-red-600 hover:underline cursor-pointer"
                 >
                   Manage All Orders &rarr;
                 </button>
@@ -1423,7 +1529,7 @@ export const AdminView: React.FC = () => {
                 <table className="w-full text-xs text-left text-neutral-700">
                   <thead className="bg-neutral-50 text-neutral-500 uppercase text-[10px]">
                     <tr>
-                      <th className="py-3 px-4">Order ID</th>
+                      <th className="py-3 px-4">Transaction ID</th>
                       <th className="py-3 px-4">Client</th>
                       <th className="py-3 px-4">Items</th>
                       <th className="py-3 px-4">Total</th>
@@ -1432,33 +1538,40 @@ export const AdminView: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-neutral-100">
-                    {adminOrders.slice(0, 5).map((order) => (
-                      <tr key={order.id} className="hover:bg-neutral-50">
-                        <td className="py-3 px-4 font-mono font-bold text-neutral-900">{order.orderNumber}</td>
+                    {fsOrders.slice(0, 5).map((order) => (
+                      <tr key={order.docId} className="hover:bg-neutral-50">
+                        <td className="py-3 px-4 font-mono font-bold text-neutral-900">{order.txnid}</td>
                         <td className="py-3 px-4">
-                          <div className="font-bold text-neutral-900">{order.customer.fullName}</div>
-                          <div className="text-[10px] text-neutral-500">{order.customer.city}</div>
+                          <div className="font-bold text-neutral-900">{order.custName}</div>
+                          <div className="text-[10px] text-neutral-500">+91 {order.custPhone} • {order.city}</div>
                         </td>
-                        <td className="py-3 px-4">{order.items.length} frame(s)</td>
-                        <td className="py-3 px-4 font-bold text-neutral-900">₹{order.total.toLocaleString('en-IN')}</td>
+                        <td className="py-3 px-4">{(order.items || []).length} item(s)</td>
+                        <td className="py-3 px-4 font-bold text-neutral-900">₹{(order.total || 0).toLocaleString('en-IN')}</td>
                         <td className="py-3 px-4">
                           <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-xs ${
-                            order.paymentStatus === 'Paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                            order.payStatus === 'paid'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : order.payStatus === 'failed'
+                              ? 'bg-red-100 text-red-800'
+                              : 'bg-amber-100 text-amber-800'
                           }`}>
-                            {order.paymentMethod.toUpperCase()} ({order.paymentStatus})
+                            {order.payStatus}
                           </span>
                         </td>
                         <td className="py-3 px-4">
-                          <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-xs ${
-                            order.orderStatus === 'Delivered'
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-neutral-100 text-neutral-800'
-                          }`}>
-                            {order.orderStatus}
+                          <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-xs bg-neutral-100 text-neutral-800">
+                            {order.status}
                           </span>
                         </td>
                       </tr>
                     ))}
+                    {fsOrders.length === 0 && (
+                      <tr>
+                        <td colSpan={6} className="py-8 text-center text-neutral-400">
+                          {fsOrdersLoading ? 'Loading Firestore orders...' : 'No orders synced yet.'}
+                        </td>
+                      </tr>
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -1791,23 +1904,23 @@ export const AdminView: React.FC = () => {
         </div>
         )}
 
-        {/* TAB 3: ORDERS MANAGEMENT */}
+        {/* TAB 3: READ-OPTIMIZED FIRESTORE ORDERS MANAGEMENT */}
         {activeTab === 'orders' && (
           <div className="bg-white p-6 border border-neutral-200 rounded-xs shadow-xs space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-200">
               <div>
                 <h3 className="font-extrabold text-sm uppercase tracking-wider text-neutral-900">
-                  Client Orders Pipeline ({adminOrders.length})
+                  Cloud Firestore Orders ({filteredFsOrders.length} / {fsOrders.length} loaded)
                 </h3>
                 <p className="text-xs text-neutral-500 mt-0.5">
-                  Update fulfillment status, assign courier tracking numbers, and view customer addresses.
+                  Real-time 50-order window via onSnapshot. Use Load More for older records.
                 </p>
               </div>
 
               <div className="flex items-center gap-3">
                 <button
                   onClick={handleExportCSV}
-                  className="bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold px-3.5 py-2 uppercase tracking-wider flex items-center gap-1.5 transition-colors"
+                  className="bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold px-3.5 py-2 uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Export CSV</span>
@@ -1815,32 +1928,56 @@ export const AdminView: React.FC = () => {
               </div>
             </div>
 
+            {fsOrdersError && (
+              <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xs flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>{fsOrdersError}</span>
+              </div>
+            )}
+
             {/* Filter Bar */}
             <div className="flex flex-wrap items-center gap-3">
-              <div className="relative flex-1 max-w-xs">
+              <div className="relative flex-1 min-w-[220px] max-w-xs">
                 <Search className="absolute left-3 top-2.5 w-4 h-4 text-neutral-400" />
                 <input
                   type="text"
                   value={orderSearch}
                   onChange={(e) => setOrderSearch(e.target.value)}
-                  placeholder="Search order number or client..."
+                  placeholder="Search txnid, name, phone, city..."
                   className="w-full text-xs pl-9 pr-3 py-2 border border-neutral-300 focus:outline-none focus:border-neutral-900"
                 />
               </div>
 
-              <div className="flex items-center gap-1.5 text-xs font-semibold">
-                <span className="text-neutral-500">Status:</span>
-                {['All', 'Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'].map((st) => (
+              <div className="flex items-center gap-1.5 text-xs font-semibold flex-wrap">
+                <span className="text-neutral-500">Payment:</span>
+                {(['all', 'paid', 'pending', 'failed'] as const).map((ps) => (
                   <button
-                    key={st}
-                    onClick={() => setOrderStatusFilter(st)}
-                    className={`px-2.5 py-1 text-xs rounded-xs font-bold ${
-                      orderStatusFilter === st
+                    key={ps}
+                    onClick={() => setFsOrderPayFilter(ps)}
+                    className={`px-2.5 py-1 text-xs rounded-xs font-bold uppercase cursor-pointer ${
+                      fsOrderPayFilter === ps
                         ? 'bg-neutral-900 text-white'
                         : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
                     }`}
                   >
-                    {st}
+                    {ps}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-1.5 text-xs font-semibold flex-wrap">
+                <span className="text-neutral-500">Status:</span>
+                {['all', 'processing', 'lens_fitting', 'shipped', 'delivered', 'cancelled'].map((st) => (
+                  <button
+                    key={st}
+                    onClick={() => setOrderStatusFilter(st)}
+                    className={`px-2.5 py-1 text-xs rounded-xs font-bold uppercase cursor-pointer ${
+                      orderStatusFilter === st
+                        ? 'bg-red-600 text-white'
+                        : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
+                    }`}
+                  >
+                    {st.replace('_', ' ')}
                   </button>
                 ))}
               </div>
@@ -1851,537 +1988,257 @@ export const AdminView: React.FC = () => {
               <table className="w-full text-xs text-left text-neutral-700">
                 <thead className="bg-neutral-50 text-neutral-500 uppercase text-[10px]">
                   <tr>
-                    <th className="py-3 px-4">Order ID & Date</th>
-                    <th className="py-3 px-4">Customer & Address</th>
-                    <th className="py-3 px-4">Eyewear Items</th>
-                    <th className="py-3 px-4">Optical Rx / Powers</th>
-                    <th className="py-3 px-4">Total Amount</th>
+                    <th className="py-3 px-4">Transaction ID &amp; Date</th>
+                    <th className="py-3 px-4">Customer Info</th>
+                    <th className="py-3 px-4">Items &amp; Lens Type</th>
+                    <th className="py-3 px-4">Optical Rx (OD / OS / PD)</th>
+                    <th className="py-3 px-4">Total</th>
                     <th className="py-3 px-4">Payment</th>
-                    <th className="py-3 px-4">Fulfillment Status</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
+                    <th className="py-3 px-4">Fulfillment</th>
+                    <th className="py-3 px-4 text-right">Process</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-100">
-                  {filteredAdminOrders.map((ord) => (
-                    <tr key={ord.id} className="hover:bg-neutral-50">
-                      <td className="py-3 px-4">
-                        <div className="font-mono font-bold text-neutral-900">{ord.orderNumber}</div>
-                        <div className="text-[10px] text-neutral-400">
-                          {new Date(ord.createdAt).toLocaleDateString('en-IN')}
-                        </div>
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="font-bold text-neutral-900">{ord.customer.fullName}</div>
-                        <div className="text-[10px] text-neutral-500">
-                          +91 {ord.customer.phone} • {ord.customer.city}, {ord.customer.state}
-                        </div>
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="max-w-xs space-y-0.5">
-                          {ord.items.map((it, idx) => (
-                            <div key={idx} className="truncate">
-                              <span className="font-bold text-neutral-900">{it.quantity}x</span> {it.productName}
-                              {it.lensAddonName && (
-                                <span className="block text-[10px] text-neutral-500 font-medium truncate">
-                                  Lens: {it.lensAddonName}
+                  {filteredFsOrders.map((ord) => {
+                    const rxItems = (ord.items || []).filter((it) => it.rx !== null && it.rx !== undefined);
+                    const hasPhoto = rxItems.some((it) => Boolean(it.rx?.rxPhoto || it.rx?.rxUrl));
+
+                    return (
+                      <tr key={ord.docId} className="hover:bg-neutral-50 align-top">
+                        <td className="py-3 px-4">
+                          <div className="font-mono font-bold text-neutral-900">{ord.txnid}</div>
+                          <div className="text-[10px] text-neutral-400 mt-0.5">
+                            {formatFsTimestamp(ord.createdAt)}
+                          </div>
+                        </td>
+                        <td className="py-3 px-4">
+                          <div className="font-bold text-neutral-900">{ord.custName}</div>
+                          <div className="text-[11px] font-mono text-neutral-700">+91 {ord.custPhone}</div>
+                          <div className="text-[10px] text-neutral-500">{ord.custEmail}</div>
+                          <div className="text-[10px] text-neutral-500 mt-0.5 max-w-[200px] line-clamp-2">
+                            {ord.address} ({ord.city})
+                          </div>
+                        </td>
+                        <td className="py-3 px-4">
+                          <div className="max-w-xs space-y-1">
+                            {(ord.items || []).map((it, idx) => (
+                              <div key={idx} className="text-xs">
+                                <span className="font-bold text-neutral-900">{it.qty}x</span> {it.name}
+                                <span className="block text-[10px] text-neutral-500 font-medium">
+                                  Lens: {it.lensType} • ₹{(it.price || 0).toLocaleString('en-IN')}
                                 </span>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      </td>
-                      {/* Customer Powers & Prescription Column */}
-                      <td className="py-3 px-4">
-                        {ord.prescription?.mode === 'manual' && ord.prescription.manualPower ? (
-                          <div className="bg-indigo-50/70 border border-indigo-200/90 p-2 rounded-xs space-y-1 min-w-[190px]">
-                            <div className="flex items-center justify-between">
-                              <span className="text-[9px] font-black uppercase text-indigo-700 bg-indigo-100 px-1.5 py-0.5 rounded-xs">
-                                Manual Eye Powers
-                              </span>
-                              <span className="text-[10px] font-bold text-neutral-500 font-mono">
-                                PD: {ord.prescription.manualPower.pd || '63'}mm
-                              </span>
-                            </div>
-                            <div className="text-[10px] font-mono grid grid-cols-2 gap-1 text-neutral-800">
-                              <div className="bg-white/80 px-1.5 py-0.5 rounded border border-indigo-100">
-                                <span className="text-neutral-400 font-sans font-bold text-[9px] mr-1">R(OD):</span>
-                                <span className="font-bold">{ord.prescription.manualPower.odSph}</span>
-                                {ord.prescription.manualPower.odCyl && ord.prescription.manualPower.odCyl !== '0.00' && (
-                                  <span className="text-neutral-500">/{ord.prescription.manualPower.odCyl}</span>
-                                )}
                               </div>
-                              <div className="bg-white/80 px-1.5 py-0.5 rounded border border-indigo-100">
-                                <span className="text-neutral-400 font-sans font-bold text-[9px] mr-1">L(OS):</span>
-                                <span className="font-bold">{ord.prescription.manualPower.osSph}</span>
-                                {ord.prescription.manualPower.osCyl && ord.prescription.manualPower.osCyl !== '0.00' && (
-                                  <span className="text-neutral-500">/{ord.prescription.manualPower.osCyl}</span>
-                                )}
-                              </div>
-                            </div>
-                            <button
-                              onClick={() => handleOpenPrescriptionModal(ord)}
-                              className="w-full mt-1 text-center py-1 bg-white hover:bg-indigo-600 hover:text-white text-indigo-700 border border-indigo-200 text-[10px] font-bold uppercase tracking-wider rounded-xs transition-colors cursor-pointer flex items-center justify-center gap-1"
-                            >
-                              <Eye className="w-3 h-3" />
-                              <span>View / Edit Powers</span>
-                            </button>
+                            ))}
                           </div>
-                        ) : ord.prescription?.mode === 'upload' ? (
-                          <div className="bg-emerald-50/70 border border-emerald-200/90 p-2 rounded-xs space-y-1 min-w-[190px]">
-                            <div className="flex items-center justify-between">
-                              <span className="text-[9px] font-black uppercase text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded-xs">
-                                Uploaded Slip
-                              </span>
-                              <FileCheck className="w-3.5 h-3.5 text-emerald-600" />
-                            </div>
-                            <div className="text-[10px] text-neutral-700 truncate font-medium">
-                              {ord.prescription.fileName || 'prescription_slip.jpg'}
-                            </div>
-                            <button
-                              onClick={() => handleOpenPrescriptionModal(ord)}
-                              className="w-full mt-1 text-center py-1 bg-white hover:bg-emerald-600 hover:text-white text-emerald-700 border border-emerald-200 text-[10px] font-bold uppercase tracking-wider rounded-xs transition-colors cursor-pointer flex items-center justify-center gap-1"
-                            >
-                              <FileText className="w-3 h-3" />
-                              <span>Inspect Slip</span>
-                            </button>
-                          </div>
-                        ) : ord.prescription?.mode === 'optometrist_exam' ? (
-                          <div className="bg-amber-50/70 border border-amber-200/90 p-2 rounded-xs space-y-1 min-w-[190px]">
-                            <div className="flex items-center justify-between">
-                              <span className="text-[9px] font-black uppercase text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded-xs">
-                                Store Eye Exam
-                              </span>
-                              <Calendar className="w-3.5 h-3.5 text-amber-600" />
-                            </div>
-                            <div className="text-[10px] font-bold text-neutral-800 truncate">
-                              {ord.prescription.optometristAppointment?.storeName?.replace('Specslook Experience Center - ', '') || 'Store Visit'}
-                            </div>
-                            <div className="text-[9px] text-neutral-500 font-medium">
-                              {ord.prescription.optometristAppointment?.appointmentDate} ({ord.prescription.optometristAppointment?.timeSlot})
-                            </div>
-                            <button
-                              onClick={() => handleOpenPrescriptionModal(ord)}
-                              className="w-full mt-1 text-center py-1 bg-white hover:bg-amber-600 hover:text-white text-amber-800 border border-amber-200 text-[10px] font-bold uppercase tracking-wider rounded-xs transition-colors cursor-pointer flex items-center justify-center gap-1"
-                            >
-                              <UserCheck className="w-3 h-3" />
-                              <span>Call & Details</span>
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="text-center py-2 px-2 bg-neutral-50 rounded-xs border border-neutral-200/70 min-w-[150px]">
-                            <span className="text-[10px] font-semibold text-neutral-400 block mb-1">
-                              Zero Power / Fashion
-                            </span>
-                            <button
-                              onClick={() => handleOpenPrescriptionModal(ord)}
-                              className="text-[10px] text-red-600 hover:text-red-700 font-bold hover:underline inline-flex items-center gap-0.5 cursor-pointer"
-                            >
-                              <Plus className="w-2.5 h-2.5" />
-                              <span>+ Add Powers</span>
-                            </button>
-                          </div>
-                        )}
-                      </td>
-                      <td className="py-3 px-4 font-bold text-neutral-900">
-                        ₹{ord.total.toLocaleString('en-IN')}
-                      </td>
-                      <td className="py-3 px-4">
-                        <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-xs ${
-                          ord.paymentStatus === 'Paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                        }`}>
-                          {ord.paymentMethod.toUpperCase()} ({ord.paymentStatus})
-                        </span>
-                      </td>
-                      <td className="py-3 px-4">
-                        <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-xs ${
-                          ord.orderStatus === 'Delivered'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : ord.orderStatus === 'Cancelled'
-                            ? 'bg-red-100 text-red-800'
-                            : 'bg-neutral-900 text-white'
-                        }`}>
-                          {ord.orderStatus}
-                        </span>
-                        {ord.trackingNumber && (
-                          <div className="text-[10px] text-neutral-500 font-mono mt-0.5">
-                            {ord.courierName}: {ord.trackingNumber}
-                          </div>
-                        )}
-                      </td>
-                      <td className="py-3 px-4 text-right whitespace-nowrap space-x-1">
-                        <button
-                          onClick={() => handleOpenPrescriptionModal(ord)}
-                          className="bg-neutral-100 hover:bg-neutral-200 text-neutral-800 px-2 py-1 text-[11px] font-bold rounded-xs transition-colors cursor-pointer"
-                          title="View or edit optical prescription"
-                        >
-                          Rx Powers
-                        </button>
-                        <button
-                          onClick={() => {
-                            setSelectedOrderForStatus(ord);
-                            setNewOrderStatus(ord.orderStatus);
-                            setCourierName(ord.courierName || 'BlueDart Air Express');
-                            setTrackingNumber(ord.trackingNumber || '');
-                            setIsOrderStatusModalOpen(true);
-                          }}
-                          className="bg-neutral-900 hover:bg-red-600 text-white px-2.5 py-1 text-[11px] font-bold rounded-xs transition-colors cursor-pointer"
-                        >
-                          Fulfillment &rarr;
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {/* TAB: STORE EYE EXAMS & PRESCRIPTION LAB PIPELINE */}
-        {activeTab === 'appointments' && (
-          <div className="space-y-6">
-            {/* Header & Metrics Summary */}
-            <div className="bg-white p-6 border border-neutral-200 rounded-xs shadow-xs space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-200">
-                <div>
-                  <h3 className="font-extrabold text-sm uppercase tracking-wider text-neutral-900">
-                    Optical Lab & Prescription Pipeline
-                  </h3>
-                  <p className="text-xs text-neutral-500 mt-0.5">
-                    Real-time verification of customer eye powers, clinical prescription slips, and in-store optometrist appointment calls.
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-neutral-600 font-medium">
-                    Total Active Prescriptions: <strong className="text-neutral-900 font-bold">{adminOrders.filter(o => !!o.prescription).length}</strong>
-                  </span>
-                </div>
-              </div>
-
-              {/* Lab Stats Cards */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
-                <div className="bg-indigo-50 border border-indigo-100 p-3.5 rounded-xs">
-                  <div className="flex items-center justify-between text-indigo-700 text-xs font-bold uppercase mb-1">
-                    <span>Manual Powers</span>
-                    <Eye className="w-4 h-4" />
-                  </div>
-                  <div className="text-2xl font-black text-indigo-950">{manualRxOrders.length}</div>
-                  <div className="text-[10px] text-indigo-600 font-medium">Ready for lens edging</div>
-                </div>
-
-                <div className="bg-emerald-50 border border-emerald-100 p-3.5 rounded-xs">
-                  <div className="flex items-center justify-between text-emerald-700 text-xs font-bold uppercase mb-1">
-                    <span>Uploaded Slips</span>
-                    <FileCheck className="w-4 h-4" />
-                  </div>
-                  <div className="text-2xl font-black text-emerald-950">{uploadRxOrders.length}</div>
-                  <div className="text-[10px] text-emerald-600 font-medium">Clinical document review</div>
-                </div>
-
-                <div className="bg-amber-50 border border-amber-100 p-3.5 rounded-xs">
-                  <div className="flex items-center justify-between text-amber-800 text-xs font-bold uppercase mb-1">
-                    <span>Store Eye Exams</span>
-                    <Calendar className="w-4 h-4" />
-                  </div>
-                  <div className="text-2xl font-black text-amber-950">{optometristOrders.length}</div>
-                  <div className="text-[10px] text-amber-700 font-medium">Booked at retail stores</div>
-                </div>
-
-                <div className="bg-red-50 border border-red-100 p-3.5 rounded-xs">
-                  <div className="flex items-center justify-between text-red-700 text-xs font-bold uppercase mb-1">
-                    <span>Pending Calls</span>
-                    <PhoneCall className="w-4 h-4" />
-                  </div>
-                  <div className="text-2xl font-black text-red-950">{pendingAppointmentsCount}</div>
-                  <div className="text-[10px] text-red-600 font-medium">Appointments awaiting call</div>
-                </div>
-              </div>
-
-              {/* Filter and Search Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs font-bold text-neutral-500 uppercase tracking-wider">Mode:</span>
-                  {[
-                    { id: 'all', label: `All Prescriptions (${adminOrders.filter(o => !!o.prescription).length})` },
-                    { id: 'manual', label: `Manual Powers (${manualRxOrders.length})` },
-                    { id: 'upload', label: `Uploaded Slips (${uploadRxOrders.length})` },
-                    { id: 'optometrist_exam', label: `Store Eye Exams (${optometristOrders.length})` }
-                  ].map(tab => (
-                    <button
-                      key={tab.id}
-                      onClick={() => setRxFilterMode(tab.id as any)}
-                      className={`px-3 py-1.5 text-xs rounded-xs font-bold transition-colors cursor-pointer ${
-                        rxFilterMode === tab.id
-                          ? 'bg-neutral-900 text-white'
-                          : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="relative w-64">
-                  <Search className="absolute left-3 top-2.5 w-3.5 h-3.5 text-neutral-400" />
-                  <input
-                    type="text"
-                    value={appointmentSearch}
-                    onChange={(e) => setAppointmentSearch(e.target.value)}
-                    placeholder="Search client, phone, or order..."
-                    className="w-full text-xs pl-8 pr-3 py-1.5 border border-neutral-300 rounded-xs focus:outline-none focus:border-neutral-900"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Prescriptions & Optical Powers List */}
-            <div className="bg-white border border-neutral-200 rounded-xs shadow-xs overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs text-left text-neutral-700">
-                  <thead className="bg-neutral-50 text-neutral-500 uppercase text-[10px]">
-                    <tr>
-                      <th className="py-3.5 px-4">Order & Client</th>
-                      <th className="py-3.5 px-4">Eyewear Model</th>
-                      <th className="py-3.5 px-4">Prescription Type</th>
-                      <th className="py-3.5 px-4">Optical Powers / Examination Details</th>
-                      <th className="py-3.5 px-4">Status & Notes</th>
-                      <th className="py-3.5 px-4 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-neutral-100">
-                    {adminOrders
-                      .filter(o => {
-                        if (!o.prescription) return false;
-                        if (rxFilterMode !== 'all' && o.prescription.mode !== rxFilterMode) return false;
-                        if (appointmentSearch.trim()) {
-                          const q = appointmentSearch.toLowerCase();
-                          const matchOrd = o.orderNumber.toLowerCase().includes(q);
-                          const matchName = o.customer.fullName.toLowerCase().includes(q);
-                          const matchPhone = o.customer.phone.includes(q);
-                          const matchStore = o.prescription.optometristAppointment?.storeName.toLowerCase().includes(q);
-                          if (!matchOrd && !matchName && !matchPhone && !matchStore) return false;
-                        }
-                        return true;
-                      })
-                      .map((ord) => {
-                        const rx = ord.prescription!;
-                        const isManual = rx.mode === 'manual' && rx.manualPower;
-                        const isUpload = rx.mode === 'upload';
-                        const isExam = rx.mode === 'optometrist_exam' && rx.optometristAppointment;
-
-                        return (
-                          <tr key={ord.id} className="hover:bg-neutral-50 transition-colors">
-                            {/* Order & Client */}
-                            <td className="py-4 px-4 align-top">
-                              <div className="font-mono font-bold text-neutral-900">{ord.orderNumber}</div>
-                              <div className="font-bold text-neutral-800 mt-0.5">{ord.customer.fullName}</div>
-                              <div className="text-[11px] text-neutral-500 font-mono">+91 {ord.customer.phone}</div>
-                              <div className="text-[10px] text-neutral-400 mt-0.5">{ord.customer.city}, {ord.customer.state}</div>
-                            </td>
-
-                            {/* Eyewear Model */}
-                            <td className="py-4 px-4 align-top">
-                              {ord.items.map((it, i) => (
-                                <div key={i} className="mb-1.5 last:mb-0">
-                                  <div className="font-bold text-neutral-900">{it.productName}</div>
-                                  <div className="text-[11px] text-red-600 font-semibold">
-                                    Lens: {it.lensAddonName || 'Standard Single Vision'}
+                        </td>
+                        <td className="py-3 px-4">
+                          {rxItems.length > 0 ? (
+                            <div className="space-y-1.5 min-w-[210px]">
+                              {rxItems.map((it, idx) => (
+                                <div key={idx} className="bg-indigo-50/70 border border-indigo-200 p-2 rounded-xs text-[10px] font-mono space-y-0.5">
+                                  <div className="font-sans font-bold text-indigo-950 truncate">{it.lensType}</div>
+                                  <div>
+                                    <strong>OD:</strong> {it.rx?.od?.sph} / {it.rx?.od?.cyl} / {it.rx?.od?.axis}
+                                  </div>
+                                  <div>
+                                    <strong>OS:</strong> {it.rx?.os?.sph} / {it.rx?.os?.cyl} / {it.rx?.os?.axis}
+                                  </div>
+                                  <div>
+                                    <strong>PD:</strong> {it.rx?.pd || '63'}
                                   </div>
                                 </div>
                               ))}
-                            </td>
-
-                            {/* Prescription Type */}
-                            <td className="py-4 px-4 align-top">
-                              {isManual && (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-100 text-indigo-800 rounded-xs font-black uppercase text-[10px]">
-                                  <Eye className="w-3 h-3" />
-                                  Manual Power
-                                </span>
-                              )}
-                              {isUpload && (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-xs font-black uppercase text-[10px]">
-                                  <FileCheck className="w-3 h-3" />
-                                  Uploaded Slip
-                                </span>
-                              )}
-                              {isExam && (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-100 text-amber-900 rounded-xs font-black uppercase text-[10px]">
-                                  <Calendar className="w-3 h-3" />
-                                  Store Eye Exam
-                                </span>
-                              )}
-                              {rx.mode === 'zero_power' && (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-neutral-100 text-neutral-700 rounded-xs font-bold uppercase text-[10px]">
-                                  Zero Power
-                                </span>
-                              )}
-                              <div className="text-[10px] text-neutral-400 mt-1">
-                                Submitted: {new Date(rx.submittedAt).toLocaleDateString('en-IN')}
-                              </div>
-                            </td>
-
-                            {/* Optical Powers / Examination Details */}
-                            <td className="py-4 px-4 align-top">
-                              {isManual && (
-                                <div className="space-y-1.5 bg-neutral-50 p-2.5 rounded-xs border border-neutral-200">
-                                  <div className="grid grid-cols-2 gap-2 text-xs font-mono">
-                                    <div className="bg-white p-1.5 rounded border border-neutral-200">
-                                      <div className="text-[9px] font-sans font-bold uppercase text-neutral-400">Right Eye (OD)</div>
-                                      <div className="font-bold text-neutral-900">
-                                        SPH: {rx.manualPower?.odSph || '0.00'} | CYL: {rx.manualPower?.odCyl || '0.00'}
-                                      </div>
-                                      <div className="text-[10px] text-neutral-500">
-                                        AXIS: {rx.manualPower?.odAxis || '0'}° {rx.manualPower?.odAdd ? `| ADD: ${rx.manualPower.odAdd}` : ''}
-                                      </div>
-                                    </div>
-                                    <div className="bg-white p-1.5 rounded border border-neutral-200">
-                                      <div className="text-[9px] font-sans font-bold uppercase text-neutral-400">Left Eye (OS)</div>
-                                      <div className="font-bold text-neutral-900">
-                                        SPH: {rx.manualPower?.osSph || '0.00'} | CYL: {rx.manualPower?.osCyl || '0.00'}
-                                      </div>
-                                      <div className="text-[10px] text-neutral-500">
-                                        AXIS: {rx.manualPower?.osAxis || '0'}° {rx.manualPower?.osAdd ? `| ADD: ${rx.manualPower.osAdd}` : ''}
-                                      </div>
-                                    </div>
-                                  </div>
-                                  <div className="flex items-center justify-between text-[11px] text-neutral-600 font-medium px-1">
-                                    <span>Pupillary Distance (PD): <strong className="font-bold font-mono text-neutral-900">{rx.manualPower?.pd || '63'} mm</strong></span>
-                                    {rx.manualPower?.notes && (
-                                      <span className="text-[10px] text-neutral-500 italic max-w-xs truncate">"{rx.manualPower.notes}"</span>
-                                    )}
-                                  </div>
-                                </div>
-                              )}
-
-                              {isUpload && (
-                                <div className="space-y-1.5 bg-neutral-50 p-2.5 rounded-xs border border-neutral-200 flex items-center gap-3">
-                                  <div className="w-16 h-16 bg-white border border-neutral-200 rounded-xs overflow-hidden flex items-center justify-center shrink-0">
-                                    <img
-                                      src={rx.fileUrl || 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=400&q=80'}
-                                      alt="Prescription Slip"
-                                      className="w-full h-full object-cover cursor-pointer hover:opacity-90"
-                                      onClick={() => handleOpenPrescriptionModal(ord)}
-                                    />
-                                  </div>
-                                  <div className="flex-1 min-w-0">
-                                    <div className="font-bold text-neutral-900 text-xs truncate">
-                                      {rx.fileName || 'doctor_rx_slip.jpg'}
-                                    </div>
-                                    <p className="text-[10px] text-neutral-500 mt-0.5">
-                                      Customer uploaded clinical prescription document.
-                                    </p>
-                                    <button
-                                      onClick={() => handleOpenPrescriptionModal(ord)}
-                                      className="mt-1 text-[10px] font-bold text-emerald-700 hover:text-emerald-900 underline flex items-center gap-1 cursor-pointer"
-                                    >
-                                      <Eye className="w-3 h-3" />
-                                      <span>Inspect Full Document</span>
-                                    </button>
-                                  </div>
-                                </div>
-                              )}
-
-                              {isExam && (
-                                <div className="space-y-1 bg-amber-50/70 p-2.5 rounded-xs border border-amber-200">
-                                  <div className="font-bold text-neutral-900 text-xs flex items-center gap-1.5">
-                                    <MapPin className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-                                    <span>{rx.optometristAppointment?.storeName}</span>
-                                  </div>
-                                  <div className="text-[11px] text-neutral-700 flex items-center gap-3 mt-1">
-                                    <span>Date: <strong>{rx.optometristAppointment?.appointmentDate}</strong></span>
-                                    <span>Slot: <strong>{rx.optometristAppointment?.timeSlot}</strong></span>
-                                  </div>
-                                  <div className="text-[10px] text-neutral-600">
-                                    Patient: <strong>{rx.optometristAppointment?.patientName}</strong> (Age {rx.optometristAppointment?.patientAge || 'Adult'}) • Contact: {rx.optometristAppointment?.contactNumber}
-                                  </div>
-                                </div>
-                              )}
-                            </td>
-
-                            {/* Status & Call Logs */}
-                            <td className="py-4 px-4 align-top">
-                              {isExam ? (
-                                <div className="space-y-1">
-                                  <span className={`inline-block text-[10px] font-black uppercase px-2 py-0.5 rounded-xs ${
-                                    rx.optometristAppointment?.status === 'Pending Confirmation'
-                                      ? 'bg-red-100 text-red-800 animate-pulse'
-                                      : rx.optometristAppointment?.status === 'Confirmed - Client Called'
-                                      ? 'bg-blue-100 text-blue-800'
-                                      : 'bg-emerald-100 text-emerald-800'
-                                  }`}>
-                                    {rx.optometristAppointment?.status}
-                                  </span>
-                                  {rx.optometristAppointment?.callNotes && (
-                                    <div className="text-[10px] text-neutral-600 bg-neutral-100 p-1.5 rounded-xs max-w-xs mt-1">
-                                      <strong className="text-neutral-800">Note:</strong> {rx.optometristAppointment.callNotes}
-                                    </div>
-                                  )}
-                                </div>
-                              ) : (
-                                <div>
-                                  <span className="inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded-xs bg-emerald-100 text-emerald-800">
-                                    Powers Recorded
-                                  </span>
-                                  <div className="text-[10px] text-neutral-500 mt-1">
-                                    Order: <strong>{ord.orderStatus}</strong>
-                                  </div>
-                                </div>
-                              )}
-                            </td>
-
-                            {/* Actions */}
-                            <td className="py-4 px-4 align-top text-right whitespace-nowrap space-y-1.5">
-                              <button
-                                onClick={() => handleOpenPrescriptionModal(ord)}
-                                className="w-full bg-neutral-900 hover:bg-neutral-800 text-white px-3 py-1.5 rounded-xs font-bold text-[11px] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                              >
-                                <Eye className="w-3.5 h-3.5" />
-                                <span>Inspect & Edit</span>
-                              </button>
-
-                              {isExam && (
+                              {hasPhoto && (
                                 <button
-                                  onClick={() => {
-                                    setSelectedAppointmentForCall(ord);
-                                    setCallStatusToUpdate(rx.optometristAppointment?.status || 'Confirmed - Client Called');
-                                    setCallNotesToUpdate(rx.optometristAppointment?.callNotes || '');
-                                    setIsAppointmentCallModalOpen(true);
-                                  }}
-                                  className="w-full bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-xs font-bold text-[11px] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                                  type="button"
+                                  onClick={() => handleOpenRxInspector(ord)}
+                                  className="w-full py-1.5 px-2.5 bg-neutral-950 hover:bg-red-600 text-white text-[10px] font-extrabold uppercase tracking-wider rounded-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                                 >
-                                  <PhoneCall className="w-3.5 h-3.5" />
-                                  <span>Update Call Note</span>
+                                  <Eye className="w-3.5 h-3.5" />
+                                  <span>View Prescription</span>
                                 </button>
                               )}
+                            </div>
+                          ) : (
+                            <span className="text-[11px] text-neutral-400 italic">Non-Rx / Pending</span>
+                          )}
+                        </td>
+                        <td className="py-3 px-4 font-bold text-neutral-900 whitespace-nowrap">
+                          ₹{(ord.total || 0).toLocaleString('en-IN')}
+                        </td>
+                        <td className="py-3 px-4">
+                          <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-xs ${
+                            ord.payStatus === 'paid'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : ord.payStatus === 'failed'
+                              ? 'bg-red-100 text-red-800'
+                              : 'bg-amber-100 text-amber-800'
+                          }`}>
+                            {ord.payStatus}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4">
+                          <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-xs ${
+                            ord.status === 'delivered'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : ord.status === 'cancelled'
+                              ? 'bg-red-100 text-red-800'
+                              : ord.status === 'shipped'
+                              ? 'bg-blue-100 text-blue-800'
+                              : 'bg-neutral-900 text-white'
+                          }`}>
+                            {ord.status}
+                          </span>
+                          {(ord.courier || ord.tracking) && (
+                            <div className="text-[10px] text-neutral-600 font-mono mt-1">
+                              {ord.courier} {ord.tracking ? `• ${ord.tracking}` : ''}
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-3 px-4 text-right whitespace-nowrap space-x-1">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenFsStatusModal(ord)}
+                            className="bg-neutral-900 hover:bg-red-600 text-white px-2.5 py-1.5 text-[11px] font-bold rounded-xs transition-colors cursor-pointer"
+                          >
+                            Update Status
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {filteredFsOrders.length === 0 && (
+                    <tr>
+                      <td colSpan={8} className="py-10 text-center text-neutral-400">
+                        {fsOrdersLoading ? 'Loading Firestore orders...' : 'No orders matching your filters.'}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
 
-                              <div className="flex items-center justify-end gap-1 pt-0.5">
-                                <a
-                                  href={`https://wa.me/91${ord.customer.phone.replace(/\D/g, '')}?text=${encodeURIComponent(`Hi ${ord.customer.fullName}, regarding your Specslook optical prescription for order ${ord.orderNumber}...`)}`}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="p-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-xs transition-colors"
-                                  title="WhatsApp Client"
-                                >
-                                  <MessageCircle className="w-3.5 h-3.5" />
-                                </a>
-                                <a
-                                  href={`tel:${ord.customer.phone}`}
-                                  className="p-1.5 bg-neutral-100 text-neutral-700 hover:bg-neutral-200 rounded-xs transition-colors"
-                                  title="Phone Client"
-                                >
-                                  <Phone className="w-3.5 h-3.5" />
-                                </a>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                  </tbody>
-                </table>
+            {fsOrdersHasMore && (
+              <div className="pt-2 flex justify-center">
+                <button
+                  type="button"
+                  onClick={handleLoadMoreOrders}
+                  disabled={fsOrdersLoadingMore}
+                  className="bg-neutral-950 hover:bg-neutral-800 disabled:bg-neutral-400 text-white text-xs font-extrabold px-6 py-2.5 uppercase tracking-wider rounded-xs flex items-center gap-2 cursor-pointer"
+                >
+                  {fsOrdersLoadingMore && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>Load More Orders (Next 50)</span>
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 4: HOME EYE TESTS (ON-CLICK FETCH 50 MOST RECENT) */}
+        {activeTab === 'eye-tests' && (
+          <div className="bg-white p-6 border border-neutral-200 rounded-xs shadow-xs space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-200">
+              <div>
+                <h3 className="font-extrabold text-sm uppercase tracking-wider text-neutral-900">
+                  Home Eye Test Bookings ({filteredEyeTests.length})
+                </h3>
+                <p className="text-xs text-neutral-500 mt-0.5">
+                  Fetched on tab open to protect daily Firestore reads.
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="relative w-60">
+                  <Search className="absolute left-3 top-2.5 w-3.5 h-3.5 text-neutral-400" />
+                  <input
+                    type="text"
+                    value={eyeTestSearch}
+                    onChange={(e) => setEyeTestSearch(e.target.value)}
+                    placeholder="Search client, phone, city..."
+                    className="w-full text-xs pl-8 pr-3 py-1.5 border border-neutral-300 rounded-xs focus:outline-none focus:border-neutral-900"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => loadEyeTestsTab(false)}
+                  disabled={fsEyeTestsLoading || !firebaseUser}
+                  className="bg-neutral-900 hover:bg-neutral-800 disabled:bg-neutral-400 text-white text-xs font-bold px-3.5 py-2 uppercase tracking-wider flex items-center gap-1.5 rounded-xs cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${fsEyeTestsLoading ? 'animate-spin' : ''}`} />
+                  <span>Refresh</span>
+                </button>
               </div>
             </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left text-neutral-700">
+                <thead className="bg-neutral-50 text-neutral-500 uppercase text-[10px]">
+                  <tr>
+                    <th className="py-3 px-4">Patient</th>
+                    <th className="py-3 px-4">Phone</th>
+                    <th className="py-3 px-4">Address &amp; City</th>
+                    <th className="py-3 px-4">Preferred Date &amp; Slot</th>
+                    <th className="py-3 px-4">Booked At</th>
+                    <th className="py-3 px-4">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-100">
+                  {filteredEyeTests.map((t) => (
+                    <tr key={t.docId} className="hover:bg-neutral-50">
+                      <td className="py-3 px-4 font-bold text-neutral-900">{t.name}</td>
+                      <td className="py-3 px-4 font-mono">+91 {t.phone}</td>
+                      <td className="py-3 px-4 max-w-xs">
+                        <div className="text-neutral-800">{t.address}</div>
+                        <div className="text-[10px] text-neutral-500 font-semibold">{t.city}</div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="font-bold text-neutral-900">{t.preferredDate}</div>
+                        <div className="text-[11px] text-neutral-600">{t.preferredSlot}</div>
+                      </td>
+                      <td className="py-3 px-4 text-[11px] text-neutral-500">
+                        {formatFsTimestamp(t.createdAt)}
+                      </td>
+                      <td className="py-3 px-4">
+                        <select
+                          value={t.status}
+                          onChange={(e) =>
+                            handleUpdateEyeTestStatus(
+                              t.docId,
+                              e.target.value as 'scheduled' | 'confirmed' | 'completed' | 'cancelled'
+                            )
+                          }
+                          className="text-xs font-bold uppercase px-2.5 py-1.5 border border-neutral-300 bg-white rounded-xs cursor-pointer"
+                        >
+                          <option value="scheduled">scheduled</option>
+                          <option value="confirmed">confirmed</option>
+                          <option value="completed">completed</option>
+                          <option value="cancelled">cancelled</option>
+                        </select>
+                      </td>
+                    </tr>
+                  ))}
+                  {filteredEyeTests.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="py-10 text-center text-neutral-400">
+                        {fsEyeTestsLoading ? 'Loading Home Eye Tests...' : 'No Home Eye Test bookings found.'}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {fsEyeTestsHasMore && (
+              <div className="pt-2 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => loadEyeTestsTab(true)}
+                  disabled={fsEyeTestsLoading}
+                  className="bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-extrabold px-6 py-2.5 uppercase tracking-wider rounded-xs cursor-pointer"
+                >
+                  Load More Eye Tests (Next 50)
+                </button>
+              </div>
+            )}
           </div>
         )}
 
@@ -2444,38 +2301,101 @@ export const AdminView: React.FC = () => {
           </div>
         )}
 
-        {/* TAB 6: CUSTOMERS DIRECTORY */}
+        {/* TAB 6: DEDUPLICATED CUSTOMERS DIRECTORY (ON-CLICK FETCH 50 MOST RECENT) */}
         {activeTab === 'customers' && (
           <div className="bg-white p-6 border border-neutral-200 rounded-xs shadow-xs space-y-6">
-            <h3 className="font-extrabold text-sm uppercase tracking-wider text-neutral-900 pb-3 border-b border-neutral-200">
-              Registered Clients Directory ({adminCustomers.length})
-            </h3>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-neutral-200">
+              <div>
+                <h3 className="font-extrabold text-sm uppercase tracking-wider text-neutral-900">
+                  Cloud Customers Directory ({filteredCustomers.length})
+                </h3>
+                <p className="text-xs text-neutral-500 mt-0.5">
+                  Deduplicated by mobile phone. Fetched on tab click (max 50 per read).
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="relative w-60">
+                  <Search className="absolute left-3 top-2.5 w-3.5 h-3.5 text-neutral-400" />
+                  <input
+                    type="text"
+                    value={customerSearch}
+                    onChange={(e) => setCustomerSearch(e.target.value)}
+                    placeholder="Search name, phone, email, city..."
+                    className="w-full text-xs pl-8 pr-3 py-1.5 border border-neutral-300 rounded-xs focus:outline-none focus:border-neutral-900"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => loadCustomersTab(false)}
+                  disabled={fsCustomersLoading || !firebaseUser}
+                  className="bg-neutral-900 hover:bg-neutral-800 disabled:bg-neutral-400 text-white text-xs font-bold px-3.5 py-2 uppercase tracking-wider flex items-center gap-1.5 rounded-xs cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${fsCustomersLoading ? 'animate-spin' : ''}`} />
+                  <span>Refresh</span>
+                </button>
+              </div>
+            </div>
+
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left text-neutral-700">
                 <thead className="bg-neutral-50 text-neutral-500 uppercase text-[10px]">
                   <tr>
                     <th className="py-3 px-4">Client Name</th>
-                    <th className="py-3 px-4">Email</th>
                     <th className="py-3 px-4">Phone</th>
-                    <th className="py-3 px-4">City / State</th>
+                    <th className="py-3 px-4">Email</th>
+                    <th className="py-3 px-4">City &amp; Address</th>
+                    <th className="py-3 px-4">Latest Rx</th>
                     <th className="py-3 px-4">Total Orders</th>
-                    <th className="py-3 px-4">Total Spend</th>
+                    <th className="py-3 px-4">Last Activity</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-100">
-                  {adminCustomers.map((cust, idx) => (
-                    <tr key={idx} className="hover:bg-neutral-50">
-                      <td className="py-3 px-4 font-bold text-neutral-900">{cust.fullName}</td>
-                      <td className="py-3 px-4">{cust.email}</td>
+                  {filteredCustomers.map((cust) => (
+                    <tr key={cust.docId} className="hover:bg-neutral-50">
+                      <td className="py-3 px-4 font-bold text-neutral-900">{cust.name}</td>
                       <td className="py-3 px-4 font-mono">+91 {cust.phone}</td>
-                      <td className="py-3 px-4">{cust.city}, {cust.state}</td>
-                      <td className="py-3 px-4 font-semibold">{cust.ordersCount} orders</td>
-                      <td className="py-3 px-4 font-black text-neutral-900">₹{cust.totalSpent.toLocaleString('en-IN')}</td>
+                      <td className="py-3 px-4">{cust.email || '—'}</td>
+                      <td className="py-3 px-4 max-w-xs">
+                        <div className="font-semibold">{cust.city}</div>
+                        <div className="text-[10px] text-neutral-500 truncate">{cust.address}</div>
+                      </td>
+                      <td className="py-3 px-4 font-mono text-[10px]">
+                        {cust.latestRx ? (
+                          <div className="bg-indigo-50 border border-indigo-200 px-2 py-1 rounded-xs">
+                            <div>OD: {cust.latestRx.od?.sph}/{cust.latestRx.od?.cyl}/{cust.latestRx.od?.axis}</div>
+                            <div>OS: {cust.latestRx.os?.sph}/{cust.latestRx.os?.cyl}/{cust.latestRx.os?.axis} • PD {cust.latestRx.pd}</div>
+                          </div>
+                        ) : (
+                          <span className="text-neutral-400">—</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 font-bold text-neutral-900">{cust.totalOrders}</td>
+                      <td className="py-3 px-4 text-[11px] text-neutral-500">{formatFsTimestamp(cust.lastOrderAt)}</td>
                     </tr>
                   ))}
+                  {filteredCustomers.length === 0 && (
+                    <tr>
+                      <td colSpan={7} className="py-10 text-center text-neutral-400">
+                        {fsCustomersLoading ? 'Loading Customers...' : 'No customer profiles found.'}
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
+
+            {fsCustomersHasMore && (
+              <div className="pt-2 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => loadCustomersTab(true)}
+                  disabled={fsCustomersLoading}
+                  className="bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-extrabold px-6 py-2.5 uppercase tracking-wider rounded-xs cursor-pointer"
+                >
+                  Load More Customers (Next 50)
+                </button>
+              </div>
+            )}
           </div>
         )}
 
@@ -2849,167 +2769,89 @@ export const AdminView: React.FC = () => {
         </div>
       )}
 
-      {/* MODAL: UPDATE ORDER STATUS */}
-      {isOrderStatusModalOpen && selectedOrderForStatus && (
+      {/* MODAL: FIRESTORE ORDER STATUS PROCESSING */}
+      {fsStatusTarget && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xs max-w-md w-full p-6 space-y-4">
+          <div className="bg-white rounded-xs max-w-md w-full p-6 space-y-4 shadow-2xl border border-neutral-200">
             <div className="flex items-center justify-between pb-3 border-b border-neutral-200">
               <div>
                 <h3 className="font-black text-sm uppercase text-neutral-900">
-                  Update Order {selectedOrderForStatus.orderNumber}
+                  Process Order {fsStatusTarget.txnid}
                 </h3>
-                <p className="text-[11px] text-neutral-500">Client: {selectedOrderForStatus.customer.fullName} • +91 {selectedOrderForStatus.customer.phone}</p>
+                <p className="text-[11px] text-neutral-500">
+                  Client: {fsStatusTarget.custName} • +91 {fsStatusTarget.custPhone}
+                </p>
               </div>
-              <button onClick={() => setIsOrderStatusModalOpen(false)} className="p-1 cursor-pointer">
-                <X className="w-5 h-5 text-neutral-500 hover:text-neutral-900" />
+              <button
+                type="button"
+                onClick={() => setFsStatusTarget(null)}
+                className="p-1 cursor-pointer text-neutral-500 hover:text-neutral-900"
+              >
+                <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Customer Optical Prescription Preview Box */}
-            <div className="bg-neutral-50 border border-neutral-200 p-3 rounded-xs space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-black uppercase tracking-wider text-neutral-700 flex items-center gap-1">
-                  <Eye className="w-3.5 h-3.5 text-indigo-600" />
-                  <span>Customer Optical Powers & Prescription</span>
-                </span>
-                {selectedOrderForStatus.prescription && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsOrderStatusModalOpen(false);
-                      handleOpenPrescriptionModal(selectedOrderForStatus);
-                    }}
-                    className="text-[10px] font-bold text-indigo-600 hover:text-indigo-800 underline cursor-pointer"
-                  >
-                    Full Lab Sheet &rarr;
-                  </button>
-                )}
-              </div>
-
-              {selectedOrderForStatus.prescription?.mode === 'manual' && selectedOrderForStatus.prescription.manualPower ? (
-                <div className="space-y-1.5 text-[11px] font-mono">
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="bg-white p-1.5 border border-neutral-200 rounded-xs">
-                      <span className="text-[9px] font-sans font-bold text-neutral-400 block">RIGHT EYE (OD)</span>
-                      <strong className="text-neutral-900">SPH {selectedOrderForStatus.prescription.manualPower.odSph}</strong>
-                      {selectedOrderForStatus.prescription.manualPower.odCyl !== '0.00' && (
-                        <span className="text-neutral-600"> / CYL {selectedOrderForStatus.prescription.manualPower.odCyl}</span>
-                      )}
-                      <div className="text-[10px] text-neutral-500">AXIS: {selectedOrderForStatus.prescription.manualPower.odAxis}°</div>
-                    </div>
-                    <div className="bg-white p-1.5 border border-neutral-200 rounded-xs">
-                      <span className="text-[9px] font-sans font-bold text-neutral-400 block">LEFT EYE (OS)</span>
-                      <strong className="text-neutral-900">SPH {selectedOrderForStatus.prescription.manualPower.osSph}</strong>
-                      {selectedOrderForStatus.prescription.manualPower.osCyl !== '0.00' && (
-                        <span className="text-neutral-600"> / CYL {selectedOrderForStatus.prescription.manualPower.osCyl}</span>
-                      )}
-                      <div className="text-[10px] text-neutral-500">AXIS: {selectedOrderForStatus.prescription.manualPower.osAxis}°</div>
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between text-[10px] font-sans text-neutral-600 pt-0.5">
-                    <span>Pupillary Distance: <strong>{selectedOrderForStatus.prescription.manualPower.pd || '63'} mm</strong></span>
-                    <span className="text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.5 rounded-xs border border-emerald-200">
-                      Optical Lab Ready
-                    </span>
-                  </div>
-                </div>
-              ) : selectedOrderForStatus.prescription?.mode === 'upload' ? (
-                <div className="flex items-center justify-between bg-white p-2 border border-neutral-200 rounded-xs">
-                  <div className="flex items-center gap-2">
-                    <FileCheck className="w-4 h-4 text-emerald-600" />
-                    <span className="text-xs font-bold text-neutral-900 truncate">
-                      {selectedOrderForStatus.prescription.fileName || 'prescription_slip.jpg'}
-                    </span>
-                  </div>
-                  <a
-                    href={selectedOrderForStatus.prescription.fileUrl || '#'}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[10px] font-bold text-emerald-700 underline"
-                  >
-                    View Slip
-                  </a>
-                </div>
-              ) : selectedOrderForStatus.prescription?.mode === 'optometrist_exam' ? (
-                <div className="bg-amber-50/70 p-2 border border-amber-200 rounded-xs text-[11px] text-neutral-800 space-y-0.5">
-                  <div className="font-bold flex items-center gap-1 text-amber-900">
-                    <MapPin className="w-3 h-3 text-amber-700" />
-                    <span>{selectedOrderForStatus.prescription.optometristAppointment?.storeName}</span>
-                  </div>
-                  <div className="text-[10px] text-neutral-600">
-                    {selectedOrderForStatus.prescription.optometristAppointment?.appointmentDate} at {selectedOrderForStatus.prescription.optometristAppointment?.timeSlot}
-                  </div>
-                </div>
-              ) : (
-                <div className="text-[11px] text-neutral-500 italic bg-white p-2 border border-neutral-200 rounded-xs">
-                  Zero Power / Plain Fashion Lenses. No optical lab grinding required.
-                </div>
-              )}
-            </div>
-
-            <form onSubmit={handleUpdateOrderStatus} className="space-y-4 text-xs">
+            <form onSubmit={handleSaveFsOrderStatus} className="space-y-4 text-xs">
               <div>
-                <label className="block font-semibold text-neutral-700 mb-1">New Fulfillment Status</label>
+                <label className="block font-semibold text-neutral-700 mb-1">
+                  Fulfillment Status
+                </label>
                 <select
-                  value={newOrderStatus}
-                  onChange={(e) => setNewOrderStatus(e.target.value as OrderStatus)}
-                  className="w-full p-2.5 border border-neutral-300 font-bold text-neutral-900 bg-white"
+                  value={fsNewStatus}
+                  onChange={(e) => setFsNewStatus(e.target.value as FirestoreOrderStatus)}
+                  className="w-full p-2.5 border border-neutral-300 font-bold text-neutral-900 bg-white uppercase"
                 >
-                  <option value="Pending">Pending</option>
-                  <option value="Confirmed">Confirmed</option>
-                  <option value="Processing">Processing (Lens Alignment)</option>
-                  <option value="Shipped">Shipped</option>
-                  <option value="Delivered">Delivered</option>
-                  <option value="Cancelled">Cancelled</option>
+                  <option value="processing">processing</option>
+                  <option value="lens_fitting">lens_fitting</option>
+                  <option value="shipped">shipped</option>
+                  <option value="delivered">delivered</option>
+                  <option value="cancelled">cancelled</option>
                 </select>
               </div>
 
-              <div>
-                <label className="block font-semibold text-neutral-700 mb-1">Courier Partner</label>
-                <input
-                  type="text"
-                  value={courierName}
-                  onChange={(e) => setCourierName(e.target.value)}
-                  placeholder="e.g. BlueDart Air Express, Delhivery"
-                  className="w-full p-2.5 border border-neutral-300"
-                />
-              </div>
+              {fsNewStatus === 'shipped' && (
+                <>
+                  <div>
+                    <label className="block font-semibold text-neutral-700 mb-1">Courier Name *</label>
+                    <input
+                      type="text"
+                      required
+                      value={fsCourier}
+                      onChange={(e) => setFsCourier(e.target.value)}
+                      placeholder="e.g. BlueDart, Delhivery"
+                      className="w-full p-2.5 border border-neutral-300"
+                    />
+                  </div>
 
-              <div>
-                <label className="block font-semibold text-neutral-700 mb-1">Tracking Number / AWB</label>
-                <input
-                  type="text"
-                  value={trackingNumber}
-                  onChange={(e) => setTrackingNumber(e.target.value)}
-                  placeholder="e.g. BLUEDART-8829104"
-                  className="w-full p-2.5 border border-neutral-300 font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-neutral-700 mb-1">Internal Note / Customer Update</label>
-                <input
-                  type="text"
-                  value={statusNote}
-                  onChange={(e) => setStatusNote(e.target.value)}
-                  placeholder="e.g. Optical QC passed, dispatched from Delhi hub."
-                  className="w-full p-2.5 border border-neutral-300"
-                />
-              </div>
+                  <div>
+                    <label className="block font-semibold text-neutral-700 mb-1">Tracking Number / AWB *</label>
+                    <input
+                      type="text"
+                      required
+                      value={fsTracking}
+                      onChange={(e) => setFsTracking(e.target.value)}
+                      placeholder="e.g. AWB-8829104"
+                      className="w-full p-2.5 border border-neutral-300 font-mono"
+                    />
+                  </div>
+                </>
+              )}
 
               <div className="pt-3 border-t border-neutral-200 flex justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setIsOrderStatusModalOpen(false)}
-                  className="px-4 py-2 border border-neutral-300 font-bold uppercase"
+                  onClick={() => setFsStatusTarget(null)}
+                  className="px-4 py-2 border border-neutral-300 font-bold uppercase cursor-pointer"
                 >
                   Close
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2 bg-neutral-900 hover:bg-red-600 text-white font-bold uppercase tracking-wider"
+                  disabled={fsUpdatingStatus}
+                  className="px-6 py-2 bg-neutral-900 hover:bg-red-600 disabled:bg-neutral-400 text-white font-bold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer"
                 >
-                  Update Status
+                  {fsUpdatingStatus && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>Save Update</span>
                 </button>
               </div>
             </form>
@@ -3310,549 +3152,130 @@ export const AdminView: React.FC = () => {
         </div>
       )}
 
-      {/* MODAL: OPTICAL PRESCRIPTION & EYE POWERS INSPECTOR / EDITOR */}
-      {isPrescriptionModalOpen && selectedOrderForPrescription && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/75 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xs max-w-2xl w-full p-6 space-y-5 shadow-2xl border border-neutral-200 animate-in fade-in zoom-in-95 duration-150 max-h-[92vh] overflow-y-auto">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-neutral-200">
+      {/* MODAL: ZOOMABLE OPTICAL PRESCRIPTION INSPECTOR (LAB TEAM) */}
+      {rxPreviewOrder && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/80 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-xs max-w-3xl w-full p-6 space-y-5 shadow-2xl border border-neutral-200 max-h-[92vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-neutral-200">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
                   <Eye className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-black text-base uppercase tracking-tight text-neutral-900">
-                      Optical Prescription & Powers
-                    </h3>
-                    <span className="font-mono text-xs font-bold bg-neutral-100 text-neutral-800 px-2 py-0.5 rounded-xs border border-neutral-200">
-                      {selectedOrderForPrescription.orderNumber}
-                    </span>
-                  </div>
-                  <p className="text-xs text-neutral-500 mt-0.5">
-                    Client: <strong className="text-neutral-900 font-bold">{selectedOrderForPrescription.customer.fullName}</strong> • +91 {selectedOrderForPrescription.customer.phone}
+                  <h3 className="font-black text-base uppercase tracking-tight text-neutral-900">
+                    Lab Prescription Inspector — {rxPreviewOrder.txnid}
+                  </h3>
+                  <p className="text-xs text-neutral-500">
+                    Customer: <strong className="text-neutral-900">{rxPreviewOrder.custName}</strong> • +91 {rxPreviewOrder.custPhone}
                   </p>
                 </div>
               </div>
               <button
-                onClick={() => {
-                  setIsPrescriptionModalOpen(false);
-                  setSelectedOrderForPrescription(null);
-                  setIsEditingRx(false);
-                }}
+                type="button"
+                onClick={() => setRxPreviewOrder(null)}
                 className="text-neutral-400 hover:text-neutral-900 p-1 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Ordered Eyewear & Lens Details */}
-            <div className="bg-neutral-50 p-3.5 border border-neutral-200 rounded-xs space-y-2">
-              <span className="text-[10px] font-black uppercase tracking-wider text-neutral-500 block">
-                Ordered Eyewear Frame & Lens Index
-              </span>
-              {selectedOrderForPrescription.items.map((item, idx) => (
-                <div key={idx} className="flex items-center justify-between text-xs">
-                  <div>
-                    <span className="font-bold text-neutral-900">{item.quantity}x {item.productName}</span>
-                    <span className="block text-[11px] text-red-600 font-semibold mt-0.5">
-                      Lens Technology: {item.lensAddonName || 'Standard Single Vision Optical'}
-                    </span>
+            <div className="space-y-4">
+              {(rxPreviewOrder.items || []).map((item, idx) => {
+                if (!item.rx) return null;
+                const photoSrc = item.rx.rxUrl || item.rx.rxPhoto;
+                return (
+                  <div key={idx} className="border border-neutral-200 rounded-xs p-4 bg-neutral-50 space-y-3">
+                    <div className="flex items-center justify-between text-xs">
+                      <div>
+                        <span className="font-black text-neutral-900">{item.qty}x {item.name}</span>
+                        <span className="block text-[11px] text-red-600 font-bold">{item.lensType}</span>
+                      </div>
+                      <span className="font-mono text-[11px] bg-white border border-neutral-200 px-2.5 py-1 rounded-xs">
+                        PD: {item.rx.pd || '63'}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 text-xs font-mono">
+                      <div className="bg-white p-2.5 border border-neutral-200 rounded-xs">
+                        <span className="text-[10px] font-sans font-bold text-neutral-400 uppercase block">Right Eye (OD)</span>
+                        <strong className="text-neutral-900">
+                          SPH {item.rx.od?.sph} | CYL {item.rx.od?.cyl} | AXIS {item.rx.od?.axis}
+                        </strong>
+                      </div>
+                      <div className="bg-white p-2.5 border border-neutral-200 rounded-xs">
+                        <span className="text-[10px] font-sans font-bold text-neutral-400 uppercase block">Left Eye (OS)</span>
+                        <strong className="text-neutral-900">
+                          SPH {item.rx.os?.sph} | CYL {item.rx.os?.cyl} | AXIS {item.rx.os?.axis}
+                        </strong>
+                      </div>
+                    </div>
+
+                    {photoSrc && (
+                      <div className="space-y-2 pt-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
+                            Prescription Photo ({Math.round(rxZoomLevel * 100)}%)
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setRxZoomLevel((z) => Math.max(0.75, Number((z - 0.25).toFixed(2))))}
+                              className="px-2.5 py-1 bg-white border border-neutral-300 hover:bg-neutral-100 rounded-xs text-xs font-bold flex items-center gap-1 cursor-pointer"
+                            >
+                              <ZoomOut className="w-3.5 h-3.5" />
+                              <span>Zoom Out</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setRxZoomLevel(1)}
+                              className="px-2.5 py-1 bg-white border border-neutral-300 hover:bg-neutral-100 rounded-xs text-xs font-bold flex items-center gap-1 cursor-pointer"
+                            >
+                              <RotateCcw className="w-3.5 h-3.5" />
+                              <span>Reset</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setRxZoomLevel((z) => Math.min(3, Number((z + 0.25).toFixed(2))))}
+                              className="px-2.5 py-1 bg-neutral-900 text-white hover:bg-neutral-800 rounded-xs text-xs font-bold flex items-center gap-1 cursor-pointer"
+                            >
+                              <ZoomIn className="w-3.5 h-3.5" />
+                              <span>Zoom In</span>
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="w-full max-h-[420px] overflow-auto bg-white border border-neutral-300 rounded-xs p-3 flex items-center justify-center">
+                          <img
+                            src={photoSrc}
+                            alt={`Prescription slip for ${rxPreviewOrder.txnid}`}
+                            style={{ transform: `scale(${rxZoomLevel})`, transformOrigin: 'center center' }}
+                            className="max-w-full max-h-96 object-contain transition-transform duration-150"
+                          />
+                        </div>
+                      </div>
+                    )}
                   </div>
-                  <span className="font-mono font-bold text-neutral-800">₹{item.price.toLocaleString('en-IN')}</span>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
-            {/* Prescription Mode Badge & Switcher */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-neutral-700">Prescription Mode:</span>
-                {isEditingRx ? (
-                  <div className="flex items-center gap-1.5">
-                    {(['manual', 'upload', 'optometrist_exam', 'zero_power'] as const).map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        onClick={() => setRxModeToEdit(m)}
-                        className={`px-2.5 py-1 text-[11px] font-bold uppercase rounded-xs transition-colors cursor-pointer ${
-                          rxModeToEdit === m
-                            ? 'bg-neutral-900 text-white'
-                            : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
-                        }`}
-                      >
-                        {m === 'manual' ? 'Manual Powers' : m === 'upload' ? 'Upload Slip' : m === 'optometrist_exam' ? 'Store Exam' : 'Zero Power'}
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <span className={`px-2.5 py-0.5 rounded-xs font-bold text-xs uppercase ${
-                    selectedOrderForPrescription.prescription?.mode === 'manual'
-                      ? 'bg-indigo-100 text-indigo-800'
-                      : selectedOrderForPrescription.prescription?.mode === 'upload'
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : selectedOrderForPrescription.prescription?.mode === 'optometrist_exam'
-                      ? 'bg-amber-100 text-amber-900'
-                      : 'bg-neutral-100 text-neutral-700'
-                  }`}>
-                    {selectedOrderForPrescription.prescription?.mode === 'manual'
-                      ? 'Manual Eye Powers'
-                      : selectedOrderForPrescription.prescription?.mode === 'upload'
-                      ? 'Clinical Document Slip'
-                      : selectedOrderForPrescription.prescription?.mode === 'optometrist_exam'
-                      ? 'In-Store Optometrist Exam'
-                      : 'Zero Power / Fashion'}
-                  </span>
-                )}
-              </div>
-
-              {!isEditingRx && (
-                <button
-                  type="button"
-                  onClick={() => setIsEditingRx(true)}
-                  className="text-xs font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-1 rounded-xs flex items-center gap-1 cursor-pointer transition-colors"
-                >
-                  <Edit2 className="w-3 h-3" />
-                  <span>Edit / Correct Powers</span>
-                </button>
-              )}
-            </div>
-
-            {/* MANUAL EYE POWERS DISPLAY & LAB CHART */}
-            {(!isEditingRx && selectedOrderForPrescription.prescription?.mode === 'manual') && (
-              <div className="space-y-3">
-                <div className="border border-indigo-200 rounded-xs overflow-hidden">
-                  <div className="bg-indigo-50/80 px-4 py-2 border-b border-indigo-200 flex items-center justify-between">
-                    <span className="font-black text-xs uppercase tracking-wider text-indigo-950 flex items-center gap-1.5">
-                      <FileCheck className="w-4 h-4 text-indigo-600" />
-                      <span>Optical Lab Power Chart</span>
-                    </span>
-                    <span className="font-mono text-xs font-bold text-indigo-900">
-                      Pupillary Distance (PD): <strong>{selectedOrderForPrescription.prescription.manualPower?.pd || '63'} mm</strong>
-                    </span>
-                  </div>
-
-                  <table className="w-full text-xs text-left">
-                    <thead className="bg-neutral-50 text-neutral-600 uppercase text-[10px] font-bold border-b border-neutral-200">
-                      <tr>
-                        <th className="py-2.5 px-4">Eye</th>
-                        <th className="py-2.5 px-4">Sphere (SPH)</th>
-                        <th className="py-2.5 px-4">Cylinder (CYL)</th>
-                        <th className="py-2.5 px-4">Axis</th>
-                        <th className="py-2.5 px-4">Add Power</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-neutral-100 font-mono text-neutral-900">
-                      <tr className="hover:bg-neutral-50">
-                        <td className="py-3 px-4 font-sans font-bold text-indigo-900">Right Eye (OD)</td>
-                        <td className="py-3 px-4 font-bold text-sm">{selectedOrderForPrescription.prescription.manualPower?.odSph || '0.00'}</td>
-                        <td className="py-3 px-4 font-medium">{selectedOrderForPrescription.prescription.manualPower?.odCyl || '0.00'}</td>
-                        <td className="py-3 px-4 font-medium">{selectedOrderForPrescription.prescription.manualPower?.odAxis || '0'}°</td>
-                        <td className="py-3 px-4 text-neutral-500">{selectedOrderForPrescription.prescription.manualPower?.odAdd || '—'}</td>
-                      </tr>
-                      <tr className="hover:bg-neutral-50">
-                        <td className="py-3 px-4 font-sans font-bold text-indigo-900">Left Eye (OS)</td>
-                        <td className="py-3 px-4 font-bold text-sm">{selectedOrderForPrescription.prescription.manualPower?.osSph || '0.00'}</td>
-                        <td className="py-3 px-4 font-medium">{selectedOrderForPrescription.prescription.manualPower?.osCyl || '0.00'}</td>
-                        <td className="py-3 px-4 font-medium">{selectedOrderForPrescription.prescription.manualPower?.osAxis || '0'}°</td>
-                        <td className="py-3 px-4 text-neutral-500">{selectedOrderForPrescription.prescription.manualPower?.osAdd || '—'}</td>
-                      </tr>
-                    </tbody>
-                  </table>
-
-                  {selectedOrderForPrescription.prescription.manualPower?.notes && (
-                    <div className="p-3 bg-neutral-50 border-t border-neutral-200 text-xs text-neutral-700">
-                      <strong className="font-bold text-neutral-900">Patient / Doctor Remark:</strong>{' '}
-                      {selectedOrderForPrescription.prescription.manualPower.notes}
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* EDITING FORM FOR MANUAL POWERS */}
-            {(isEditingRx && rxModeToEdit === 'manual') && (
-              <form onSubmit={handleSavePrescription} className="space-y-4">
-                <div className="border border-neutral-300 rounded-xs p-4 bg-neutral-50/50 space-y-4">
-                  <div className="font-bold text-xs uppercase tracking-wider text-neutral-800 pb-2 border-b border-neutral-200">
-                    Edit Right Eye (OD) & Left Eye (OS) Optical Powers
-                  </div>
-
-                  {/* Right Eye OD */}
-                  <div>
-                    <span className="font-bold text-xs text-neutral-800 block mb-2">Right Eye (OD)</span>
-                    <div className="grid grid-cols-4 gap-2">
-                      <div>
-                        <label className="block text-[10px] font-bold text-neutral-500 uppercase">SPH *</label>
-                        <input
-                          type="text"
-                          required
-                          value={rxEditData.odSph}
-                          onChange={(e) => setRxEditData({ ...rxEditData, odSph: e.target.value })}
-                          placeholder="-2.00"
-                          className="w-full text-xs font-mono font-bold p-2 bg-white border border-neutral-300 rounded-xs"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[10px] font-bold text-neutral-500 uppercase">CYL</label>
-                        <input
-                          type="text"
-                          value={rxEditData.odCyl}
-                          onChange={(e) => setRxEditData({ ...rxEditData, odCyl: e.target.value })}
-                          placeholder="-0.50"
-                          className="w-full text-xs font-mono p-2 bg-white border border-neutral-300 rounded-xs"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[10px] font-bold text-neutral-500 uppercase">AXIS</label>
-                        <input
-                          type="text"
-                          value={rxEditData.odAxis}
-                          onChange={(e) => setRxEditData({ ...rxEditData, odAxis: e.target.value })}
-                          placeholder="90"
-                          className="w-full text-xs font-mono p-2 bg-white border border-neutral-300 rounded-xs"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[10px] font-bold text-neutral-500 uppercase">ADD</label>
-                        <input
-                          type="text"
-                          value={rxEditData.odAdd}
-                          onChange={(e) => setRxEditData({ ...rxEditData, odAdd: e.target.value })}
-                          placeholder="+1.50"
-                          className="w-full text-xs font-mono p-2 bg-white border border-neutral-300 rounded-xs"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Left Eye OS */}
-                  <div>
-                    <span className="font-bold text-xs text-neutral-800 block mb-2">Left Eye (OS)</span>
-                    <div className="grid grid-cols-4 gap-2">
-                      <div>
-                        <label className="block text-[10px] font-bold text-neutral-500 uppercase">SPH *</label>
-                        <input
-                          type="text"
-                          required
-                          value={rxEditData.osSph}
-                          onChange={(e) => setRxEditData({ ...rxEditData, osSph: e.target.value })}
-                          placeholder="-1.75"
-                          className="w-full text-xs font-mono font-bold p-2 bg-white border border-neutral-300 rounded-xs"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[10px] font-bold text-neutral-500 uppercase">CYL</label>
-                        <input
-                          type="text"
-                          value={rxEditData.osCyl}
-                          onChange={(e) => setRxEditData({ ...rxEditData, osCyl: e.target.value })}
-                          placeholder="-0.25"
-                          className="w-full text-xs font-mono p-2 bg-white border border-neutral-300 rounded-xs"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[10px] font-bold text-neutral-500 uppercase">AXIS</label>
-                        <input
-                          type="text"
-                          value={rxEditData.osAxis}
-                          onChange={(e) => setRxEditData({ ...rxEditData, osAxis: e.target.value })}
-                          placeholder="85"
-                          className="w-full text-xs font-mono p-2 bg-white border border-neutral-300 rounded-xs"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[10px] font-bold text-neutral-500 uppercase">ADD</label>
-                        <input
-                          type="text"
-                          value={rxEditData.osAdd}
-                          onChange={(e) => setRxEditData({ ...rxEditData, osAdd: e.target.value })}
-                          placeholder="+1.50"
-                          className="w-full text-xs font-mono p-2 bg-white border border-neutral-300 rounded-xs"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Pupillary Distance & Notes */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                    <div>
-                      <label className="block text-[10px] font-bold text-neutral-500 uppercase">
-                        Pupillary Distance (PD in mm)
-                      </label>
-                      <input
-                        type="text"
-                        value={rxEditData.pd}
-                        onChange={(e) => setRxEditData({ ...rxEditData, pd: e.target.value })}
-                        placeholder="63"
-                        className="w-full text-xs font-mono font-bold p-2 bg-white border border-neutral-300 rounded-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[10px] font-bold text-neutral-500 uppercase">
-                        Optometrist / Lab Note
-                      </label>
-                      <input
-                        type="text"
-                        value={rxEditData.notes || ''}
-                        onChange={(e) => setRxEditData({ ...rxEditData, notes: e.target.value })}
-                        placeholder="e.g. Verified with patient"
-                        className="w-full text-xs p-2 bg-white border border-neutral-300 rounded-xs"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsEditingRx(false)}
-                    className="px-4 py-2 border border-neutral-300 text-xs font-bold uppercase rounded-xs"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isSavingRx}
-                    className="px-6 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold uppercase tracking-wider rounded-xs cursor-pointer flex items-center gap-1.5"
-                  >
-                    {isSavingRx ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
-                    <span>Save Optical Powers</span>
-                  </button>
-                </div>
-              </form>
-            )}
-
-            {/* UPLOADED PRESCRIPTION SLIP VIEWER */}
-            {(!isEditingRx && selectedOrderForPrescription.prescription?.mode === 'upload') && (
-              <div className="space-y-3">
-                <div className="border border-neutral-200 rounded-xs p-4 bg-neutral-50 flex flex-col items-center">
-                  <div className="w-full max-h-80 bg-white border border-neutral-200 rounded-xs overflow-hidden flex items-center justify-center p-2 mb-3">
-                    <img
-                      src={selectedOrderForPrescription.prescription.fileUrl || 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=1200&q=80'}
-                      alt="Prescription document"
-                      className="max-h-72 object-contain"
-                    />
-                  </div>
-                  <div className="w-full flex items-center justify-between text-xs">
-                    <span className="font-bold text-neutral-800 font-mono">
-                      {selectedOrderForPrescription.prescription.fileName || 'prescription_slip.jpg'}
-                    </span>
-                    <a
-                      href={selectedOrderForPrescription.prescription.fileUrl || 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=1200&q=80'}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-xs font-bold text-indigo-700 hover:text-indigo-900 flex items-center gap-1 bg-indigo-50 px-3 py-1.5 rounded-xs border border-indigo-200"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                      <span>Open Full Size Slip</span>
-                    </a>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* STORE EYE EXAM APPOINTMENT VIEWER */}
-            {(!isEditingRx && selectedOrderForPrescription.prescription?.mode === 'optometrist_exam') && (
-              <div className="border border-amber-200 bg-amber-50/50 p-4 rounded-xs space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="font-black text-xs uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
-                    <MapPin className="w-4 h-4 text-amber-700" />
-                    <span>In-Store Eye Exam Booking</span>
-                  </span>
-                  <span className={`px-2.5 py-0.5 rounded-xs text-[10px] font-black uppercase ${
-                    selectedOrderForPrescription.prescription.optometristAppointment?.status === 'Pending Confirmation'
-                      ? 'bg-red-100 text-red-800'
-                      : 'bg-emerald-100 text-emerald-800'
-                  }`}>
-                    {selectedOrderForPrescription.prescription.optometristAppointment?.status}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 text-xs bg-white p-3 rounded-xs border border-amber-200">
-                  <div>
-                    <span className="text-neutral-400 text-[10px] font-bold uppercase block">Store Branch</span>
-                    <strong className="text-neutral-900">{selectedOrderForPrescription.prescription.optometristAppointment?.storeName}</strong>
-                  </div>
-                  <div>
-                    <span className="text-neutral-400 text-[10px] font-bold uppercase block">Scheduled Date & Slot</span>
-                    <strong className="text-neutral-900">
-                      {selectedOrderForPrescription.prescription.optometristAppointment?.appointmentDate} at {selectedOrderForPrescription.prescription.optometristAppointment?.timeSlot}
-                    </strong>
-                  </div>
-                  <div>
-                    <span className="text-neutral-400 text-[10px] font-bold uppercase block">Patient Name & Age</span>
-                    <strong className="text-neutral-900">
-                      {selectedOrderForPrescription.prescription.optometristAppointment?.patientName} (Age {selectedOrderForPrescription.prescription.optometristAppointment?.patientAge || 'Adult'})
-                    </strong>
-                  </div>
-                  <div>
-                    <span className="text-neutral-400 text-[10px] font-bold uppercase block">Patient Contact</span>
-                    <strong className="text-neutral-900 font-mono">
-                      +91 {selectedOrderForPrescription.prescription.optometristAppointment?.contactNumber}
-                    </strong>
-                  </div>
-                </div>
-
-                {selectedOrderForPrescription.prescription.optometristAppointment?.callNotes && (
-                  <div className="p-2.5 bg-white rounded-xs border border-amber-200 text-xs text-neutral-800">
-                    <span className="font-bold text-amber-900 block text-[10px] uppercase">Staff Call Note:</span>
-                    {selectedOrderForPrescription.prescription.optometristAppointment.callNotes}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Quick Contact & Action Buttons */}
-            <div className="pt-4 border-t border-neutral-200 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <a
-                  href={`https://wa.me/91${selectedOrderForPrescription.customer.phone.replace(/\D/g, '')}?text=${encodeURIComponent(`Hi ${selectedOrderForPrescription.customer.fullName}, this is the Specslook Optical Lab team regarding your prescription for order ${selectedOrderForPrescription.orderNumber}...`)}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xs flex items-center gap-1.5 transition-colors"
-                >
-                  <MessageCircle className="w-4 h-4" />
-                  <span>WhatsApp Client</span>
-                </a>
-                <a
-                  href={`tel:${selectedOrderForPrescription.customer.phone}`}
-                  className="bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-xs font-bold px-3.5 py-2 rounded-xs flex items-center gap-1.5 transition-colors"
-                >
-                  <Phone className="w-4 h-4" />
-                  <span>Call: +91 {selectedOrderForPrescription.customer.phone}</span>
-                </a>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-xs font-bold px-3.5 py-2 rounded-xs flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Print Lab Job Card</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsPrescriptionModalOpen(false);
-                    setSelectedOrderForPrescription(null);
-                    setIsEditingRx(false);
-                  }}
-                  className="px-5 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold uppercase tracking-wider rounded-xs cursor-pointer"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL: OPTOMETRIST APPOINTMENT CALL LOG & STATUS */}
-      {isAppointmentCallModalOpen && selectedAppointmentForCall && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/75 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xs max-w-md w-full p-6 space-y-4 shadow-2xl border border-neutral-200 animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between pb-3 border-b border-neutral-200">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center">
-                  <PhoneCall className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="font-black text-sm uppercase text-neutral-900">
-                    Store Appointment Call Log
-                  </h3>
-                  <p className="text-[11px] text-neutral-500">Order: {selectedAppointmentForCall.orderNumber}</p>
-                </div>
-              </div>
+            <div className="pt-3 border-t border-neutral-200 flex justify-end gap-2">
               <button
-                onClick={() => {
-                  setIsAppointmentCallModalOpen(false);
-                  setSelectedAppointmentForCall(null);
-                }}
-                className="text-neutral-400 hover:text-neutral-900 p-1 cursor-pointer"
+                type="button"
+                onClick={() => window.print()}
+                className="px-4 py-2 bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-xs font-bold uppercase rounded-xs flex items-center gap-1.5 cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <Printer className="w-3.5 h-3.5" />
+                <span>Print Lab Sheet</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setRxPreviewOrder(null)}
+                className="px-5 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold uppercase tracking-wider rounded-xs cursor-pointer"
+              >
+                Close
               </button>
             </div>
-
-            {/* Patient & Store Summary */}
-            <div className="bg-amber-50/70 p-3 rounded-xs border border-amber-200 text-xs space-y-1">
-              <div className="font-bold text-neutral-900">
-                Patient: {selectedAppointmentForCall.prescription?.optometristAppointment?.patientName} (Age {selectedAppointmentForCall.prescription?.optometristAppointment?.patientAge || 'Adult'})
-              </div>
-              <div className="text-neutral-700">
-                Phone: <strong className="font-mono text-neutral-900">+91 {selectedAppointmentForCall.prescription?.optometristAppointment?.contactNumber}</strong>
-              </div>
-              <div className="text-neutral-600 text-[11px]">
-                Store: {selectedAppointmentForCall.prescription?.optometristAppointment?.storeName}
-              </div>
-              <div className="text-neutral-600 text-[11px]">
-                Slot: {selectedAppointmentForCall.prescription?.optometristAppointment?.appointmentDate} at {selectedAppointmentForCall.prescription?.optometristAppointment?.timeSlot}
-              </div>
-            </div>
-
-            <form onSubmit={handleUpdateAppointmentCall} className="space-y-3.5 text-xs">
-              <div>
-                <label className="block font-bold text-neutral-700 uppercase tracking-wider text-[10px] mb-1">
-                  Appointment Call Status
-                </label>
-                <select
-                  value={callStatusToUpdate}
-                  onChange={(e) => setCallStatusToUpdate(e.target.value)}
-                  className="w-full p-2.5 border border-neutral-300 rounded-xs font-bold text-neutral-900 bg-white"
-                >
-                  <option value="Pending Confirmation">Pending Confirmation</option>
-                  <option value="Confirmed - Client Called">Confirmed - Client Called & Agreed</option>
-                  <option value="Completed - Exam Conducted">Completed - Exam Conducted in Store</option>
-                  <option value="Rescheduled">Rescheduled to New Date/Slot</option>
-                  <option value="Cancelled">Cancelled by Customer</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-bold text-neutral-700 uppercase tracking-wider text-[10px] mb-1">
-                  Store / Optometrist Call Notes
-                </label>
-                <textarea
-                  rows={3}
-                  value={callNotesToUpdate}
-                  onChange={(e) => setCallNotesToUpdate(e.target.value)}
-                  placeholder="e.g. Spoke with customer, confirmed appointment at DLF Cyber City store. Customer requested high-index 1.67 lens discussion."
-                  className="w-full p-2.5 border border-neutral-300 rounded-xs focus:outline-none focus:border-neutral-900"
-                />
-              </div>
-
-              <div className="pt-2 flex items-center justify-between">
-                <a
-                  href={`tel:${selectedAppointmentForCall.prescription?.optometristAppointment?.contactNumber || selectedAppointmentForCall.customer.phone}`}
-                  className="px-3 py-2 bg-neutral-100 hover:bg-neutral-200 text-neutral-800 font-bold text-xs rounded-xs flex items-center gap-1"
-                >
-                  <Phone className="w-3.5 h-3.5" />
-                  <span>Dial Client Now</span>
-                </a>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsAppointmentCallModalOpen(false);
-                      setSelectedAppointmentForCall(null);
-                    }}
-                    className="px-3.5 py-2 border border-neutral-300 text-xs font-bold uppercase rounded-xs"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs uppercase tracking-wider rounded-xs cursor-pointer"
-                  >
-                    Save Call Log
-                  </button>
-                </div>
-              </div>
-            </form>
           </div>
         </div>
       )}
