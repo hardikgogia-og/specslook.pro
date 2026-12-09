@@ -1,4 +1,5 @@
 import React, { useEffect, Suspense, lazy } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import { StoreProvider, useStore } from './context/StoreContext.tsx';
 import { Navbar } from './components/Navbar.tsx';
 import { Footer } from './components/Footer.tsx';
@@ -358,6 +359,7 @@ export default function App() {
   return (
     <StoreProvider>
       <AppContent />
+      <Analytics />
     </StoreProvider>
   );
 }
