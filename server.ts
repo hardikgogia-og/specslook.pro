@@ -71,6 +71,27 @@ app.use(cors());
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
+// Robust request body parser fallback for serverless environments (like Vercel)
+app.use(async (req: Request & { body?: any }, _res: Response, next: NextFunction) => {
+  if (['POST', 'PUT', 'PATCH'].includes(req.method) && (!req.body || Object.keys(req.body).length === 0)) {
+    try {
+      const chunks: Buffer[] = [];
+      for await (const chunk of req) {
+        chunks.push(Buffer.from(chunk));
+      }
+      if (chunks.length > 0) {
+        const rawBody = Buffer.concat(chunks).toString('utf-8');
+        if (rawBody) {
+          req.body = JSON.parse(rawBody);
+        }
+      }
+    } catch {
+      // Ignore parsing errors if body was already parsed or empty
+    }
+  }
+  next();
+});
+
 // Security and encryption headers
 app.use((req: Request, res: Response, next: NextFunction) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
