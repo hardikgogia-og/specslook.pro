@@ -190,10 +190,10 @@ const AppContent: React.FC = () => {
         updateSEO({
           title: 'Eyewear Collection & Designer Frames | Specslook',
           description: 'Explore Specslook complete collection of luxury spectacles, designer sunglasses, and clip-on attachments.',
-          canonicalPath: '/shop',
+          canonicalPath: '/shop/',
           breadcrumbs: [
             { name: 'Home', url: '/' },
-            { name: 'Shop', url: '/shop' }
+            { name: 'Shop', url: '/shop/' }
           ]
         });
       }
@@ -210,7 +210,7 @@ const AppContent: React.FC = () => {
     } else if (currentView === 'checkout') {
       updateSEO({
         title: 'Secure Checkout | Specslook',
-        description: 'Complete your luxury eyewear order with Cash on Delivery and free insured shipping across India.',
+        description: 'Complete your luxury eyewear order securely with free insured shipping across India.',
         canonicalPath: '/checkout/',
         noIndex: true
       });

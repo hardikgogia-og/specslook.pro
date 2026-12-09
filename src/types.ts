@@ -401,7 +401,7 @@ export interface Order {
   couponCode?: string;
   shippingFee: number;
   total: number;
-  paymentMethod: 'cashfree' | 'cod';
+  paymentMethod: 'payu' | 'cashfree' | 'cod';
   paymentStatus: 'Paid' | 'Pending' | 'Failed' | 'Refunded';
   paymentTransactionId?: string;
   orderStatus: OrderStatus;

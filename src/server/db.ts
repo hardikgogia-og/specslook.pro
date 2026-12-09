@@ -1,21 +1,23 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
-import type {
-  Product,
-  ProductSpecification,
-  Category,
-  Order,
-  Coupon,
-  StoreLocation,
-  BlogPost,
-  Banner,
-  Customer,
-  AdminStats,
-  Review,
-  OrderStatus,
-  PrescriptionSubmission,
-  OptometristAppointment
+import {
+  EYEGLASS_LENS_ADDONS,
+  SUNGLASS_LENS_ADDONS,
+  type Product,
+  type ProductSpecification,
+  type Category,
+  type Order,
+  type Coupon,
+  type StoreLocation,
+  type BlogPost,
+  type Banner,
+  type Customer,
+  type AdminStats,
+  type Review,
+  type OrderStatus,
+  type PrescriptionSubmission,
+  type OptometristAppointment
 } from '../types.ts';
 import { initialProducts, initialCategories } from '../data/seedData.ts';
 
@@ -1268,41 +1270,52 @@ class DatabaseService {
     return this.data.orders.filter(o => o.customer.email.toLowerCase() === email.toLowerCase());
   }
 
+  public getOrderByTransactionId(txnid: string): Order | undefined {
+    const clean = (txnid || '').trim();
+    if (!clean) return undefined;
+    return this.data.orders.find(o => o.paymentTransactionId === clean);
+  }
+
+  public updateOrderPayment(
+    id: string,
+    update: {
+      paymentStatus: Order['paymentStatus'];
+      paymentTransactionId?: string;
+      orderStatus?: OrderStatus;
+      note?: string;
+    }
+  ): Order | null {
+    const order = this.data.orders.find(o => o.id === id || o.orderNumber === id);
+    if (!order) return null;
+
+    order.paymentStatus = update.paymentStatus;
+    if (update.paymentTransactionId) {
+      order.paymentTransactionId = update.paymentTransactionId;
+    }
+    if (update.orderStatus) {
+      order.orderStatus = update.orderStatus;
+    }
+
+    order.timeline.push({
+      status: order.orderStatus,
+      timestamp: new Date().toISOString(),
+      note:
+        update.note ||
+        `Payment status updated to ${update.paymentStatus}${update.paymentTransactionId ? ` (Txn: ${update.paymentTransactionId})` : ''}`
+    });
+
+    this.saveData();
+    return order;
+  }
+
   public createOrder(orderInput: {
     customer: Order['customer'];
     items: Order['items'];
     couponCode?: string;
-    paymentMethod: 'cashfree' | 'cod';
+    paymentMethod: 'payu' | 'cashfree' | 'cod';
     paymentStatus?: 'Paid' | 'Pending';
     paymentTransactionId?: string;
   }): Order {
-    const randomSuffix = Math.floor(100000 + Math.random() * 900000);
-    const orderNumber = `SL-${randomSuffix}`;
-    const id = `ord-${Date.now().toString(36)}`;
-
-    // Calculate subtotal
-    const subtotal = orderInput.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-
-    // Apply coupon if valid
-    let discount = 0;
-    if (orderInput.couponCode) {
-      const coupon = this.getCouponByCode(orderInput.couponCode);
-      if (coupon && coupon.isActive && subtotal >= coupon.minOrderValue) {
-        if (coupon.discountType === 'percentage') {
-          discount = Math.round((subtotal * coupon.discountValue) / 100);
-          if (coupon.maxDiscount && discount > coupon.maxDiscount) {
-            discount = coupon.maxDiscount;
-          }
-        } else {
-          discount = coupon.discountValue;
-        }
-        coupon.usageCount += 1;
-      }
-    }
-
-    const shippingFee = subtotal >= 999 ? 0 : 199;
-    const total = Math.max(0, subtotal - discount + shippingFee);
-
     if (!orderInput.customer) {
       throw new Error('Customer information is required');
     }
@@ -1311,43 +1324,112 @@ class DatabaseService {
       throw new Error('Order items are required');
     }
 
+    const randomSuffix = Math.floor(100000 + Math.random() * 900000);
+    const orderNumber = `SL-${randomSuffix}`;
+    const id = `ord-${Date.now().toString(36)}`;
+    const allAddons = [...EYEGLASS_LENS_ADDONS, ...SUNGLASS_LENS_ADDONS];
+
+    // Normalize items and calculate authoritative server-side prices
+    const normalizedItems: Order['items'] = orderInput.items.map(item => {
+      const qty = Math.max(1, Math.min(50, Math.floor(Number(item.quantity) || 1)));
+      const product = this.getProductByIdOrSlug(item.productId) || (item.sku ? this.getProductByIdOrSlug(item.sku) : undefined);
+
+      let framePrice = product ? Number(product.salePrice) : Math.max(0, Number(item.price) || 0);
+      let addonPrice = 0;
+      const requestedAddon: any = (item as any).lensAddon;
+      if (requestedAddon && (requestedAddon.id || requestedAddon.name)) {
+        const matchedAddon = allAddons.find(
+          a => a.id === requestedAddon.id || a.name.toLowerCase() === String(requestedAddon.name || '').toLowerCase()
+        );
+        if (matchedAddon) {
+          addonPrice = Number(matchedAddon.price) || 0;
+        }
+      }
+
+      const unitPrice = product ? framePrice + addonPrice : Math.max(0, Number(item.price) || 0);
+      return {
+        ...item,
+        productName: product?.name || item.productName,
+        price: unitPrice,
+        quantity: qty,
+        total: unitPrice * qty
+      };
+    });
+
+    // Calculate subtotal authoritatively
+    const subtotal = normalizedItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
+    // Apply coupon if valid and not expired
+    let discount = 0;
+    let appliedCouponCode: string | undefined = undefined;
+    if (orderInput.couponCode) {
+      const coupon = this.getCouponByCode(orderInput.couponCode);
+      const notExpired = !coupon?.expiryDate || new Date(coupon.expiryDate) >= new Date();
+      if (coupon && coupon.isActive && notExpired && subtotal >= (coupon.minOrderValue || 0)) {
+        if (coupon.discountType === 'percentage') {
+          discount = Math.round((subtotal * coupon.discountValue) / 100);
+          if (coupon.maxDiscount && discount > coupon.maxDiscount) {
+            discount = coupon.maxDiscount;
+          }
+        } else {
+          discount = Number(coupon.discountValue) || 0;
+        }
+        discount = Math.min(subtotal, Math.max(0, discount));
+        coupon.usageCount += 1;
+        appliedCouponCode = coupon.code;
+      }
+    }
+
+    const shippingFee = subtotal >= 999 ? 0 : 199;
+    const total = Math.max(0, subtotal - discount + shippingFee);
+
     // Decrement stock safely
-    orderInput.items.forEach(item => {
+    normalizedItems.forEach(item => {
       const product = this.getProductByIdOrSlug(item.productId);
       if (product) {
-        product.stock = Math.max(0, (product.stock || 0) - (item.quantity || 1));
+        product.stock = Math.max(0, (product.stock || 0) - item.quantity);
         if (item.sku && Array.isArray(product.variants)) {
           const variant = product.variants.find(v => v && v.sku === item.sku);
           if (variant) {
-            variant.stock = Math.max(0, (variant.stock || 0) - (item.quantity || 1));
+            variant.stock = Math.max(0, (variant.stock || 0) - item.quantity);
           }
         }
       }
     });
 
     const isPaid = orderInput.paymentStatus === 'Paid';
+    const methodLabel =
+      orderInput.paymentMethod === 'payu'
+        ? 'PayU Gateway'
+        : orderInput.paymentMethod === 'cashfree'
+          ? 'Cashfree Gateway'
+          : 'Cash on Delivery';
 
     const order: Order = {
       id,
       orderNumber,
       createdAt: new Date().toISOString(),
       customer: orderInput.customer,
-      items: orderInput.items,
+      items: normalizedItems,
       subtotal,
       discount,
-      couponCode: orderInput.couponCode,
+      couponCode: appliedCouponCode,
       shippingFee,
       total,
       paymentMethod: orderInput.paymentMethod,
       paymentStatus: isPaid ? 'Paid' : 'Pending',
-      paymentTransactionId: orderInput.paymentTransactionId || (isPaid ? `cf_tx_${Date.now()}` : undefined),
+      paymentTransactionId:
+        orderInput.paymentTransactionId ||
+        (isPaid
+          ? `${orderInput.paymentMethod === 'payu' ? 'payu' : 'cf'}_tx_${Date.now()}`
+          : undefined),
       orderStatus: isPaid ? 'Confirmed' : 'Pending',
       estimatedDeliveryDate: new Date(Date.now() + 4 * 86400000).toISOString().split('T')[0],
       timeline: [
         {
           status: 'Pending',
           timestamp: new Date().toISOString(),
-          note: `Order placed via ${orderInput.paymentMethod === 'cashfree' ? 'Cashfree Gateway' : 'Cash on Delivery'}`
+          note: `Order placed via ${methodLabel}`
         }
       ]
     };

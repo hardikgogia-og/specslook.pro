@@ -66,9 +66,13 @@ export const OrderConfirmationView: React.FC = () => {
             </div>
             <div className="h-8 w-px bg-neutral-200 hidden sm:block" />
             <div>
-              <span className="text-neutral-400 block uppercase text-[10px] font-bold">Payment Method</span>
+              <span className="text-neutral-400 block uppercase text-[10px] font-bold">Payment Status</span>
               <span className="font-bold text-neutral-900 uppercase">
-                {order.paymentMethod === 'cashfree' ? 'Paid via Cashfree' : 'Cash on Delivery (COD)'}
+                {order.paymentStatus === 'Paid'
+                  ? 'Paid Online'
+                  : order.paymentMethod === 'cod'
+                    ? 'Cash on Delivery (COD)'
+                    : order.paymentStatus}
               </span>
             </div>
             <div className="h-8 w-px bg-neutral-200 hidden sm:block" />

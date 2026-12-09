@@ -2,7 +2,8 @@ import app from '../server.ts';
 
 const apiPrefixes = [
   '/products', '/categories', '/orders', '/stores', '/auth', '/admin',
-  '/blogs', '/banners', '/coupons', '/reviews', '/health', '/upload'
+  '/blogs', '/banners', '/coupons', '/reviews', '/health', '/upload',
+  '/payments', '/payu'
 ];
 
 export default function handler(req: any, res: any) {

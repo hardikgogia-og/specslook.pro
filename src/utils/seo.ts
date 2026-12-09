@@ -278,8 +278,7 @@ export function updateJsonLd(params: {
       brand: {
         '@type': 'Brand',
         '@id': `${SITE_DOMAIN}/#brand`,
-        name: 'Specslook',
-        alternateName: ['Specs Look', 'Specslook Eyewear']
+        name: 'Specslook'
       },
       category: product.category || 'Eyewear',
       itemCondition: 'https://schema.org/NewCondition',

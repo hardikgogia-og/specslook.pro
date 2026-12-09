@@ -490,7 +490,7 @@ export const VirtualTryOnModal: React.FC<VirtualTryOnModalProps> = ({
 
         ctx.fillStyle = '#10b981';
         ctx.font = 'bold 24px sans-serif';
-        ctx.fillText('FREE EXPRESS HOME DELIVERY & COD AVAILABLE', 580, exportHeight - 75);
+        ctx.fillText('FREE EXPRESS DELIVERY • 14-DAY DOORSTEP RETURNS', 580, exportHeight - 75);
 
         const dataUrl = exportCanvas.toDataURL('image/png');
         setCapturedSnapshot(dataUrl);
@@ -1076,7 +1076,7 @@ export const VirtualTryOnModal: React.FC<VirtualTryOnModalProps> = ({
                     </span>
                   )}
                   <span className="text-[10px] text-emerald-400 font-bold ml-1">
-                    Free COD Available
+                    Free Express Shipping
                   </span>
                 </div>
               </div>

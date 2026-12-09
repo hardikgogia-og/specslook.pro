@@ -51,10 +51,10 @@ export const HomeView: React.FC = () => {
             <div>
               <div className="text-xs font-extrabold text-red-600 uppercase tracking-widest mb-1 flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>SPECSLOOK® OFFICIAL STORE &bull; SPECS LOOK</span>
+                <span>SPECSLOOK OFFICIAL STORE</span>
               </div>
               <h1 className="text-2xl sm:text-4xl font-black text-neutral-900 uppercase tracking-tight mb-1.5">
-                Specslook &mdash; Luxury Eyeglasses, Sunglasses &amp; Specs Look Optics
+                Specslook &mdash; Luxury Eyeglasses &amp; Polarized Sunglasses
               </h1>
               <h2 className="text-sm sm:text-base font-bold text-neutral-700 uppercase tracking-wider">
                 Shop By Eyewear Category &amp; Gender
@@ -527,7 +527,7 @@ export const HomeView: React.FC = () => {
         </div>
       )}
 
-      {/* SPECSLOOK THEME & CASH ON DELIVERY PROMISE BANNER */}
+      {/* SPECSLOOK SECURE CHECKOUT PROMISE BANNER */}
       <section className="relative bg-neutral-950 text-white py-14 border-y border-neutral-800 overflow-hidden">
         {/* Subtle Image Background with Black Overlay */}
         <div className="absolute inset-0 z-0 pointer-events-none">
@@ -542,15 +542,15 @@ export const HomeView: React.FC = () => {
         </div>
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            {/* COD Feature */}
+            {/* Secure Checkout Feature */}
             <div className="p-6 bg-neutral-950/90 border-t-2 border-[#00DF1D] rounded-xs space-y-2 backdrop-blur-xs">
               <div className="flex items-center gap-2 text-[#00DF1D] font-black text-sm uppercase tracking-wider">
                 <span className="w-2 h-2 rounded-full bg-[#00DF1D] animate-ping" />
-                Cash On Delivery
+                Secure Checkout
               </div>
-              <h3 className="text-base font-black uppercase text-white">Pay At Your Doorstep</h3>
+              <h3 className="text-base font-black uppercase text-white">256-Bit Encrypted</h3>
               <p className="text-xs text-neutral-400 leading-relaxed">
-                Inspect your luxury frames upon courier arrival. Pay with cash or UPI QR code. No advance required.
+                Fast, protected online checkout paired with complimentary insured express delivery across India.
               </p>
             </div>
 
@@ -838,7 +838,7 @@ export const HomeView: React.FC = () => {
         </div>
       </section>
 
-      {/* Brand Authority & Search Disambiguation Section for Specslook & Specs Look */}
+      {/* Brand Authority Section for Specslook */}
       <section className="bg-neutral-100/70 border-t border-neutral-200 py-10 px-4 sm:px-6 lg:px-8" aria-label="About Specslook Eyewear">
         <div className="max-w-7xl mx-auto">
           <div className="max-w-4xl">

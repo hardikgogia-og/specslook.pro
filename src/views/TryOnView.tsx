@@ -29,7 +29,7 @@ export const TryOnView: React.FC = () => {
   useEffect(() => {
     updateSEO({
       title: '3D Virtual Try-On Studio | Specslook Eyewear',
-      description: 'Experience real-time camera face tracking to try on designer glasses, sunglasses, and titanium optical frames before you buy with cash on delivery across India.',
+      description: 'Experience real-time camera face tracking to try on designer glasses, sunglasses, and titanium optical frames before ordering online with insured delivery across India.',
       canonicalPath: '/try-on/',
       breadcrumbs: [
         { name: 'Home', url: '/' },

@@ -134,7 +134,7 @@ export const ProductDetailView: React.FC = () => {
 
         updateSEO({
           title: `${found.name} | Specslook Eyewear`,
-          description: found.shortDescription || found.description || `Shop ${found.name} handcrafted with Japanese titanium & Italian acetate. Cash on delivery & doorstep trials.`,
+          description: found.shortDescription || found.description || `Shop ${found.name} handcrafted with Japanese titanium & Italian acetate. Express insured shipping & 14-day doorstep returns.`,
           canonicalPath: `/product/${found.slug}/`,
           ogImage: found.images?.[0],
           ogType: 'product',
@@ -671,28 +671,28 @@ export const ProductDetailView: React.FC = () => {
                 </button>
               </div>
 
-              {/* Instant Buy with Cash on Delivery */}
+              {/* Instant Buy */}
               <button
                 id="detail-buy-now"
                 onClick={handleBuyNow}
                 className="w-full bg-neutral-800 hover:bg-neutral-900 text-white text-xs sm:text-sm font-extrabold py-3.5 px-4 uppercase tracking-widest transition-colors flex items-center justify-center gap-2 shadow-xs cursor-pointer rounded-xs"
               >
                 <Truck className="w-4 h-4 text-white" />
-                <span>Buy Now • Cash on Delivery</span>
+                <span>Buy Now • Instant Checkout</span>
               </button>
 
-              {/* COD Assurance Badge */}
+              {/* Assurance Badge */}
               <div className="bg-emerald-50 border border-emerald-300/80 p-3 rounded-xs flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 font-bold text-xs">
-                  COD
+                <div className="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 font-bold text-[10px]">
+                  <ShieldCheck className="w-4 h-4 text-white" />
                 </div>
                 <div className="text-xs">
                   <div className="font-bold text-emerald-950 flex items-center gap-1.5">
-                    <span>Cash on Delivery Available</span>
-                    <span className="bg-emerald-600 text-white text-[9px] px-1.5 py-0.2 rounded-xs font-semibold">100% VERIFIED</span>
+                    <span>256-Bit Encrypted Checkout</span>
+                    <span className="bg-emerald-600 text-white text-[9px] px-1.5 py-0.2 rounded-xs font-semibold">100% SECURE</span>
                   </div>
                   <div className="text-[11px] text-emerald-800">
-                    Pay at your doorstep via Cash or UPI QR upon delivery. Zero advance payment required.
+                    Fast, encrypted checkout with complimentary insured express shipping &amp; 14-day returns.
                   </div>
                 </div>
               </div>

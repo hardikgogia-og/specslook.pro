@@ -97,6 +97,17 @@ export const AdminView: React.FC = () => {
   const [adminStores, setAdminStores] = useState<StoreLocation[]>([]);
   const [adminCoupons, setAdminCoupons] = useState<Coupon[]>([]);
   const [adminCustomers, setAdminCustomers] = useState<any[]>([]);
+  const [payuStatus, setPayuStatus] = useState<{
+    configured: boolean;
+    hostedConfigured?: boolean;
+    oneApiConfigured?: boolean;
+    oauthCredentialsPresent?: boolean;
+    keyPresent?: boolean;
+    mode: string;
+    env: string;
+    merchantKeyMasked?: string | null;
+    missingFields?: string[];
+  } | null>(null);
   const [loadingSection, setLoadingSection] = useState(false);
 
   // Search & Filter States
@@ -284,14 +295,15 @@ export const AdminView: React.FC = () => {
     const opts = { headers, credentials: 'include' as RequestCredentials };
 
     try {
-      const [statsRes, prodRes, ordRes, catRes, coupRes, custRes, storeRes] = await Promise.allSettled([
+      const [statsRes, prodRes, ordRes, catRes, coupRes, custRes, storeRes, payuRes] = await Promise.allSettled([
         fetch('/api/admin/stats', opts).then(r => r.ok ? r.json() : null),
         fetch(`/api/products?_t=${Date.now()}`, { credentials: 'include', cache: 'no-store' }).then(r => r.ok ? r.json() : null),
         fetch('/api/orders', opts).then(r => r.ok ? r.json() : null),
         fetch('/api/categories', { credentials: 'include' }).then(r => r.ok ? r.json() : null),
         fetch('/api/coupons', opts).then(r => r.ok ? r.json() : null),
         fetch('/api/admin/customers', opts).then(r => r.ok ? r.json() : null),
-        fetch('/api/stores', { credentials: 'include' }).then(r => r.ok ? r.json() : null)
+        fetch('/api/stores', { credentials: 'include' }).then(r => r.ok ? r.json() : null),
+        fetch('/api/payments/payu/config', { credentials: 'include' }).then(r => r.ok ? r.json() : null)
       ]);
 
       if (statsRes.status === 'fulfilled' && statsRes.value) {
@@ -334,6 +346,10 @@ export const AdminView: React.FC = () => {
 
       if (custRes.status === 'fulfilled' && custRes.value && custRes.value.length > 0) {
         setAdminCustomers(custRes.value);
+      }
+
+      if (payuRes.status === 'fulfilled' && payuRes.value) {
+        setPayuStatus(payuRes.value);
       }
     } catch (err) {
       console.warn('Admin data load fallback to StoreContext:', err);
@@ -1313,7 +1329,7 @@ export const AdminView: React.FC = () => {
                   ₹{(stats?.totalRevenue || 0).toLocaleString('en-IN')}
                 </div>
                 <div className="mt-1 text-[11px] text-emerald-700 font-semibold">
-                  ↑ Real-time settlement & COD tracking
+                  ↑ Real-time PayU online settlement tracking
                 </div>
               </div>
 
@@ -1354,6 +1370,38 @@ export const AdminView: React.FC = () => {
                 <div className="mt-1 text-[11px] text-amber-600 font-semibold">
                   Low or zero units remaining
                 </div>
+              </div>
+            </div>
+
+            {/* PayU India Gateway Status Banner */}
+            <div className="bg-white p-5 border border-neutral-200 rounded-xs shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-black uppercase tracking-wider text-neutral-900">
+                    PayU India Payment Gateway
+                  </span>
+                  {payuStatus?.configured ? (
+                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-xs bg-emerald-100 text-emerald-800">
+                      {payuStatus.mode} ({payuStatus.env}) ACTIVE
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-xs bg-amber-100 text-amber-800">
+                      {payuStatus?.keyPresent || payuStatus?.oauthCredentialsPresent
+                        ? 'Partial Credentials — Simulator Active'
+                        : 'Awaiting Credentials (Simulator Active)'}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-neutral-600">
+                  {payuStatus?.configured
+                    ? `Merchant Key (${payuStatus.merchantKeyMasked || 'configured'}) verified and active in ${payuStatus.env} mode.`
+                    : payuStatus?.keyPresent || payuStatus?.oauthCredentialsPresent
+                      ? `Connected: ${payuStatus.keyPresent ? `Merchant Key (${payuStatus.merchantKeyMasked})` : ''}${payuStatus.keyPresent && payuStatus.oauthCredentialsPresent ? ' + ' : ''}${payuStatus.oauthCredentialsPresent ? 'PayU OAuth2 Client' : ''}. Add unmasked PAYU_MERCHANT_SALT (for Hosted Checkout) or PAYU_MERCHANT_ID (for Payment Links) in server environment to go live.`
+                      : 'Set server environment variables PAYU_MERCHANT_KEY, PAYU_MERCHANT_SALT, and PAYU_ENV ("TEST" or "LIVE") to switch from Test Simulator to live PayU checkout.'}
+                </p>
+              </div>
+              <div className="text-[11px] font-mono text-neutral-500 bg-neutral-50 border border-neutral-200 px-3 py-2 rounded-xs shrink-0">
+                {payuStatus?.configured ? `PayU ${payuStatus.mode} (${payuStatus.env})` : 'PayU Setup'}
               </div>
             </div>
 

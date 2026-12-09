@@ -314,7 +314,7 @@ export const CartDrawer: React.FC = () => {
               </button>
 
               <p className="text-[10px] text-center text-neutral-400">
-                🔒 256-Bit SSL Encryption • 100% Cash on Delivery (COD) Pan-India
+                🔒 256-Bit SSL Encrypted Secure Checkout
               </p>
             </div>
           )}

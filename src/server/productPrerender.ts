@@ -87,9 +87,8 @@ export function renderProductHtml(baseHtml: string, product: Product): string {
         '@type': 'WebSite',
         '@id': `${SITE_DOMAIN}/#website`,
         name: 'Specslook',
-        alternateName: ['Specs Look', 'Specslook Eyewear', 'specslook.com', 'SPECSLOOK'],
+        alternateName: ['Specslook Eyewear'],
         url: `${SITE_DOMAIN}/`,
-        disambiguatingDescription: 'Official website of Specslook Eyewear (Specs Look) at specslook.com.',
         publisher: {
           '@id': `${SITE_DOMAIN}/#organization`
         }
@@ -106,8 +105,7 @@ export function renderProductHtml(baseHtml: string, product: Product): string {
         brand: {
           '@type': 'Brand',
           '@id': `${SITE_DOMAIN}/#brand`,
-          name: 'Specslook',
-          alternateName: ['Specs Look', 'Specslook Eyewear']
+          name: 'Specslook'
         },
         category: product.category || 'Eyewear',
         itemCondition: 'https://schema.org/NewCondition',

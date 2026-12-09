@@ -1220,8 +1220,19 @@ export function isSpamOrHackedPath(pathname: string, fullUrl = ''): boolean {
     return true;
   }
 
-  // Compromised WordPress categories
-  if (path === '/category/blog' || path === '/category/blog/' || path.startsWith('/category/')) {
+  // Compromised WordPress categories (exclude legitimate legacy eyewear categories which 301-redirect)
+  const legitimateCategoryPrefixes = [
+    '/category/eyeglasses',
+    '/category/sunglasses',
+    '/category/optical',
+    '/category/eyewear',
+    '/category/frames',
+    '/category/shades',
+    '/category/attachments',
+    '/category/polarized'
+  ];
+  const isLegitimateCategory = legitimateCategoryPrefixes.some(prefix => path === prefix || path.startsWith(prefix + '/'));
+  if (!isLegitimateCategory && (path === '/category/blog' || path === '/category/blog/' || path.startsWith('/category/'))) {
     return true;
   }
 

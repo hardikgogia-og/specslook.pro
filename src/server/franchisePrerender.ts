@@ -18,7 +18,7 @@ export function renderFranchiseHtml(baseHtml: string): string {
         '@id': 'https://www.specslook.com/#organization',
         name: 'Specslook',
         legalName: 'Specslook',
-        alternateName: ['Specs Look', 'Specslook Eyewear', 'Specslook India', 'specslook.com', 'SPECSLOOK'],
+        alternateName: ['Specslook Eyewear'],
         url: 'https://www.specslook.com/',
         logo: 'https://www.specslook.com/shop-logopng.png',
         telephone: '+91-8368853448',

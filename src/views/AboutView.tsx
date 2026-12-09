@@ -271,7 +271,7 @@ export const AboutView: React.FC = () => {
             <div className="border border-neutral-800 p-5 rounded-xs space-y-2 bg-neutral-900/60">
               <div className="text-red-500 font-black text-xs uppercase tracking-wider">02. Free Express Delivery</div>
               <p className="text-xs text-neutral-400 leading-relaxed">
-                Complimentary insured express air shipping across India, complete with Cash On Delivery and secure digital payment options.
+                Complimentary insured express air shipping across India, paired with 256-bit encrypted online checkout.
               </p>
             </div>
 

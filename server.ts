@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import express from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import path from 'path';
@@ -10,6 +11,15 @@ import { generateMerchantFeedXml, getMerchantDiagnostics } from './src/server/me
 import { renderProductHtml } from './src/server/productPrerender.ts';
 import { renderHomeHtml, renderCategoryHtml, renderStaticPageHtml, render404Html, isSpamOrHackedPath, CATEGORY_CONFIGS } from './src/server/pagePrerender.ts';
 import { generateSitemapXml, saveSitemapFiles, SITE_DOMAIN } from './src/server/sitemapGenerator.ts';
+import {
+  getPayUConfig,
+  generatePayURequestHash,
+  verifyPayUResponseHash,
+  createPayUPaymentLink,
+  verifyPayUPaymentLinkStatus,
+  sanitizePayUField,
+  resolvePublicBaseUrl
+} from './src/server/payu.ts';
 
 const app = express();
 const PORT = 3000;
@@ -176,7 +186,8 @@ app.use((req: Request, res: Response, next: NextFunction) => {
       if (!isFrontendSpaRoute) {
         const prefixes = [
           '/products', '/categories', '/orders', '/stores', '/auth', '/admin',
-          '/blogs', '/banners', '/coupons', '/reviews', '/health', '/upload'
+          '/blogs', '/banners', '/coupons', '/reviews', '/health', '/upload',
+          '/payments', '/payu'
         ];
         if (prefixes.some(p => req.url.startsWith(p))) {
           req.url = '/api' + req.url;
@@ -932,29 +943,20 @@ app.post(['/api/products/:id/upload-image', '/products/:id/upload-image'], requi
 // ORDERS & CHECKOUT ROUTES
 // -------------------------------------------------------------
 
-// Customer: Create New Order (COD or Cashfree)
+// Customer: Create New Order (Online PayU payments go through /api/payments/payu/initiate; COD is disabled)
 app.post('/api/orders', (req: Request, res: Response) => {
   try {
-    const { customer, items, couponCode, paymentMethod, paymentStatus, paymentTransactionId } = req.body;
+    const { paymentMethod } = req.body || {};
 
-    if (!customer || !customer.fullName || !customer.phone || !customer.addressLine1) {
-      return res.status(400).json({ error: 'Incomplete customer delivery address details' });
+    if (!paymentMethod || paymentMethod === 'cod') {
+      return res.status(400).json({
+        error: 'Cash on Delivery (COD) is currently unavailable. Please complete your order online.'
+      });
     }
 
-    if (!items || !items.length) {
-      return res.status(400).json({ error: 'Cart is empty. Please add items before placing order' });
-    }
-
-    const order = dbService.createOrder({
-      customer,
-      items,
-      couponCode,
-      paymentMethod: paymentMethod === 'cashfree' ? 'cashfree' : 'cod',
-      paymentStatus,
-      paymentTransactionId
+    return res.status(400).json({
+      error: 'Please complete payment through the checkout form.'
     });
-
-    return res.status(201).json(order);
   } catch (err: any) {
     console.error('Error creating order:', err);
     return res.status(500).json({ error: err.message || 'Failed to place order' });
@@ -1098,19 +1100,326 @@ app.get('/api/admin/appointments', requireAdminAuth, (req: Request, res: Respons
 });
 
 // -------------------------------------------------------------
-// PAYMENT: CASH ON DELIVERY (COD) WORKFLOW
+// PAYMENT: PAYU INDIA HOSTED CHECKOUT & COD WORKFLOW
 // -------------------------------------------------------------
 
-// Verification endpoint for COD delivery confirmation
+// Public PayU gateway configuration status (never exposes salt or full secret keys)
+app.get(['/api/payments/payu/config', '/api/payments/payu/status'], (req: Request, res: Response) => {
+  const cfg = getPayUConfig();
+  const maskedKey = cfg.merchantKey
+    ? `${cfg.merchantKey.slice(0, 3)}${'*'.repeat(Math.max(3, cfg.merchantKey.length - 3))}`
+    : null;
+
+  return res.json({
+    gateway: 'payu',
+    configured: cfg.configured,
+    hostedConfigured: cfg.hostedConfigured,
+    oneApiConfigured: cfg.oneApiConfigured,
+    oauthCredentialsPresent: cfg.oauthCredentialsPresent,
+    keyPresent: cfg.keyPresent,
+    mode: cfg.mode,
+    env: cfg.env,
+    merchantKeyMasked: maskedKey,
+    missingFields: cfg.missingFields,
+    supportedMethods: ['UPI', 'Credit Card', 'Debit Card', 'NetBanking', 'Wallets'],
+    currency: 'INR',
+    status: cfg.configured
+      ? `ACTIVE_${cfg.mode}_${cfg.env}`
+      : cfg.oauthCredentialsPresent || cfg.keyPresent
+        ? 'PARTIAL_CREDENTIALS_SIMULATOR'
+        : 'PENDING_CREDENTIALS_SIMULATOR'
+  });
+});
+
+// Initiate PayU Checkout (Hosted Form, OneAPI Payment Link, or Simulator while Salt/MID is pending)
+app.post('/api/payments/payu/initiate', async (req: Request, res: Response) => {
+  try {
+    const { customer, items, couponCode } = req.body || {};
+
+    if (!customer || !customer.fullName || !customer.phone || !customer.email || !customer.addressLine1) {
+      return res.status(400).json({ error: 'Please complete all required delivery address and contact fields.' });
+    }
+
+    if (!Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ error: 'Cart is empty. Please add eyewear items before paying.' });
+    }
+
+    const cfg = getPayUConfig();
+    const txnid = `SL${Date.now().toString(36).toUpperCase()}${Math.floor(1000 + Math.random() * 9000)}`.slice(0, 25);
+
+    const order = dbService.createOrder({
+      customer,
+      items,
+      couponCode,
+      paymentMethod: 'payu',
+      paymentStatus: 'Pending',
+      paymentTransactionId: txnid
+    });
+
+    const amount = order.total.toFixed(2);
+    const baseUrl = resolvePublicBaseUrl(req);
+    const cleanPhone = String(customer.phone).replace(/[^0-9]/g, '').slice(-10);
+
+    // Priority 1: Classic PayU Hosted Checkout (Merchant Key + unmasked Salt)
+    if (cfg.hostedConfigured) {
+      const productinfo = sanitizePayUField(`Specslook Eyewear ${order.orderNumber}`, 95);
+      const firstname = sanitizePayUField(String(customer.fullName).split(/\s+/)[0] || customer.fullName, 50);
+      const email = sanitizePayUField(String(customer.email), 50);
+
+      const hash = generatePayURequestHash(
+        {
+          key: cfg.merchantKey,
+          txnid,
+          amount,
+          productinfo,
+          firstname,
+          email,
+          udf1: order.id,
+          udf2: order.orderNumber,
+          udf3: '',
+          udf4: '',
+          udf5: ''
+        },
+        cfg.merchantSalt
+      );
+
+      return res.status(201).json({
+        mode: 'hosted',
+        env: cfg.env,
+        actionUrl: cfg.actionUrl,
+        params: {
+          key: cfg.merchantKey,
+          txnid,
+          amount,
+          productinfo,
+          firstname,
+          email,
+          phone: cleanPhone,
+          surl: `${baseUrl}/api/payments/payu/callback`,
+          furl: `${baseUrl}/api/payments/payu/callback`,
+          udf1: order.id,
+          udf2: order.orderNumber,
+          udf3: '',
+          udf4: '',
+          udf5: '',
+          hash
+        },
+        order
+      });
+    }
+
+    // Priority 2: PayU OneAPI Payment Links (OAuth Client ID + Secret + Merchant ID)
+    if (cfg.oneApiConfigured) {
+      const link = await createPayUPaymentLink(cfg, {
+        invoiceNumber: txnid,
+        amount: order.total,
+        description: sanitizePayUField(`Specslook Eyewear Order ${order.orderNumber}`, 95),
+        customerName: sanitizePayUField(customer.fullName, 50),
+        customerEmail: sanitizePayUField(customer.email, 50),
+        customerPhone: cleanPhone,
+        successURL: `${baseUrl}/checkout/?paymentStatus=success&orderId=${encodeURIComponent(order.id)}&flow=oneapi&invoiceNumber=${encodeURIComponent(txnid)}`,
+        failureURL: `${baseUrl}/checkout/?paymentStatus=failure&orderId=${encodeURIComponent(order.id)}&flow=oneapi&reason=${encodeURIComponent('Payment was cancelled or declined')}`
+      });
+
+      return res.status(201).json({
+        mode: 'redirect',
+        env: cfg.env,
+        redirectUrl: link.paymentLink,
+        invoiceNumber: link.invoiceNumber,
+        order
+      });
+    }
+
+    // Fallback: Built-in Test Simulator while unmasked Salt or numeric Merchant ID is pending
+    return res.status(201).json({
+      mode: 'simulator',
+      env: cfg.env,
+      txnid,
+      amount,
+      order,
+      missingFields: cfg.missingFields,
+      message: 'Payment gateway setup is pending. Using built-in test simulator.'
+    });
+  } catch (err: any) {
+    console.error('Payment initiate error:', err);
+    return res.status(500).json({ error: err.message || 'Unable to initiate payment.' });
+  }
+});
+
+// Verify OneAPI Payment Link status server-side on customer return
+app.post('/api/payments/payu/verify-link', async (req: Request, res: Response) => {
+  try {
+    const cfg = getPayUConfig();
+    if (!cfg.oneApiConfigured) {
+      return res.status(400).json({ error: 'Payment verification is not active.' });
+    }
+
+    const { orderId, invoiceNumber } = req.body || {};
+    if (!orderId) {
+      return res.status(400).json({ error: 'orderId is required.' });
+    }
+
+    const order = dbService.getOrderByIdOrNumber(String(orderId));
+    if (!order) {
+      return res.status(404).json({ error: 'Order not found.' });
+    }
+
+    const refInvoice = String(invoiceNumber || order.paymentTransactionId || '').trim();
+    if (!refInvoice) {
+      return res.status(400).json({ error: 'Payment invoice reference not found.' });
+    }
+
+    const verification = await verifyPayUPaymentLinkStatus(cfg, refInvoice);
+    if (verification.paid && (!verification.amountPaid || Math.abs(verification.amountPaid - order.total) <= 0.05)) {
+      const updated = dbService.updateOrderPayment(order.id, {
+        paymentStatus: 'Paid',
+        paymentTransactionId: verification.transactionId || refInvoice,
+        orderStatus: 'Confirmed',
+        note: `Online payment verified (${verification.transactionId || refInvoice}).`
+      });
+      return res.json({ verified: true, order: updated });
+    }
+
+    return res.status(402).json({
+      verified: false,
+      status: verification.statusLabel || 'pending',
+      error: 'Payment has not completed yet.'
+    });
+  } catch (err: any) {
+    console.error('Payment verify error:', err);
+    return res.status(500).json({ error: err.message || 'Failed to verify payment status.' });
+  }
+});
+
+// Test-only simulator completion endpoint (automatically disabled when real PayU keys are configured)
+app.post('/api/payments/payu/simulate-result', (req: Request, res: Response) => {
+  const cfg = getPayUConfig();
+  if (cfg.configured) {
+    return res.status(403).json({
+      error: 'Test simulator is disabled because live/test PayU merchant credentials are active.'
+    });
+  }
+
+  const { orderId, txnid, outcome } = req.body || {};
+  if (!orderId || !txnid || (outcome !== 'success' && outcome !== 'failure')) {
+    return res.status(400).json({ error: 'Valid orderId, txnid, and outcome (success/failure) are required.' });
+  }
+
+  const order = dbService.getOrderByIdOrNumber(String(orderId));
+  if (!order) {
+    return res.status(404).json({ error: 'Pending PayU order not found.' });
+  }
+  if (order.paymentMethod !== 'payu' || order.paymentTransactionId !== String(txnid)) {
+    return res.status(400).json({ error: 'Order transaction reference mismatch.' });
+  }
+
+  if (outcome === 'success') {
+    const updated = dbService.updateOrderPayment(order.id, {
+      paymentStatus: 'Paid',
+      paymentTransactionId: txnid,
+      orderStatus: 'Confirmed',
+      note: `PayU Test Simulator payment captured (${txnid}). Awaiting real Merchant Key & Salt for live checkout.`
+    });
+    return res.json({ success: true, order: updated });
+  } else {
+    const updated = dbService.updateOrderPayment(order.id, {
+      paymentStatus: 'Failed',
+      paymentTransactionId: txnid,
+      note: `PayU Test Simulator payment declined/cancelled (${txnid}).`
+    });
+    return res.json({ success: false, order: updated });
+  }
+});
+
+// PayU Hosted Checkout Callback (handles surl & furl POST form responses)
+app.post(
+  ['/api/payments/payu/callback', '/api/payu/success', '/api/payu/failure'],
+  (req: Request, res: Response) => {
+    const cfg = getPayUConfig();
+    const payload = (req.body || {}) as Record<string, any>;
+
+    const orderIdHint = String(payload.udf1 || '').trim();
+    const txnid = String(payload.txnid || '').trim();
+    const mihpayid = String(payload.mihpayid || '').trim();
+    const payuStatus = String(payload.status || '').trim().toLowerCase();
+    const paidAmount = Number(payload.amount);
+    const paymentMode = String(payload.mode || 'ONLINE').trim();
+
+    const order =
+      (orderIdHint ? dbService.getOrderByIdOrNumber(orderIdHint) : undefined) ||
+      (txnid ? dbService.getOrderByTransactionId(txnid) : undefined);
+
+    if (!cfg.hostedConfigured) {
+      return res.redirect(303, '/checkout/?paymentStatus=failure&reason=Payment%20configuration%20not%20active');
+    }
+
+    const hashValid = verifyPayUResponseHash(payload, cfg.merchantKey, cfg.merchantSalt);
+    if (!hashValid) {
+      console.warn('Payment callback signature verification failed for txnid:', txnid);
+      if (order) {
+        dbService.updateOrderPayment(order.id, {
+          paymentStatus: 'Failed',
+          note: `Payment signature verification failed (txnid: ${txnid}).`
+        });
+      }
+      return res.redirect(
+        303,
+        `/checkout/?paymentStatus=failure${order ? `&orderId=${encodeURIComponent(order.id)}` : ''}&reason=${encodeURIComponent('Payment signature verification failed')}`
+      );
+    }
+
+    if (!order) {
+      return res.redirect(303, '/checkout/?paymentStatus=failure&reason=Order%20record%20not%20found');
+    }
+
+    if (!isNaN(paidAmount) && Math.abs(paidAmount - order.total) > 0.05) {
+      dbService.updateOrderPayment(order.id, {
+        paymentStatus: 'Failed',
+        note: `Payment amount mismatch: received ₹${paidAmount}, expected ₹${order.total}.`
+      });
+      return res.redirect(
+        303,
+        `/checkout/?paymentStatus=failure&orderId=${encodeURIComponent(order.id)}&reason=${encodeURIComponent('Payment amount verification mismatch')}`
+      );
+    }
+
+    if (payuStatus === 'success') {
+      const refId = mihpayid || txnid;
+      dbService.updateOrderPayment(order.id, {
+        paymentStatus: 'Paid',
+        paymentTransactionId: refId,
+        orderStatus: 'Confirmed',
+        note: `Online payment (${paymentMode}) verified (${refId}).`
+      });
+      return res.redirect(
+        303,
+        `/checkout/?paymentStatus=success&orderId=${encodeURIComponent(order.id)}&txnid=${encodeURIComponent(refId)}`
+      );
+    }
+
+    const rawReason = String(payload.error_Message || payload.field9 || 'Payment was cancelled or declined').slice(0, 120);
+    dbService.updateOrderPayment(order.id, {
+      paymentStatus: 'Failed',
+      paymentTransactionId: mihpayid || txnid,
+      note: `Online payment failed (${rawReason}).`
+    });
+    return res.redirect(
+      303,
+      `/checkout/?paymentStatus=failure&orderId=${encodeURIComponent(order.id)}&reason=${encodeURIComponent(rawReason)}`
+    );
+  }
+);
+
+app.get(['/api/payments/payu/callback', '/api/payu/success', '/api/payu/failure'], (req: Request, res: Response) => {
+  return res.redirect(303, '/checkout/');
+});
+
+// COD endpoint status (COD removed; online checkout active)
 app.get('/api/payment/cod-info', (req: Request, res: Response) => {
   return res.json({
     method: 'cod',
-    title: 'Cash on Delivery',
-    description: 'Pay on delivery via Cash or UPI QR scan at doorstep',
-    acceptedUpiApps: ['Google Pay', 'PhonePe', 'Paytm', 'BHIM', 'CRED UPI', 'Amazon Pay'],
-    currency: 'INR',
-    fee: 0,
-    status: 'ACTIVE'
+    status: 'DISABLED',
+    message: 'Cash on Delivery has been disabled. Please pay online at checkout.'
   });
 });
 

@@ -70,8 +70,8 @@ export const TermsView: React.FC = () => {
           </div>
           <div className="p-4 bg-neutral-50 border border-neutral-200/80 rounded-xs">
             <CreditCard className="w-5 h-5 text-red-600 mb-2" />
-            <h4 className="font-bold text-xs uppercase tracking-wider text-neutral-900">COD Available</h4>
-            <p className="text-[11px] text-neutral-600 mt-1">Cash on Delivery & doorstep UPI accepted with zero advance surcharge.</p>
+            <h4 className="font-bold text-xs uppercase tracking-wider text-neutral-900">Secure Checkout</h4>
+            <p className="text-[11px] text-neutral-600 mt-1">256-bit encrypted online checkout with zero hidden charges.</p>
           </div>
         </section>
 
@@ -144,18 +144,18 @@ export const TermsView: React.FC = () => {
           </ul>
         </section>
 
-        {/* Section 5: Payment, COD & Shipping */}
+        {/* Section 5: Payment & Shipping */}
         <section className="space-y-4 text-neutral-700 leading-relaxed border-t border-neutral-100 pt-8">
           <h2 className="text-xl sm:text-2xl font-black text-neutral-950 uppercase tracking-tight flex items-center gap-2.5">
             <span className="text-red-600 text-sm font-mono">05.</span>
-            <span>Payments, Cash on Delivery & Express Shipping</span>
+            <span>Online Payments &amp; Express Shipping</span>
           </h2>
           <div className="space-y-3 text-sm text-neutral-600">
             <p>
-              <strong>Payment Modes:</strong> We accept all major Indian credit cards, debit cards, Net Banking, UPI (Google Pay, PhonePe, Paytm), and Cash on Delivery (COD).
+              <strong>Payment Security:</strong> All online orders are processed securely through RBI-authorized, PCI-DSS compliant encrypted payment infrastructure.
             </p>
             <p>
-              <strong>Cash on Delivery (COD) Policy:</strong> For COD orders, our automated verification system or concierge team will verify your contact number and delivery pincode prior to dispatch. Doorstep delivery agents accept both physical cash and contactless UPI QR scan upon package arrival.
+              <strong>Instant Order Verification:</strong> Paid orders undergo automated server-side signature verification upon payment confirmation before optical lens crafting or frame dispatch begins.
             </p>
             <p>
               <strong>Dispatch & Transit Timelines:</strong> Standard optical frames and non-prescription sunglasses are dispatched within 24 to 48 business hours. Bespoke surfaced prescription lenses require 3 to 5 business days for master bench mounting and laser alignment. Express courier delivery across metro cities typically takes 2 to 4 business days post-dispatch.
@@ -180,7 +180,7 @@ export const TermsView: React.FC = () => {
               <strong>1-Year Manufacturer Warranty:</strong> All Specslook frames carry a comprehensive 12-month manufacturer warranty covering hinge breakage, soldering fractures, and plating peeling under normal usage. The warranty excludes accidental drops, vehicular crushing, deep lens scratching caused by abrasive fabrics, or chemical exposure.
             </p>
             <p>
-              <strong>Refund Processing:</strong> Refunds for approved returns are credited to the original payment method within 5 to 7 banking days. For COD orders, refunds are issued via direct bank IMPS/NEFT transfer or UPI upon receipt and inspection of the returned parcel.
+              <strong>Refund Processing:</strong> Refunds for approved returns are credited back to your original payment source within 5 to 7 banking days upon receipt and inspection of the returned parcel.
             </p>
           </div>
         </section>

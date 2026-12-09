@@ -129,7 +129,7 @@ export const PrivacyPolicyView: React.FC = () => {
             <li><strong>Order Fulfillment & Logistics:</strong> Dispatching packages via insured couriers (Blue Dart, Delhivery) and providing automated tracking updates.</li>
             <li><strong>Home Eye Test Coordination:</strong> Dispatching certified optometrists with sanitized diagnostic kits to your scheduled address.</li>
             <li><strong>Customer Concierge Support:</strong> Answering inquiries, providing styling guidance, and resolving warranty claims via phone, email, or WhatsApp (+91 83688 53448).</li>
-            <li><strong>Order Verification & Fraud Prevention:</strong> Verifying Cash on Delivery (COD) bookings to prevent unauthorized dispatches and fraudulent activity.</li>
+            <li><strong>Payment Verification &amp; Fraud Prevention:</strong> Verifying payment transactions and delivery details to prevent unauthorized dispatches and fraudulent activity.</li>
           </ul>
         </section>
 

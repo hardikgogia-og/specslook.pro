@@ -415,13 +415,13 @@ export const Footer: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-[11px] text-neutral-400">
           <span className="bg-emerald-950/80 text-emerald-400 px-2.5 py-1 rounded-xs border border-emerald-800 font-bold flex items-center gap-1">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-            Cash on Delivery (COD) Available
+            256-Bit SSL Encrypted Checkout
           </span>
           <span className="bg-neutral-900 px-2 py-1 rounded-xs border border-neutral-800 font-semibold text-neutral-300">
-            Doorstep UPI QR (GPay / PhonePe / Paytm)
+            100% Genuine Eyewear
           </span>
           <span className="bg-neutral-900 px-2 py-1 rounded-xs border border-neutral-800 font-semibold text-neutral-300">
-            Cash Accepted at Doorstep
+            14-Day Free Returns
           </span>
         </div>
       </div>

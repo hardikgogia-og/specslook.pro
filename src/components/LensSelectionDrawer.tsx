@@ -731,7 +731,7 @@ export const LensSelectionDrawer: React.FC<LensSelectionDrawerProps> = ({
                 className="w-full bg-red-600 hover:bg-red-700 text-white font-black text-xs sm:text-sm uppercase tracking-widest py-3 px-4 rounded-xs transition-colors flex items-center justify-center gap-2 shadow-xs cursor-pointer"
               >
                 <Truck className="w-4 h-4 text-white" />
-                <span>Proceed to Checkout (Fast COD)</span>
+                <span>Proceed to Secure Checkout</span>
               </button>
             </div>
           )}

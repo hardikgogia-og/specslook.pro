@@ -1,17 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import type { Order } from '../types.ts';
 import {
   ShieldCheck,
-  Truck,
   Lock,
-  Banknote,
   Tag,
   ArrowLeft,
   CheckCircle2,
   AlertCircle,
-  QrCode,
-  Sparkles,
-  PackageCheck
+  Loader2,
+  XCircle
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
 import { playTactileClickSound } from '../utils/audio.ts';
@@ -26,6 +23,12 @@ const INDIAN_STATES = [
   'Delhi NCR', 'Chandigarh', 'Jammu & Kashmir', 'Ladakh', 'Puducherry'
 ];
 
+interface SimulatorSession {
+  order: Order;
+  txnid: string;
+  amount: string;
+}
+
 export const CheckoutView: React.FC = () => {
   const {
     cart,
@@ -39,7 +42,6 @@ export const CheckoutView: React.FC = () => {
     showToast
   } = useStore();
 
-  // Customer Form State
   const [formData, setFormData] = useState({
     fullName: '',
     phone: '',
@@ -53,9 +55,99 @@ export const CheckoutView: React.FC = () => {
     notes: ''
   });
 
+  const [simulatorSession, setSimulatorSession] = useState<SimulatorSession | null>(null);
+  const [simProcessing, setSimProcessing] = useState(false);
+  const [verifyingReturn, setVerifyingReturn] = useState(false);
+
   const [couponInput, setCouponInput] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+
+  const FREE_SHIPPING_THRESHOLD = 999;
+  const shippingFee = cartSubtotal >= FREE_SHIPPING_THRESHOLD ? 0 : 199;
+  const discountAmount = appliedCoupon ? appliedCoupon.discount : 0;
+  const grandTotal = Math.max(0, cartSubtotal - discountAmount + shippingFee);
+
+  // Handle checkout gateway return (?paymentStatus=success|failure&orderId=...)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const search = new URLSearchParams(window.location.search);
+    const paymentStatus = search.get('paymentStatus') || search.get('payuStatus');
+    const orderId = search.get('orderId');
+    const flow = search.get('flow');
+    const invoiceNumber = search.get('invoiceNumber');
+    const reason = search.get('reason');
+
+    if (!paymentStatus) return;
+
+    try {
+      window.history.replaceState({}, '', '/checkout/');
+    } catch {}
+
+    if (paymentStatus === 'success' && orderId) {
+      setVerifyingReturn(true);
+      const verifyPromise =
+        flow === 'oneapi'
+          ? fetch('/api/payments/payu/verify-link', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ orderId, invoiceNumber })
+            }).then(async r => {
+              const body = await r.json().catch(() => null);
+              if (r.ok && body?.verified && body?.order) return body.order as Order;
+              throw new Error(body?.error || 'Unable to confirm payment status');
+            })
+          : fetch(`/api/orders/track/${encodeURIComponent(orderId)}`).then(r => (r.ok ? r.json() : null));
+
+      verifyPromise
+        .then((verifiedOrder: Order | null) => {
+          setVerifyingReturn(false);
+          if (verifiedOrder && verifiedOrder.id) {
+            try {
+              trackPurchase(verifiedOrder);
+            } catch {}
+            playTactileClickSound();
+            clearCart();
+            setLastPlacedOrder(verifiedOrder);
+            showToast('Payment verified & order confirmed!');
+            navigateTo('confirmation', { orderId: verifiedOrder.id });
+          } else {
+            setErrorMessage('Payment succeeded, but we could not load your order summary. Check Order Tracking.');
+          }
+        })
+        .catch((err: any) => {
+          setVerifyingReturn(false);
+          setErrorMessage(err?.message || 'Unable to verify payment status right now. Please check Order Tracking.');
+        });
+    } else if (paymentStatus === 'failure') {
+      setErrorMessage(
+        reason
+          ? `Payment was not completed: ${reason}. Please try again.`
+          : 'Payment was cancelled or declined. Please try again.'
+      );
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (cart && cart.length > 0) {
+      try {
+        trackInitiateCheckout(cart, grandTotal, appliedCoupon?.code);
+      } catch (err) {
+        console.warn('trackInitiateCheckout error:', err);
+      }
+    }
+  }, []);
+
+  if (verifyingReturn) {
+    return (
+      <div className="min-h-[70vh] flex flex-col items-center justify-center p-4">
+        <Loader2 className="w-8 h-8 animate-spin text-red-600 mb-3" />
+        <h2 className="text-lg font-bold text-neutral-900 mb-1">Verifying Payment</h2>
+        <p className="text-xs text-neutral-500">Confirming transaction with Specslook server...</p>
+      </div>
+    );
+  }
 
   if (cart.length === 0) {
     return (
@@ -71,21 +163,6 @@ export const CheckoutView: React.FC = () => {
       </div>
     );
   }
-
-  const FREE_SHIPPING_THRESHOLD = 999;
-  const shippingFee = cartSubtotal >= FREE_SHIPPING_THRESHOLD ? 0 : 199;
-  const discountAmount = appliedCoupon ? appliedCoupon.discount : 0;
-  const grandTotal = Math.max(0, cartSubtotal - discountAmount + shippingFee);
-
-  React.useEffect(() => {
-    if (cart && cart.length > 0) {
-      try {
-        trackInitiateCheckout(cart, grandTotal, appliedCoupon?.code);
-      } catch (err) {
-        console.warn('trackInitiateCheckout error:', err);
-      }
-    }
-  }, []);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -104,15 +181,68 @@ export const CheckoutView: React.FC = () => {
 
   const validateForm = () => {
     if (!formData.fullName.trim()) return 'Please enter your full legal name';
-    if (!formData.phone.trim() || formData.phone.length < 10) return 'Please enter a valid 10-digit mobile number for delivery coordination';
-    if (!formData.email.trim() || !formData.email.includes('@')) return 'Please enter a valid email address for your order invoice';
+    if (!formData.phone.trim() || formData.phone.replace(/[^0-9]/g, '').length < 10) {
+      return 'Please enter a valid 10-digit mobile number for delivery coordination';
+    }
+    if (!formData.email.trim() || !formData.email.includes('@')) {
+      return 'Please enter a valid email address for your order invoice';
+    }
     if (!formData.addressLine1.trim()) return 'Please enter your delivery street address / flat number';
     if (!formData.city.trim()) return 'Please enter your city';
-    if (!formData.pinCode.trim() || formData.pinCode.length < 6) return 'Please enter a valid 6-digit PIN code';
+    if (!formData.pinCode.trim() || formData.pinCode.trim().length < 6) {
+      return 'Please enter a valid 6-digit PIN code';
+    }
     return null;
   };
 
-  // Main Submit Handler - Cash on Delivery Only
+  const submitPayUHostedForm = (actionUrl: string, params: Record<string, string>) => {
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = actionUrl;
+    form.style.display = 'none';
+
+    Object.entries(params).forEach(([key, value]) => {
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = key;
+      input.value = value ?? '';
+      form.appendChild(input);
+    });
+
+    document.body.appendChild(form);
+    form.submit();
+  };
+
+  const buildOrderPayload = () => ({
+    customer: {
+      fullName: formData.fullName,
+      phone: formData.phone,
+      email: formData.email,
+      addressLine1: formData.addressLine1,
+      addressLine2: formData.addressLine2,
+      city: formData.city,
+      state: formData.state,
+      pinCode: formData.pinCode,
+      country: formData.country
+    },
+    items: cart.map(item => {
+      const itemUnitPrice = item.product.salePrice + (item.lensAddon?.price || 0);
+      return {
+        productId: item.productId,
+        productName: item.product.name,
+        sku: item.variant?.sku || item.product.sku,
+        variantName: item.variant?.colorName,
+        lensAddon: item.lensAddon,
+        selectedLensType: item.lensAddon?.name || item.selectedLensType,
+        image: item.variant?.images?.[0] || item.product.images[0],
+        price: itemUnitPrice,
+        quantity: item.quantity,
+        total: itemUnitPrice * item.quantity
+      };
+    }),
+    couponCode: appliedCoupon?.code
+  });
+
   const handleProceedOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
@@ -125,143 +255,93 @@ export const CheckoutView: React.FC = () => {
     }
 
     setIsSubmitting(true);
+    const basePayload = buildOrderPayload();
+
     try {
-      const orderPayload = {
-        customer: {
-          fullName: formData.fullName,
-          phone: formData.phone,
-          email: formData.email,
-          addressLine1: formData.addressLine1,
-          addressLine2: formData.addressLine2,
-          city: formData.city,
-          state: formData.state,
-          pinCode: formData.pinCode,
-          country: formData.country
-        },
-        items: cart.map(item => {
-          const itemUnitPrice = item.product.salePrice + (item.lensAddon?.price || 0);
-          return {
-            productId: item.productId,
-            productName: item.product.name,
-            sku: item.variant?.sku || item.product.sku,
-            variantName: item.variant?.colorName,
-            lensAddon: item.lensAddon,
-            selectedLensType: item.lensAddon?.name || item.selectedLensType,
-            image: item.variant?.images?.[0] || item.product.images[0],
-            price: itemUnitPrice,
-            quantity: item.quantity,
-            total: itemUnitPrice * item.quantity
-          };
-        }),
-        couponCode: appliedCoupon?.code,
-        paymentMethod: 'cod',
-        paymentStatus: 'Pending',
-        paymentTransactionId: `COD-${Date.now().toString(36).toUpperCase()}`
-      };
+      const res = await fetch('/api/payments/payu/initiate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(basePayload)
+      });
 
-      let placedOrder: any = null;
-      let hasNetworkError = false;
-
-      try {
-        const res = await fetch('/api/orders', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(orderPayload)
-        });
-
-        const text = await res.text();
-        try {
-          placedOrder = text ? JSON.parse(text) : null;
-        } catch (parseErr) {
-          placedOrder = null;
-        }
-
-        if (res.ok && placedOrder && placedOrder.id) {
-          try {
-            trackPurchase(placedOrder);
-          } catch (analyticsErr) {
-            console.warn('trackPurchase error:', analyticsErr);
-          }
-          playTactileClickSound();
-          setIsSubmitting(false);
-          clearCart();
-          setLastPlacedOrder(placedOrder);
-          showToast('Order confirmed with Cash on Delivery!');
-          navigateTo('confirmation', { orderId: placedOrder.id });
-          return;
-        }
-
-        if (placedOrder && placedOrder.error) {
-          setIsSubmitting(false);
-          setErrorMessage(placedOrder.error);
-          return;
-        }
-
-        hasNetworkError = true;
-      } catch (networkErr) {
-        hasNetworkError = true;
-        console.warn('Network call to /api/orders failed, using local order completion:', networkErr);
-      }
-
-      // Resilient fallback order generation if backend is temporarily cold-starting or offline
-      if (hasNetworkError) {
-        const randomSuffix = Math.floor(100000 + Math.random() * 900000);
-        const fallbackOrder: Order = {
-          id: `ord-${Date.now().toString(36)}`,
-          orderNumber: `SL-${randomSuffix}`,
-          createdAt: new Date().toISOString(),
-          customer: orderPayload.customer,
-          items: orderPayload.items,
-          subtotal: cartSubtotal,
-          discount: appliedCoupon?.discount || 0,
-          couponCode: appliedCoupon?.code,
-          shippingFee,
-          total: grandTotal,
-          paymentMethod: 'cod',
-          paymentStatus: 'Pending',
-          paymentTransactionId: orderPayload.paymentTransactionId,
-          orderStatus: 'Pending',
-          estimatedDeliveryDate: new Date(Date.now() + 4 * 86400000).toISOString().split('T')[0],
-          timeline: [
-            {
-              status: 'Pending',
-              timestamp: new Date().toISOString(),
-              note: 'Order placed with Cash on Delivery'
-            }
-          ]
-        };
-
-        try {
-          const existing = JSON.parse(localStorage.getItem('specslook_orders') || '[]');
-          existing.unshift(fallbackOrder);
-          localStorage.setItem('specslook_orders', JSON.stringify(existing));
-        } catch (storageErr) {
-          console.warn('Storage warning:', storageErr);
-        }
-
-        try {
-          trackPurchase(fallbackOrder);
-        } catch (analyticsErr) {
-          console.warn('trackPurchase error:', analyticsErr);
-        }
-
-        playTactileClickSound();
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data) {
         setIsSubmitting(false);
-        clearCart();
-        setLastPlacedOrder(fallbackOrder);
-        showToast('Order confirmed with Cash on Delivery!');
-        navigateTo('confirmation', { orderId: fallbackOrder.id });
+        setErrorMessage(data?.error || 'Could not initiate payment. Please try again.');
+        return;
       }
+
+      if (data.mode === 'hosted' && data.actionUrl && data.params) {
+        submitPayUHostedForm(data.actionUrl, data.params);
+        return;
+      }
+
+      if (data.mode === 'redirect' && data.redirectUrl) {
+        window.location.assign(data.redirectUrl);
+        return;
+      }
+
+      if (data.mode === 'simulator' && data.order && data.txnid) {
+        setIsSubmitting(false);
+        setSimulatorSession({
+          order: data.order,
+          txnid: data.txnid,
+          amount: data.amount || String(data.order.total)
+        });
+        return;
+      }
+
+      setIsSubmitting(false);
+      setErrorMessage('Unexpected payment response. Please try again.');
     } catch (err: any) {
       setIsSubmitting(false);
-      setErrorMessage(err.message || 'Unable to complete order. Please try again.');
+      setErrorMessage(err.message || 'Unable to connect to payment service. Please try again.');
+    }
+  };
+
+  const handleSimulateOutcome = async (outcome: 'success' | 'failure') => {
+    if (!simulatorSession) return;
+    setSimProcessing(true);
+
+    try {
+      const res = await fetch('/api/payments/payu/simulate-result', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderId: simulatorSession.order.id,
+          txnid: simulatorSession.txnid,
+          outcome
+        })
+      });
+
+      const data = await res.json().catch(() => null);
+      setSimProcessing(false);
+      setSimulatorSession(null);
+
+      if (outcome === 'success' && data?.order) {
+        try {
+          trackPurchase(data.order);
+        } catch {}
+        playTactileClickSound();
+        clearCart();
+        setLastPlacedOrder(data.order);
+        showToast('Test payment completed & order confirmed!');
+        navigateTo('confirmation', { orderId: data.order.id });
+      } else {
+        setErrorMessage('Simulated payment was cancelled. Please retry payment to complete your order.');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    } catch (err: any) {
+      setSimProcessing(false);
+      setSimulatorSession(null);
+      setErrorMessage(err.message || 'Simulator verification failed. Please retry.');
     }
   };
 
   return (
     <div className="bg-neutral-50 min-h-screen py-10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Back and Title */}
+        {/* Back and Security Pill */}
         <div className="mb-6 flex items-center justify-between">
           <button
             onClick={() => navigateTo('shop')}
@@ -271,8 +351,8 @@ export const CheckoutView: React.FC = () => {
             <span>Return to Eyewear Gallery</span>
           </button>
           <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-xs border border-emerald-200">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-            <span>100% Verified Cash on Delivery</span>
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+            <span>256-Bit Encrypted Checkout</span>
           </div>
         </div>
 
@@ -284,13 +364,12 @@ export const CheckoutView: React.FC = () => {
         )}
 
         <form onSubmit={handleProceedOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          {/* Left Column: Delivery & Payment Details (7 Cols) */}
+          {/* Left Column: Delivery Details (7 Cols) */}
           <div className="lg:col-span-7 space-y-6">
-            {/* 1. Customer & Delivery Address Card */}
+            {/* Customer & Delivery Address Card */}
             <div className="bg-white p-6 border border-neutral-200 rounded-xs shadow-xs space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-neutral-200">
-                <h2 className="font-extrabold text-sm uppercase tracking-wider text-neutral-900 flex items-center gap-2">
-                  <span className="w-5 h-5 rounded-full bg-neutral-900 text-white text-[11px] flex items-center justify-center">1</span>
+                <h2 className="font-extrabold text-sm uppercase tracking-wider text-neutral-900">
                   Delivery Information
                 </h2>
                 <span className="text-[11px] text-neutral-400 font-medium">Pan-India Express Service</span>
@@ -311,7 +390,7 @@ export const CheckoutView: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">Mobile Phone (For COD Delivery OTP) *</label>
+                  <label className="block text-xs font-semibold text-neutral-700 mb-1">Mobile Phone (For Order Updates &amp; Delivery) *</label>
                   <div className="relative flex items-center">
                     <span className="absolute left-3 text-xs text-neutral-400 font-bold">+91</span>
                     <input
@@ -420,56 +499,6 @@ export const CheckoutView: React.FC = () => {
                 />
               </div>
             </div>
-
-            {/* 2. Payment Method Card - Cash on Delivery Only */}
-            <div className="bg-white p-6 border border-neutral-200 rounded-xs shadow-xs space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-neutral-200">
-                <h2 className="font-extrabold text-sm uppercase tracking-wider text-neutral-900 flex items-center gap-2">
-                  <span className="w-5 h-5 rounded-full bg-neutral-900 text-white text-[11px] flex items-center justify-center">2</span>
-                  Payment Method
-                </h2>
-                <span className="text-[11px] font-bold text-emerald-700 uppercase bg-emerald-100/70 px-2 py-0.5 rounded-xs">
-                  Pay at Doorstep
-                </span>
-              </div>
-
-              {/* Dedicated Cash on Delivery Card */}
-              <div className="p-5 border-2 border-emerald-600 bg-emerald-50/40 rounded-xs space-y-3">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center font-black text-xs shadow-xs">
-                      COD
-                    </div>
-                    <div>
-                      <h3 className="font-extrabold text-sm text-neutral-900 uppercase">
-                        Cash On Delivery (COD)
-                      </h3>
-                      <p className="text-xs text-emerald-900 font-medium">
-                        Pay upon doorstep delivery • Zero advance payment required
-                      </p>
-                    </div>
-                  </div>
-                  <span className="bg-emerald-600 text-white font-extrabold text-[10px] tracking-wider px-2.5 py-1 rounded-xs uppercase">
-                    ACTIVE
-                  </span>
-                </div>
-
-                <div className="pt-2 border-t border-emerald-200 text-xs text-neutral-700 space-y-2">
-                  <div className="flex items-center gap-2 text-neutral-800">
-                    <PackageCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span><strong>Inspect Before Payment:</strong> Check your luxury Specslook frames and optical certificates when the courier arrives.</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-neutral-800">
-                    <QrCode className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span><strong>Flexible Doorstep Payment:</strong> Pay the delivery agent with physical Cash or scan the UPI QR code using any app (Google Pay, PhonePe, Paytm, BHIM).</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-neutral-800">
-                    <Truck className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span><strong>Free Express Courier:</strong> Dispatched via BlueDart / Delhivery with active SMS & WhatsApp tracking updates.</span>
-                  </div>
-                </div>
-              </div>
-            </div>
           </div>
 
           {/* Right Column: Order Summary & Placement (5 Cols) */}
@@ -571,12 +600,8 @@ export const CheckoutView: React.FC = () => {
                     )}
                   </span>
                 </div>
-                <div className="flex justify-between text-xs text-emerald-700">
-                  <span>Payment Handling Fee</span>
-                  <span className="font-bold uppercase">₹0 (FREE COD)</span>
-                </div>
                 <div className="flex justify-between text-base font-black text-neutral-950 pt-2 border-t border-neutral-200">
-                  <span>Payable Upon Delivery</span>
+                  <span>Total Payable</span>
                   <span className="text-lg text-red-600 font-black">
                     ₹{grandTotal.toLocaleString('en-IN')}
                   </span>
@@ -591,23 +616,89 @@ export const CheckoutView: React.FC = () => {
                 className="w-full bg-red-600 hover:bg-red-700 disabled:bg-red-400 text-white font-extrabold text-sm py-4 px-6 uppercase tracking-widest transition-colors shadow-lg flex items-center justify-center gap-2 cursor-pointer"
               >
                 {isSubmitting ? (
-                  <span>Confirming Order...</span>
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Processing Payment...</span>
+                  </>
                 ) : (
                   <>
-                    <CheckCircle2 className="w-5 h-5 text-white" />
-                    <span>Confirm Order • Pay ₹{grandTotal.toLocaleString('en-IN')} on Delivery</span>
+                    <Lock className="w-4 h-4 text-white" />
+                    <span>Pay ₹{grandTotal.toLocaleString('en-IN')}</span>
                   </>
                 )}
               </button>
 
               <div className="pt-2 text-[11px] text-neutral-500 space-y-1 text-center">
-                <p>🔒 100% Genuine Eyewear • 14-Day Doorstep Returns • 1-Year Warranty</p>
-                <p>No prepayment needed. Pay via Cash or UPI upon arrival.</p>
+                <p>100% Genuine Eyewear • 14-Day Doorstep Returns • 1-Year Warranty</p>
               </div>
             </div>
           </div>
         </form>
       </div>
+
+      {/* Test Simulator Modal (only shown when live gateway keys are not active) */}
+      {simulatorSession && (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+          <div className="bg-white max-w-md w-full rounded-xs border border-neutral-200 shadow-2xl overflow-hidden">
+            <div className="bg-neutral-950 text-white px-6 py-4 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="bg-emerald-500 text-neutral-950 font-black text-xs px-2 py-0.5 rounded-xs">SL</span>
+                <span className="font-bold text-sm uppercase tracking-wider">Test Checkout Simulator</span>
+              </div>
+              <span className="text-[10px] font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-400/40 px-2 py-0.5 rounded-xs">
+                Setup Mode
+              </span>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <div className="bg-neutral-50 border border-neutral-200 p-4 rounded-xs space-y-2 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-neutral-500">Merchant</span>
+                  <span className="font-bold text-neutral-900">Specslook Official Store</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-neutral-500">Order Reference</span>
+                  <span className="font-mono font-bold text-neutral-900">{simulatorSession.order.orderNumber}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-neutral-500">Transaction ID</span>
+                  <span className="font-mono font-semibold text-neutral-700">{simulatorSession.txnid}</span>
+                </div>
+                <div className="flex justify-between pt-2 border-t border-neutral-200 text-sm">
+                  <span className="font-bold text-neutral-900">Payable Amount</span>
+                  <span className="font-black text-red-600">₹{Number(simulatorSession.amount).toLocaleString('en-IN')}</span>
+                </div>
+              </div>
+
+              <div className="space-y-2.5 pt-2">
+                <button
+                  type="button"
+                  disabled={simProcessing}
+                  onClick={() => handleSimulateOutcome('success')}
+                  className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 text-white text-xs font-extrabold py-3.5 px-4 uppercase tracking-wider rounded-xs flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  {simProcessing ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <CheckCircle2 className="w-4 h-4" />
+                  )}
+                  <span>Simulate Successful Payment</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={simProcessing}
+                  onClick={() => handleSimulateOutcome('failure')}
+                  className="w-full bg-white hover:bg-red-50 text-red-600 border border-red-200 text-xs font-bold py-3 px-4 uppercase tracking-wider rounded-xs flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <XCircle className="w-4 h-4" />
+                  <span>Simulate Payment Cancelled / Failed</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -338,10 +338,10 @@ export const GoogleMerchantDashboard: React.FC<Props> = ({ products }) => {
             </div>
             <div>
               <h3 className="font-extrabold text-sm uppercase tracking-wider text-white">
-                Google Search Console &bull; Rank #1 Brand Disambiguation Protocol
+                Google Search Console &bull; Brand Authority Protocol
               </h3>
               <p className="text-xs text-neutral-300">
-                How to eliminate "Did you mean Spectalook / Specs Look" and secure #1 Google ranking for <strong>"Specslook"</strong>
+                Verify canonical domain, sitemap indexing, and unified brand entity for <strong>&quot;Specslook&quot;</strong>
               </p>
             </div>
           </div>

@@ -86,7 +86,7 @@ export const Navbar: React.FC = () => {
             <span className="text-white">USE CODE: <strong className="text-emerald-400 font-extrabold tracking-wider">LOOK20</strong> (20% OFF ON ₹4,999+)</span>
             <span className="text-neutral-600">•</span>
             <span className="text-[#00DF1D] font-extrabold tracking-wider bg-[#00DF1D]/15 px-2.5 py-0.5 rounded-xs border border-[#00DF1D]/40">
-              100% CASH ON DELIVERY (COD) AVAILABLE ACROSS INDIA
+              256-BIT ENCRYPTED SECURE CHECKOUT
             </span>
             <span className="text-neutral-600">•</span>
             <span className="text-neutral-300">FREE DELIVERY ON ₹999+ & 14-DAY DOORSTEP TRIAL</span>
@@ -107,7 +107,7 @@ export const Navbar: React.FC = () => {
             <span className="text-white">USE CODE: <strong className="text-emerald-400 font-extrabold tracking-wider">LOOK20</strong> (20% OFF ON ₹4,999+)</span>
             <span className="text-neutral-600">•</span>
             <span className="text-[#00DF1D] font-extrabold tracking-wider bg-[#00DF1D]/15 px-2.5 py-0.5 rounded-xs border border-[#00DF1D]/40">
-              100% CASH ON DELIVERY (COD) AVAILABLE ACROSS INDIA
+              256-BIT ENCRYPTED SECURE CHECKOUT
             </span>
             <span className="text-neutral-600">•</span>
             <span className="text-neutral-300">FREE DELIVERY ON ₹999+ & 14-DAY DOORSTEP TRIAL</span>
