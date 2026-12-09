@@ -398,7 +398,7 @@ export const CheckoutView: React.FC = () => {
         data.order?.paymentTransactionId ||
         '';
 
-      // Persist deduplicated customer profile & lightweight order into Firestore right before PayU redirect
+      // Persist deduplicated customer profile & lightweight order into Firestore right before PayU redirect (non-blocking)
       if (txnId) {
         const fullAddress = [formData.addressLine1, formData.addressLine2, formData.state, formData.pinCode]
           .filter(Boolean)
@@ -406,31 +406,27 @@ export const CheckoutView: React.FC = () => {
         const { items: compactItems, latestRx } = buildCompactFirestorePayload();
         const orderTotal = typeof data.order?.total === 'number' ? data.order.total : grandTotal;
 
-        try {
-          await Promise.all([
-            upsertCustomerProfile({
-              name: formData.fullName,
-              email: formData.email,
-              phone: formData.phone,
-              address: fullAddress,
-              city: formData.city,
-              latestRx,
-              incrementOrderCount: true
-            }),
-            createFirestoreOrder({
-              txnid: txnId,
-              custPhone: formData.phone,
-              custName: formData.fullName,
-              custEmail: formData.email,
-              address: fullAddress,
-              city: formData.city,
-              items: compactItems,
-              total: orderTotal
-            })
-          ]);
-        } catch (fsErr) {
-          console.error('Firestore checkout persistence error:', fsErr);
-        }
+        Promise.all([
+          upsertCustomerProfile({
+            name: formData.fullName,
+            email: formData.email,
+            phone: formData.phone,
+            address: fullAddress,
+            city: formData.city,
+            latestRx,
+            incrementOrderCount: true
+          }).catch(fsErr => console.warn('Firestore customer profile upsert note:', fsErr)),
+          createFirestoreOrder({
+            txnid: txnId,
+            custPhone: formData.phone,
+            custName: formData.fullName,
+            custEmail: formData.email,
+            address: fullAddress,
+            city: formData.city,
+            items: compactItems,
+            total: orderTotal
+          }).catch(fsErr => console.warn('Firestore order create note:', fsErr))
+        ]).catch(() => {});
       }
 
       if (data.mode === 'hosted' && data.actionUrl && data.params) {

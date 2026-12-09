@@ -209,7 +209,7 @@
       "featured": true,
       "bestSeller": true,
       "newArrival": true,
-      "stock": 32,
+      "stock": 31,
       "images": [
         "https://m.media-amazon.com/images/I/617pTPJmKDL._SX679_.jpg",
         "https://m.media-amazon.com/images/I/5139-0CIckL._SX679_.jpg",
@@ -1468,6 +1468,149 @@
   ],
   "orders": [
     {
+      "id": "ord-mxgb8ql9",
+      "orderNumber": "SL-234990",
+      "createdAt": "2026-12-09T15:56:09.502Z",
+      "customer": {
+        "fullName": "Honey Gogia",
+        "phone": "9812345678",
+        "email": "honey@specslook.com",
+        "addressLine1": "Flat 402, Signature Tower",
+        "city": "Gurugram",
+        "state": "Delhi NCR",
+        "pinCode": "122002",
+        "country": "India"
+      },
+      "items": [
+        {
+          "productId": "prod-01",
+          "productName": "Aviator Classic",
+          "sku": "SL-AV-01",
+          "price": 4990,
+          "quantity": 1,
+          "total": 4990
+        }
+      ],
+      "subtotal": 4990,
+      "discount": 0,
+      "shippingFee": 0,
+      "total": 4990,
+      "paymentMethod": "payu",
+      "paymentStatus": "Pending",
+      "paymentTransactionId": "SLMXGB8QL91120",
+      "orderStatus": "Pending",
+      "estimatedDeliveryDate": "2026-12-13",
+      "timeline": [
+        {
+          "status": "Pending",
+          "timestamp": "2026-12-09T15:56:09.502Z",
+          "note": "Order placed via PayU Gateway"
+        }
+      ]
+    },
+    {
+      "id": "ord-mxgb8a16",
+      "orderNumber": "SL-836346",
+      "createdAt": "2026-12-09T15:55:48.042Z",
+      "customer": {
+        "fullName": "Shivam Gogia",
+        "phone": "+918700975508",
+        "email": "hardikgogia175@gmail.com",
+        "addressLine1": "Qontrac Office 7",
+        "addressLine2": "Railway Road",
+        "city": "Gurgaon",
+        "state": "Haryana",
+        "pinCode": "122001",
+        "country": "India"
+      },
+      "items": [
+        {
+          "productId": "prod-eye-wom-01",
+          "productName": "Specslook Bold Leopard Square Eyeglasses",
+          "sku": "SL-EG-CAT-WOM01",
+          "lensAddon": {
+            "id": "prog-bluultra",
+            "name": "BluUltra Digital Progressive (Freeform German Technology)",
+            "price": 2999,
+            "originalPrice": 5999,
+            "visionType": "progressive",
+            "description": "State-of-the-art freeform back-surface digital progressive lenses engineered with German optical precision for distortion-free panoramic vision.",
+            "shortDescription": "German freeform digital precision optics + ultra-wide panoramic corridor",
+            "features": [
+              "German freeform precision point-by-point digital optics",
+              "Ultra-wide panoramic peripheral vision field",
+              "Instant adaptation with zero swim effect",
+              "Ultra-thin high-index & hydrophobic nano shield"
+            ],
+            "tag": "German Tech Flagship"
+          },
+          "selectedLensType": "BluUltra Digital Progressive (Freeform German Technology)",
+          "image": "https://m.media-amazon.com/images/I/617pTPJmKDL._SX679_.jpg",
+          "price": 3548,
+          "quantity": 1,
+          "total": 3548
+        }
+      ],
+      "subtotal": 3548,
+      "discount": 500,
+      "couponCode": "WELCOME500",
+      "shippingFee": 0,
+      "total": 3048,
+      "paymentMethod": "payu",
+      "paymentStatus": "Pending",
+      "paymentTransactionId": "SLMXGB8A169940",
+      "orderStatus": "Pending",
+      "estimatedDeliveryDate": "2026-12-13",
+      "timeline": [
+        {
+          "status": "Pending",
+          "timestamp": "2026-12-09T15:55:48.042Z",
+          "note": "Order placed via PayU Gateway"
+        }
+      ]
+    },
+    {
+      "id": "ord-mxgb7nke",
+      "orderNumber": "SL-332243",
+      "createdAt": "2026-12-09T15:55:18.926Z",
+      "customer": {
+        "fullName": "Honey Gogia",
+        "phone": "9812345678",
+        "email": "honey@specslook.com",
+        "addressLine1": "Flat 402, Signature Tower",
+        "city": "Gurugram",
+        "state": "Delhi NCR",
+        "pinCode": "122002",
+        "country": "India"
+      },
+      "items": [
+        {
+          "productId": "prod-01",
+          "productName": "Aviator Classic",
+          "sku": "SL-AV-01",
+          "price": 4990,
+          "quantity": 1,
+          "total": 4990
+        }
+      ],
+      "subtotal": 4990,
+      "discount": 0,
+      "shippingFee": 0,
+      "total": 4990,
+      "paymentMethod": "payu",
+      "paymentStatus": "Pending",
+      "paymentTransactionId": "SLMXGB7NKD8302",
+      "orderStatus": "Pending",
+      "estimatedDeliveryDate": "2026-12-13",
+      "timeline": [
+        {
+          "status": "Pending",
+          "timestamp": "2026-12-09T15:55:18.926Z",
+          "note": "Order placed via PayU Gateway"
+        }
+      ]
+    },
+    {
       "id": "ord-mu473b22",
       "orderNumber": "SL-469282",
       "createdAt": "2026-09-16T14:27:36.506Z",
@@ -1985,7 +2128,7 @@
       "minOrderValue": 2499,
       "isActive": true,
       "expiryDate": "2026-12-31",
-      "usageCount": 113
+      "usageCount": 114
     }
   ],
   "stores": [
@@ -2235,6 +2378,28 @@
       "totalSpent": 6291,
       "lastOrderDate": "2026-09-16",
       "createdAt": "2026-09-16"
+    },
+    {
+      "id": "cust-mxgb7nke",
+      "name": "Honey Gogia",
+      "email": "honey@specslook.com",
+      "phone": "9812345678",
+      "city": "Gurugram",
+      "ordersCount": 2,
+      "totalSpent": 9980,
+      "lastOrderDate": "2026-12-09",
+      "createdAt": "2026-12-09"
+    },
+    {
+      "id": "cust-mxgb8a16",
+      "name": "Shivam Gogia",
+      "email": "hardikgogia175@gmail.com",
+      "phone": "+918700975508",
+      "city": "Gurgaon",
+      "ordersCount": 1,
+      "totalSpent": 3048,
+      "lastOrderDate": "2026-12-09",
+      "createdAt": "2026-12-09"
     }
   ],
   "reviews": [
@@ -2272,8 +2437,8 @@
   "admin": {
     "id": "admin-01",
     "username": "honeygogia",
-    "passwordSalt": "9bb557bcf132cfd5539799c07f5fa91c",
-    "passwordHash": "2edc20301d49f54ddc1feed05438a815bef5c1cbdcef10318abe6532e69cb4aa63dd06bf186123ce020a261df0d4de91d6e57fe9b93ded97eddb79409e48fdb0",
+    "passwordSalt": "a6ed5187c2b4b353ca1259742d6085d1",
+    "passwordHash": "f133c8254f7234e3c9c43a6adde237ef5e2f8bf95720de0df0e523a0eeb88829deb3cda21d7404ec9c1bcde0d632b152787934ad38d04433d13073a5139e9b34",
     "role": "superadmin",
     "name": "Honey Gogia",
     "email": "honeygogia@specslook.com"
