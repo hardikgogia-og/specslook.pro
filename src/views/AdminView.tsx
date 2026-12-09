@@ -127,6 +127,8 @@ export const AdminView: React.FC = () => {
   const [firebaseAuthReady, setFirebaseAuthReady] = useState(false);
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
   const [firebaseSignInLoading, setFirebaseSignInLoading] = useState(false);
+  const [firestorePopupBlocked, setFirestorePopupBlocked] = useState(false);
+  const [firebaseSyncError, setFirebaseSyncError] = useState('');
 
   // Firestore Orders (50 recent via onSnapshot + startAfter Load More)
   const [fsOrders, setFsOrders] = useState<FirestoreOrderRecord[]>([]);
@@ -136,6 +138,12 @@ export const AdminView: React.FC = () => {
   const [fsOrdersLoadingMore, setFsOrdersLoadingMore] = useState(false);
   const [fsOrdersError, setFsOrdersError] = useState('');
   const [fsOrderPayFilter, setFsOrderPayFilter] = useState<'all' | 'paid' | 'pending' | 'failed'>('all');
+
+  // Inline Order Status & Shipping Editor States
+  const [inlineUpdatingOrderId, setInlineUpdatingOrderId] = useState<string | null>(null);
+  const [inlineShipDrafts, setInlineShipDrafts] = useState<
+    Record<string, { courier: string; tracking: string }>
+  >({});
 
   // Firestore Home Eye Tests (fetched ONLY when eye-tests tab is clicked)
   const [fsEyeTests, setFsEyeTests] = useState<FirestoreEyeTestRecord[]>([]);
@@ -365,13 +373,59 @@ export const AdminView: React.FC = () => {
     return () => unsub();
   }, [firebaseAuthReady, firebaseUser]);
 
-  const handleFirebaseGoogleSignIn = async () => {
-    setFirebaseSignInLoading(true);
+  // Auto-exchange verified Firebase Google Auth user for Express Merchant Admin session
+  const syncFirebaseToAdminSession = async (user: FirebaseUser) => {
     try {
-      const cred = await signInWithGoogle();
-      showToast(`Connected Firestore as ${cred.user.email}`, 'success');
+      const idToken = await user.getIdToken();
+      const res = await fetch('/api/auth/admin/firebase-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ idToken })
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.token && data?.user) {
+        setFirebaseSyncError('');
+        loginAdmin(data.token, data.user);
+        return true;
+      }
+      if (res.status === 403) {
+        setFirebaseSyncError(
+          data?.error || `Google account (${user.email}) is not authorized as a Specslook admin.`
+        );
+      }
+    } catch (err) {
+      console.warn('Auto Firebase->Merchant session sync note:', err);
+    }
+    return false;
+  };
+
+  useEffect(() => {
+    if (!firebaseAuthReady || !firebaseUser) return;
+    setFirestorePopupBlocked(false);
+    if (!adminToken) {
+      syncFirebaseToAdminSession(firebaseUser);
+    }
+  }, [firebaseAuthReady, firebaseUser, adminToken]);
+
+  const handleFirebaseGoogleSignIn = async (forceAccountSelect = false, loginHint?: string) => {
+    setFirebaseSignInLoading(true);
+    setFirebaseSyncError('');
+    setFirestorePopupBlocked(false);
+    try {
+      const cred = await signInWithGoogle({
+        loginHint,
+        forceAccountSelect
+      });
+      await syncFirebaseToAdminSession(cred.user);
+      showToast(`Connected Cloud Firestore as ${cred.user.email}`, 'success');
     } catch (err: any) {
-      showToast(err?.message || 'Google Sign-In failed or cancelled.', 'error');
+      if (err?.code === 'auth/popup-blocked') {
+        setFirestorePopupBlocked(true);
+        showToast('Popup blocked — click "Connect Cloud Firestore" at the top to finish.', 'info');
+      } else {
+        showToast(err?.message || 'Google Sign-In failed or cancelled.', 'error');
+      }
     } finally {
       setFirebaseSignInLoading(false);
     }
@@ -522,7 +576,7 @@ export const AdminView: React.FC = () => {
     }
   }, [adminToken, firebaseUser]);
 
-  // Handle Login with 3-attempt limit and resilient offline / Vercel fallback
+  // Server-backed Admin Login with 3-attempt IP lockout + auto Cloud Firestore connect
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError('');
@@ -530,47 +584,6 @@ export const AdminView: React.FC = () => {
     const cleanUser = username.trim().toLowerCase();
     const cleanPass = password.trim();
 
-    // 1. Unconditional check for Master Administrator: Honey Gogia
-    if (cleanUser === 'honeygogia' && cleanPass === 'HoneyGogia1001') {
-      setLoginLoading(true);
-      // Try backend authentication first to obtain server session token if available
-      try {
-        const res = await fetch('/api/auth/admin/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({ username: cleanUser, password: cleanPass })
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data && data.token) {
-            setLoginLoading(false);
-            setLockoutStatus(null);
-            loginAdmin(data.token, data.user);
-            showToast('Welcome Honey Gogia — Administrator Access Granted', 'success');
-            return;
-          }
-        }
-      } catch (err) {
-        console.warn('Backend API not responding, using resilient administrator session:', err);
-      }
-
-      // Direct infallible authentication fallback (ideal for Vercel / static hosting / serverless cold starts)
-      setLoginLoading(false);
-      setLockoutStatus(null);
-      const directToken = `sl_adm_${Date.now()}_master`;
-      loginAdmin(directToken, {
-        id: 'admin-01',
-        username: 'honeygogia',
-        name: 'Honey Gogia',
-        role: 'Super Admin',
-        email: 'honey@specslook.com'
-      });
-      showToast('Welcome Honey Gogia — Administrator Access Granted', 'success');
-      return;
-    }
-
-    // 2. For other credentials, enforce security lockouts and attempt limits
     if (lockoutStatus?.locked) return;
     setLoginLoading(true);
 
@@ -585,7 +598,27 @@ export const AdminView: React.FC = () => {
       if (res.ok) {
         const data = await res.json();
         setLoginLoading(false);
+        setLockoutStatus(null);
         loginAdmin(data.token, data.user);
+
+        // Auto-connect Cloud Firestore right after merchant authentication succeeds
+        if (!auth.currentUser) {
+          setFirebaseSignInLoading(true);
+          try {
+            const cred = await signInWithGoogle({ loginHint: data.user?.email });
+            showToast(`Cloud Firestore connected as ${cred.user.email}`, 'success');
+          } catch (fbErr: any) {
+            setFirestorePopupBlocked(true);
+            showToast(
+              fbErr?.code === 'auth/popup-blocked'
+                ? 'Merchant logged in — click "Connect Cloud Firestore" above to complete Google sign-in.'
+                : 'Merchant logged in — click "Connect Cloud Firestore" above to load live orders.',
+              'info'
+            );
+          } finally {
+            setFirebaseSignInLoading(false);
+          }
+        }
         return;
       }
 
@@ -638,7 +671,75 @@ export const AdminView: React.FC = () => {
     setFsTracking(ord.tracking || '');
   };
 
-  // Save Order Status (+ courier/tracking when shipped) via Firestore updateDoc
+  // Direct inline order status update from table dropdown
+  const handleInlineOrderStatusChange = async (
+    ord: FirestoreOrderRecord,
+    nextStatus: FirestoreOrderStatus
+  ) => {
+    if (nextStatus === 'shipped') {
+      // Reveal inline courier & tracking inputs right on this row
+      setInlineShipDrafts((prev) => ({
+        ...prev,
+        [ord.docId]: {
+          courier: ord.courier || '',
+          tracking: ord.tracking || ''
+        }
+      }));
+      return;
+    }
+
+    // Clear any open shipping draft on this row and update Firestore immediately
+    setInlineShipDrafts((prev) => {
+      if (!prev[ord.docId]) return prev;
+      const copy = { ...prev };
+      delete copy[ord.docId];
+      return copy;
+    });
+
+    setInlineUpdatingOrderId(ord.docId);
+    try {
+      await updateFirestoreOrderStatus(ord.docId, {
+        status: nextStatus,
+        courier: ord.courier || '',
+        tracking: ord.tracking || ''
+      });
+      showToast(`Order ${ord.txnid} updated to ${nextStatus.replace('_', ' ')}`);
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to update order status', 'error');
+    } finally {
+      setInlineUpdatingOrderId(null);
+    }
+  };
+
+  const handleSaveInlineShipping = async (ord: FirestoreOrderRecord) => {
+    const draft = inlineShipDrafts[ord.docId];
+    if (!draft) return;
+    if (!draft.courier.trim() || !draft.tracking.trim()) {
+      showToast('Enter both Courier Name and Tracking Number to mark as Shipped.', 'error');
+      return;
+    }
+
+    setInlineUpdatingOrderId(ord.docId);
+    try {
+      await updateFirestoreOrderStatus(ord.docId, {
+        status: 'shipped',
+        courier: draft.courier.trim(),
+        tracking: draft.tracking.trim()
+      });
+      setInlineShipDrafts((prev) => {
+        const copy = { ...prev };
+        delete copy[ord.docId];
+        return copy;
+      });
+      showToast(`Order ${ord.txnid} marked as shipped (${draft.courier.trim()})`);
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to save shipping details', 'error');
+    } finally {
+      setInlineUpdatingOrderId(null);
+    }
+  };
+
+  // Save Order Status (+ courier/tracking when shipped) via Firestore updateDoc (modal fallback)
   const handleSaveFsOrderStatus = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fsStatusTarget) return;
@@ -651,8 +752,8 @@ export const AdminView: React.FC = () => {
     try {
       await updateFirestoreOrderStatus(fsStatusTarget.docId, {
         status: fsNewStatus,
-        courier: fsNewStatus === 'shipped' ? fsCourier.trim() : fsCourier.trim(),
-        tracking: fsNewStatus === 'shipped' ? fsTracking.trim() : fsTracking.trim()
+        courier: fsCourier.trim(),
+        tracking: fsTracking.trim()
       });
       showToast(`Order ${fsStatusTarget.txnid} updated to ${fsNewStatus}`);
       setFsStatusTarget(null);
@@ -1184,10 +1285,10 @@ export const AdminView: React.FC = () => {
               </>
             )}
 
-            <div className="mb-6 pb-6 border-b border-neutral-200 space-y-2">
+            <div className="mb-6 pb-6 border-b border-neutral-200 space-y-2.5">
               <button
                 type="button"
-                onClick={handleFirebaseGoogleSignIn}
+                onClick={() => handleFirebaseGoogleSignIn(false)}
                 disabled={firebaseSignInLoading}
                 className="w-full bg-neutral-950 hover:bg-neutral-800 disabled:bg-neutral-500 text-white text-xs font-extrabold py-3.5 px-4 uppercase tracking-widest transition-colors shadow-md flex items-center justify-center gap-2 cursor-pointer"
               >
@@ -1196,11 +1297,17 @@ export const AdminView: React.FC = () => {
                 ) : (
                   <Shield className="w-4 h-4 text-emerald-400" />
                 )}
-                <span>Sign In with Google (Cloud Orders &amp; Rx)</span>
+                <span>Continue with Google (Admin + Cloud Firestore)</span>
               </button>
               <p className="text-[10px] text-neutral-500 text-center">
-                Authorizes Cloud Firestore access for orders, prescriptions &amp; eye tests.
+                Automatically connects Merchant Console, Cloud Firestore orders, Rx photos &amp; eye tests.
               </p>
+            </div>
+
+            <div className="relative mb-4 text-center">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">
+                Or Sign In With Merchant Credentials
+              </span>
             </div>
 
             <form onSubmit={handleLogin} className="space-y-4">
@@ -1348,7 +1455,7 @@ export const AdminView: React.FC = () => {
             {!firebaseUser && (
               <button
                 type="button"
-                onClick={handleFirebaseGoogleSignIn}
+                onClick={() => handleFirebaseGoogleSignIn(false, adminUser?.email)}
                 disabled={firebaseSignInLoading}
                 className="text-[11px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-xs transition-colors flex items-center gap-1.5 cursor-pointer"
               >
@@ -1409,16 +1516,43 @@ export const AdminView: React.FC = () => {
         {!firebaseUser && (
           <div className="mb-6 bg-amber-50 border border-amber-300 rounded-xs p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="text-xs text-amber-950">
-              <strong className="font-black uppercase tracking-wider block">Cloud Firestore Admin Auth Required</strong>
-              <span>Sign in with your authorized Google account to load real-time orders, prescription photos, customers, and eye tests.</span>
+              <strong className="font-black uppercase tracking-wider block">
+                {firestorePopupBlocked
+                  ? 'Finish Connecting Cloud Firestore (Popup Blocked)'
+                  : 'Cloud Firestore Sync Pending'}
+              </strong>
+              <span>
+                {firestorePopupBlocked
+                  ? 'Your browser blocked the automatic Google sign-in window after merchant login. Click once to connect live orders & prescriptions.'
+                  : 'Authorize your Specslook Google admin account to stream live orders, prescriptions & eye tests.'}
+              </span>
             </div>
             <button
               type="button"
-              onClick={handleFirebaseGoogleSignIn}
+              onClick={() => handleFirebaseGoogleSignIn(false, adminUser?.email)}
               disabled={firebaseSignInLoading}
               className="bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-extrabold px-4 py-2.5 uppercase tracking-wider rounded-xs shrink-0 cursor-pointer"
             >
-              {firebaseSignInLoading ? 'Signing in...' : 'Sign In with Google'}
+              {firebaseSignInLoading ? 'Connecting...' : 'Connect Cloud Firestore'}
+            </button>
+          </div>
+        )}
+
+        {firebaseUser && firebaseSyncError && (
+          <div className="mb-6 bg-red-50 border border-red-300 rounded-xs p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="text-xs text-red-900">
+              <strong className="font-black uppercase tracking-wider block">
+                Unauthorized Google Account ({firebaseUser.email})
+              </strong>
+              <span>{firebaseSyncError}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleFirebaseGoogleSignIn(true)}
+              disabled={firebaseSignInLoading}
+              className="bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold px-4 py-2.5 uppercase tracking-wider rounded-xs shrink-0 cursor-pointer"
+            >
+              Switch Google Account
             </button>
           </div>
         )}
@@ -1538,33 +1672,100 @@ export const AdminView: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-neutral-100">
-                    {fsOrders.slice(0, 5).map((order) => (
-                      <tr key={order.docId} className="hover:bg-neutral-50">
-                        <td className="py-3 px-4 font-mono font-bold text-neutral-900">{order.txnid}</td>
-                        <td className="py-3 px-4">
-                          <div className="font-bold text-neutral-900">{order.custName}</div>
-                          <div className="text-[10px] text-neutral-500">+91 {order.custPhone} • {order.city}</div>
-                        </td>
-                        <td className="py-3 px-4">{(order.items || []).length} item(s)</td>
-                        <td className="py-3 px-4 font-bold text-neutral-900">₹{(order.total || 0).toLocaleString('en-IN')}</td>
-                        <td className="py-3 px-4">
-                          <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-xs ${
-                            order.payStatus === 'paid'
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : order.payStatus === 'failed'
-                              ? 'bg-red-100 text-red-800'
-                              : 'bg-amber-100 text-amber-800'
-                          }`}>
-                            {order.payStatus}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4">
-                          <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-xs bg-neutral-100 text-neutral-800">
-                            {order.status}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
+                    {fsOrders.slice(0, 5).map((order) => {
+                      const shipDraft = inlineShipDrafts[order.docId];
+                      const isRowUpdating = inlineUpdatingOrderId === order.docId;
+                      return (
+                        <tr key={order.docId} className="hover:bg-neutral-50 align-top">
+                          <td className="py-3 px-4 font-mono font-bold text-neutral-900">{order.txnid}</td>
+                          <td className="py-3 px-4">
+                            <div className="font-bold text-neutral-900">{order.custName}</div>
+                            <div className="text-[10px] text-neutral-500">+91 {order.custPhone} • {order.city}</div>
+                          </td>
+                          <td className="py-3 px-4">{(order.items || []).length} item(s)</td>
+                          <td className="py-3 px-4 font-bold text-neutral-900">₹{(order.total || 0).toLocaleString('en-IN')}</td>
+                          <td className="py-3 px-4">
+                            <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-xs ${
+                              order.payStatus === 'paid'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : order.payStatus === 'failed'
+                                ? 'bg-red-100 text-red-800'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}>
+                              {order.payStatus}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 space-y-1.5">
+                            <select
+                              aria-label={`Change order ${order.txnid} status`}
+                              value={shipDraft ? 'shipped' : order.status}
+                              disabled={isRowUpdating}
+                              onChange={(e) =>
+                                handleInlineOrderStatusChange(order, e.target.value as FirestoreOrderStatus)
+                              }
+                              className="text-[11px] font-extrabold uppercase px-2 py-1 border border-neutral-300 bg-white rounded-xs cursor-pointer disabled:opacity-50"
+                            >
+                              <option value="processing">processing</option>
+                              <option value="lens_fitting">lens_fitting</option>
+                              <option value="shipped">shipped</option>
+                              <option value="delivered">delivered</option>
+                              <option value="cancelled">cancelled</option>
+                            </select>
+                            {shipDraft && (
+                              <div className="flex flex-col gap-1.5 bg-neutral-50 border border-neutral-200 p-2 rounded-xs min-w-[180px]">
+                                <input
+                                  type="text"
+                                  value={shipDraft.courier}
+                                  onChange={(e) =>
+                                    setInlineShipDrafts((prev) => ({
+                                      ...prev,
+                                      [order.docId]: { ...shipDraft, courier: e.target.value }
+                                    }))
+                                  }
+                                  placeholder="Courier (e.g. BlueDart)"
+                                  className="text-[11px] px-2 py-1 border border-neutral-300 bg-white"
+                                />
+                                <input
+                                  type="text"
+                                  value={shipDraft.tracking}
+                                  onChange={(e) =>
+                                    setInlineShipDrafts((prev) => ({
+                                      ...prev,
+                                      [order.docId]: { ...shipDraft, tracking: e.target.value }
+                                    }))
+                                  }
+                                  placeholder="Tracking / AWB"
+                                  className="text-[11px] px-2 py-1 border border-neutral-300 bg-white font-mono"
+                                />
+                                <div className="flex gap-1">
+                                  <button
+                                    type="button"
+                                    disabled={isRowUpdating}
+                                    onClick={() => handleSaveInlineShipping(order)}
+                                    className="flex-1 bg-neutral-900 hover:bg-red-600 text-white text-[10px] font-bold py-1 px-2 uppercase rounded-xs cursor-pointer"
+                                  >
+                                    {isRowUpdating ? 'Saving...' : 'Save Dispatch'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setInlineShipDrafts((prev) => {
+                                        const c = { ...prev };
+                                        delete c[order.docId];
+                                        return c;
+                                      })
+                                    }
+                                    className="px-2 py-1 text-[10px] border border-neutral-300 bg-white text-neutral-600 rounded-xs cursor-pointer"
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
                     {fsOrders.length === 0 && (
                       <tr>
                         <td colSpan={6} className="py-8 text-center text-neutral-400">
@@ -2002,6 +2203,8 @@ export const AdminView: React.FC = () => {
                   {filteredFsOrders.map((ord) => {
                     const rxItems = (ord.items || []).filter((it) => it.rx !== null && it.rx !== undefined);
                     const hasPhoto = rxItems.some((it) => Boolean(it.rx?.rxPhoto || it.rx?.rxUrl));
+                    const shipDraft = inlineShipDrafts[ord.docId];
+                    const isRowUpdating = inlineUpdatingOrderId === ord.docId;
 
                     return (
                       <tr key={ord.docId} className="hover:bg-neutral-50 align-top">
@@ -2077,20 +2280,88 @@ export const AdminView: React.FC = () => {
                             {ord.payStatus}
                           </span>
                         </td>
-                        <td className="py-3 px-4">
-                          <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-xs ${
-                            ord.status === 'delivered'
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : ord.status === 'cancelled'
-                              ? 'bg-red-100 text-red-800'
-                              : ord.status === 'shipped'
-                              ? 'bg-blue-100 text-blue-800'
-                              : 'bg-neutral-900 text-white'
-                          }`}>
-                            {ord.status}
-                          </span>
-                          {(ord.courier || ord.tracking) && (
-                            <div className="text-[10px] text-neutral-600 font-mono mt-1">
+                        <td className="py-3 px-4 space-y-1.5">
+                          <div className="flex items-center gap-1.5">
+                            <select
+                              aria-label={`Order ${ord.txnid} status`}
+                              value={shipDraft ? 'shipped' : ord.status}
+                              disabled={isRowUpdating}
+                              onChange={(e) =>
+                                handleInlineOrderStatusChange(ord, e.target.value as FirestoreOrderStatus)
+                              }
+                              className={`text-[11px] font-extrabold uppercase px-2.5 py-1.5 border rounded-xs cursor-pointer disabled:opacity-50 ${
+                                ord.status === 'delivered'
+                                  ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+                                  : ord.status === 'cancelled'
+                                  ? 'border-red-300 bg-red-50 text-red-900'
+                                  : ord.status === 'shipped'
+                                  ? 'border-blue-300 bg-blue-50 text-blue-900'
+                                  : 'border-neutral-300 bg-white text-neutral-900'
+                              }`}
+                            >
+                              <option value="processing">processing</option>
+                              <option value="lens_fitting">lens_fitting</option>
+                              <option value="shipped">shipped</option>
+                              <option value="delivered">delivered</option>
+                              <option value="cancelled">cancelled</option>
+                            </select>
+                            {isRowUpdating && <Loader2 className="w-3.5 h-3.5 animate-spin text-red-600" />}
+                          </div>
+
+                          {shipDraft && (
+                            <div className="bg-neutral-50 border border-neutral-200 p-2 rounded-xs space-y-1.5 min-w-[200px]">
+                              <input
+                                type="text"
+                                value={shipDraft.courier}
+                                onChange={(e) =>
+                                  setInlineShipDrafts((prev) => ({
+                                    ...prev,
+                                    [ord.docId]: { ...shipDraft, courier: e.target.value }
+                                  }))
+                                }
+                                placeholder="Courier (e.g. BlueDart)"
+                                className="w-full text-[11px] px-2 py-1 border border-neutral-300 bg-white"
+                              />
+                              <input
+                                type="text"
+                                value={shipDraft.tracking}
+                                onChange={(e) =>
+                                  setInlineShipDrafts((prev) => ({
+                                    ...prev,
+                                    [ord.docId]: { ...shipDraft, tracking: e.target.value }
+                                  }))
+                                }
+                                placeholder="Tracking / AWB Number"
+                                className="w-full text-[11px] px-2 py-1 border border-neutral-300 bg-white font-mono"
+                              />
+                              <div className="flex gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={isRowUpdating}
+                                  onClick={() => handleSaveInlineShipping(ord)}
+                                  className="flex-1 bg-neutral-900 hover:bg-red-600 text-white text-[10px] font-bold py-1 px-2 uppercase rounded-xs cursor-pointer"
+                                >
+                                  {isRowUpdating ? 'Saving...' : 'Save Shipped'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setInlineShipDrafts((prev) => {
+                                      const c = { ...prev };
+                                      delete c[ord.docId];
+                                      return c;
+                                    })
+                                  }
+                                  className="px-2 py-1 text-[10px] border border-neutral-300 bg-white text-neutral-600 rounded-xs cursor-pointer"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          )}
+
+                          {!shipDraft && (ord.courier || ord.tracking) && (
+                            <div className="text-[10px] text-neutral-600 font-mono">
                               {ord.courier} {ord.tracking ? `• ${ord.tracking}` : ''}
                             </div>
                           )}
@@ -2099,9 +2370,9 @@ export const AdminView: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleOpenFsStatusModal(ord)}
-                            className="bg-neutral-900 hover:bg-red-600 text-white px-2.5 py-1.5 text-[11px] font-bold rounded-xs transition-colors cursor-pointer"
+                            className="bg-neutral-100 hover:bg-neutral-900 text-neutral-800 hover:text-white border border-neutral-300 px-2.5 py-1.5 text-[11px] font-bold rounded-xs transition-colors cursor-pointer"
                           >
-                            Update Status
+                            Dispatch / Notes
                           </button>
                         </td>
                       </tr>

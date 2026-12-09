@@ -29,8 +29,22 @@ export const db = databaseId && databaseId !== '(default)'
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 
-export async function signInWithGoogle() {
-  return signInWithPopup(auth, googleProvider);
+export async function signInWithGoogle(options?: {
+  loginHint?: string;
+  forceAccountSelect?: boolean;
+}) {
+  const provider = new GoogleAuthProvider();
+  const customParams: Record<string, string> = {};
+  if (options?.loginHint) {
+    customParams.login_hint = options.loginHint;
+  }
+  if (options?.forceAccountSelect) {
+    customParams.prompt = 'select_account';
+  }
+  if (Object.keys(customParams).length > 0) {
+    provider.setCustomParameters(customParams);
+  }
+  return signInWithPopup(auth, provider);
 }
 
 export async function signOutFirebase() {

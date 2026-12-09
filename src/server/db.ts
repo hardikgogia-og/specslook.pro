@@ -76,7 +76,8 @@ export function verifyPassword(password: string, salt: string, expectedHash: str
 
 // Initial luxury seed data matching Ray-Ban aesthetic
 function getInitialSeedData(): DatabaseSchema {
-  const adminCredentials = hashPassword('HoneyGogia1001');
+  const initialAdminPass = process.env.ADMIN_PASSWORD || crypto.randomBytes(24).toString('hex');
+  const adminCredentials = hashPassword(initialAdminPass);
 
   const products: Product[] = initialProducts.map(p => ({ ...p, variants: [] }));
   const categories: Category[] = [...initialCategories];
@@ -960,17 +961,8 @@ class DatabaseService {
     const cleanUser = (username || '').trim().toLowerCase();
     const cleanPass = (passwordAttempt || '').trim();
 
-    if (cleanUser === 'honeygogia' && cleanPass === 'HoneyGogia1001') {
-      return {
-        success: true,
-        user: {
-          id: 'admin-01',
-          username: 'honeygogia',
-          role: 'superadmin',
-          name: 'Honey Gogia',
-          email: 'honeygogia@specslook.com'
-        }
-      };
+    if (!cleanUser || !cleanPass) {
+      return { success: false };
     }
 
     if (cleanUser !== this.data.admin?.username?.toLowerCase()) {

@@ -387,25 +387,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number; message: string } | null>(null);
   const [lastPlacedOrder, setLastPlacedOrder] = useState<Order | null>(null);
 
-  // Admin Auth - Session-scoped state (no localStorage)
-  const [adminToken, setAdminToken] = useState<string | null>(() => {
-    try {
-      return sessionStorage.getItem('specslook_admin_token') || null;
-    } catch {
-      return null;
-    }
-  });
-  const [adminUser, setAdminUser] = useState<any | null>(() => {
-    try {
-      const saved = sessionStorage.getItem('specslook_admin_user');
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
+  // Admin Auth - In-memory state backed by server HttpOnly session cookie (no Web Storage)
+  const [adminToken, setAdminToken] = useState<string | null>(null);
+  const [adminUser, setAdminUser] = useState<any | null>(null);
   const [adminAuthLoading, setAdminAuthLoading] = useState<boolean>(true);
 
-  // Verifies admin session with the server using httpOnly session cookie or Bearer token
+  // Verifies admin session with the server using httpOnly session cookie
   const verifyAdminSession = async (): Promise<boolean> => {
     try {
       const res = await fetch('/api/auth/admin/me', {
@@ -415,27 +402,19 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         const data = await res.json();
         if (data && data.user) {
           setAdminUser(data.user);
-          const t = data.token || 'sl_adm_session_active';
+          const t = data.token || null;
           setAdminToken(t);
-          try {
-            sessionStorage.setItem('specslook_admin_token', t);
-            sessionStorage.setItem('specslook_admin_user', JSON.stringify(data.user));
-          } catch {}
-          return true;
+          return Boolean(t);
         }
       }
       if (res.status === 401) {
         setAdminUser(null);
         setAdminToken(null);
-        try {
-          sessionStorage.removeItem('specslook_admin_token');
-          sessionStorage.removeItem('specslook_admin_user');
-        } catch {}
         return false;
       }
-      return !!adminToken;
+      return Boolean(adminToken);
     } catch {
-      return !!adminToken;
+      return Boolean(adminToken);
     } finally {
       setAdminAuthLoading(false);
     }
@@ -639,19 +618,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   useEffect(() => {
-    // Only check admin authentication if admin credentials exist in storage or user is on /admin route
-    const hasAdminSession = () => {
-      try {
-        return !!(
-          sessionStorage.getItem('specslook_admin_token') ||
-          window.location.pathname.startsWith('/admin')
-        );
-      } catch {
-        return false;
-      }
-    };
-
-    if (hasAdminSession()) {
+    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin')) {
       verifyAdminSession();
     } else {
       setAdminAuthLoading(false);
@@ -1211,18 +1178,19 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     showToast('Coupon removed', 'info');
   };
 
-  // Admin Auth - Secure persistent session across reloads
+  // Ensure admin cookie session is verified when navigating to /admin via SPA
+  useEffect(() => {
+    if (currentView === 'admin' && !adminToken) {
+      verifyAdminSession();
+    }
+  }, [currentView]);
+
+  // Admin Auth - In-memory state backed by server HttpOnly cookie
   const loginAdmin = (token: string, user: any) => {
     setAdminToken(token);
     setAdminUser(user);
     setAdminAuthLoading(false);
-    try {
-      sessionStorage.setItem('specslook_admin_token', token);
-      if (user) {
-        sessionStorage.setItem('specslook_admin_user', JSON.stringify(user));
-      }
-    } catch {}
-    showToast(`Welcome back, ${user.name || 'Admin'}`);
+    showToast(`Welcome back, ${user?.name || 'Admin'}`);
   };
 
   const logoutAdmin = () => {
@@ -1235,10 +1203,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setAdminToken(null);
     setAdminUser(null);
     setAdminAuthLoading(false);
-    try {
-      sessionStorage.removeItem('specslook_admin_token');
-      sessionStorage.removeItem('specslook_admin_user');
-    } catch {}
     showToast('Logged out of Admin Portal', 'info');
   };
 

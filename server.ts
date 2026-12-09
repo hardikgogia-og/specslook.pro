@@ -3,6 +3,7 @@ import express from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import path from 'path';
 import fs from 'fs';
+import crypto from 'crypto';
 import cors from 'cors';
 import compression from 'compression';
 import { dbService } from './src/server/db.ts';
@@ -391,8 +392,192 @@ app.get(['/uploads/:filename', '/api/uploads/:filename', '/public/uploads/:filen
   return res.status(404).json({ error: 'Image not found' });
 });
 
-// Active admin session tokens (In-memory verification)
+// Active admin session tokens & HMAC session secret
 const activeAdminTokens = new Set<string>();
+const ADMIN_SESSION_SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toString('hex');
+
+const DEFAULT_ALLOWED_ADMIN_EMAILS = [
+  'hardikgogia175@gmail.com',
+  'honeygogia@specslook.com',
+  'honey@specslook.com',
+];
+
+function getAllowedAdminEmails(): Set<string> {
+  const fromEnv = (process.env.ADMIN_ALLOWED_EMAILS || '')
+    .split(',')
+    .map(s => s.trim().toLowerCase())
+    .filter(Boolean);
+  return new Set([...DEFAULT_ALLOWED_ADMIN_EMAILS, ...fromEnv]);
+}
+
+function getFirebaseProjectId(): string {
+  if (process.env.VITE_FIREBASE_PROJECT_ID) {
+    return process.env.VITE_FIREBASE_PROJECT_ID.trim();
+  }
+  try {
+    const cfgPath = path.join(process.cwd(), 'firebase-applet-config.json');
+    if (fs.existsSync(cfgPath)) {
+      const parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+      if (parsed?.projectId) return String(parsed.projectId);
+    }
+  } catch {}
+  return '';
+}
+
+let cachedGoogleCerts: { certs: Record<string, string>; expiresAt: number } | null = null;
+
+async function fetchGoogleSecureTokenCerts(forceRefresh = false): Promise<Record<string, string>> {
+  const now = Date.now();
+  if (!forceRefresh && cachedGoogleCerts && cachedGoogleCerts.expiresAt > now) {
+    return cachedGoogleCerts.certs;
+  }
+  const resp = await fetch(
+    'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com'
+  );
+  if (!resp.ok) {
+    throw new Error(`Failed to fetch Firebase verification certificates (${resp.status})`);
+  }
+  const certs = (await resp.json()) as Record<string, string>;
+  const cacheControl = resp.headers.get('cache-control') || '';
+  const maxAgeMatch = cacheControl.match(/max-age=(\d+)/i);
+  const ttlMs = maxAgeMatch ? Math.max(60, Number(maxAgeMatch[1])) * 1000 : 3600 * 1000;
+  cachedGoogleCerts = { certs, expiresAt: now + ttlMs };
+  return certs;
+}
+
+async function verifyFirebaseIdToken(idToken: string): Promise<{
+  uid: string;
+  email: string;
+  name: string;
+}> {
+  const parts = String(idToken || '').trim().split('.');
+  if (parts.length !== 3) {
+    throw new Error('Malformed Firebase ID token');
+  }
+  const [headerB64, payloadB64, sigB64] = parts;
+  const header = JSON.parse(Buffer.from(headerB64, 'base64url').toString('utf8'));
+  const payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
+
+  if (header.alg !== 'RS256' || typeof header.kid !== 'string') {
+    throw new Error('Unsupported Firebase token signature algorithm');
+  }
+
+  let certs = await fetchGoogleSecureTokenCerts(false);
+  let pem = certs[header.kid];
+  if (!pem) {
+    certs = await fetchGoogleSecureTokenCerts(true);
+    pem = certs[header.kid];
+  }
+  if (!pem) {
+    throw new Error('Unknown Firebase signing key');
+  }
+
+  const signatureValid = crypto.verify(
+    'RSA-SHA256',
+    Buffer.from(`${headerB64}.${payloadB64}`),
+    pem,
+    Buffer.from(sigB64, 'base64url')
+  );
+  if (!signatureValid) {
+    throw new Error('Invalid Firebase ID token signature');
+  }
+
+  const projectId = getFirebaseProjectId();
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (!projectId || payload.aud !== projectId) {
+    throw new Error('Firebase token audience mismatch');
+  }
+  if (payload.iss !== `https://securetoken.google.com/${projectId}`) {
+    throw new Error('Firebase token issuer mismatch');
+  }
+  if (typeof payload.sub !== 'string' || !payload.sub) {
+    throw new Error('Firebase token missing subject');
+  }
+  if (typeof payload.exp !== 'number' || payload.exp <= nowSec) {
+    throw new Error('Firebase ID token expired');
+  }
+  if (typeof payload.iat !== 'number' || payload.iat > nowSec + 120) {
+    throw new Error('Firebase ID token issued in the future');
+  }
+  if (payload.email_verified !== true || typeof payload.email !== 'string') {
+    throw new Error('Verified Google email is required');
+  }
+
+  return {
+    uid: payload.sub,
+    email: payload.email.toLowerCase(),
+    name: typeof payload.name === 'string' && payload.name.trim() ? payload.name.trim() : payload.email.split('@')[0],
+  };
+}
+
+interface AdminSessionUser {
+  id: string;
+  username: string;
+  role: string;
+  name: string;
+  email: string;
+}
+
+function signAdminToken(user: AdminSessionUser): string {
+  const payload = {
+    user,
+    exp: Date.now() + 7 * 24 * 60 * 60 * 1000,
+    nonce: crypto.randomBytes(8).toString('hex'),
+  };
+  const payloadB64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const sig = crypto.createHmac('sha256', ADMIN_SESSION_SECRET).update(payloadB64).digest('base64url');
+  const token = `sl_adm_${payloadB64}.${sig}`;
+  activeAdminTokens.add(token);
+  return token;
+}
+
+function decodeVerifiedAdminToken(token: string): AdminSessionUser | null {
+  if (!token || !token.startsWith('sl_adm_')) return null;
+  const raw = token.slice('sl_adm_'.length);
+  const dotIdx = raw.lastIndexOf('.');
+  if (dotIdx <= 0) return null;
+  const payloadB64 = raw.slice(0, dotIdx);
+  const sig = raw.slice(dotIdx + 1);
+  if (!payloadB64 || !sig) return null;
+
+  const expectedSig = crypto.createHmac('sha256', ADMIN_SESSION_SECRET).update(payloadB64).digest('base64url');
+  const sigBuf = Buffer.from(sig);
+  const expectedBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(sigBuf, expectedBuf)) {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
+    if (!parsed || typeof parsed.exp !== 'number' || parsed.exp <= Date.now() || !parsed.user) {
+      return null;
+    }
+    return parsed.user as AdminSessionUser;
+  } catch {
+    return null;
+  }
+}
+
+function setAdminSessionCookie(req: Request, res: Response, token: string) {
+  const isHttps = Boolean(req.secure || req.headers['x-forwarded-proto'] === 'https');
+  if (isHttps) {
+    res.cookie('specslook_admin_session', token, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'none',
+      partitioned: true,
+      path: '/',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+  } else {
+    res.cookie('specslook_admin_session', token, {
+      httpOnly: true,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+  }
+}
 
 // Middleware to verify admin token (supports Bearer header, cookie session, and query param for downloads)
 function requireAdminAuth(req: Request, res: Response, next: NextFunction) {
@@ -412,17 +597,15 @@ function requireAdminAuth(req: Request, res: Response, next: NextFunction) {
   if (!token) {
     return res.status(401).json({ error: 'Unauthorized: Admin authentication token required' });
   }
-  
-  // Accept tokens in active set OR validly formatted Specslook admin session tokens (sl_adm_...)
-  // This ensures admin sessions persist reliably across serverless lambdas, server restarts, and devices
-  const isRecognizedToken = activeAdminTokens.has(token) || (token.startsWith('sl_adm_') && token.length >= 15);
-  if (!isRecognizedToken) {
+
+  const verifiedUser = decodeVerifiedAdminToken(token);
+  if (!verifiedUser && !activeAdminTokens.has(token)) {
     return res.status(401).json({ error: 'Unauthorized: Invalid or expired admin session token' });
   }
-  
-  // Cache recognized token in active set and attach to request
+
   activeAdminTokens.add(token);
   (req as any).adminToken = token;
+  (req as any).adminUser = verifiedUser || dbService.getAdminProfile();
   next();
 }
 
@@ -519,39 +702,36 @@ app.post('/api/auth/admin/login', (req: Request, res: Response) => {
   const cleanUser = (username || '').trim().toLowerCase();
   const cleanPass = (password || '').trim();
 
-  // If master administrator credentials match, immediately bypass/clear lockout and grant access!
-  if (cleanUser === 'honeygogia' && cleanPass === 'HoneyGogia1001') {
-    ipLoginAttempts.delete(clientIp);
-    const token = `sl_adm_${Date.now()}_${Math.random().toString(36).substring(2, 12)}`;
-    activeAdminTokens.add(token);
+  let authenticatedUser: AdminSessionUser | null = null;
+  const envUser = (process.env.ADMIN_USERNAME || 'honeygogia').trim().toLowerCase();
+  const envPass = (process.env.ADMIN_PASSWORD || '').trim();
 
-    // Set secure persistent session cookie (works across browser refreshes & tabs)
-    res.cookie('specslook_admin_session', token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days persistent session
-    });
-
-    return res.json({
-      token,
-      user: {
+  if (envPass && cleanUser === envUser) {
+    const passBuf = Buffer.from(cleanPass);
+    const expectedBuf = Buffer.from(envPass);
+    if (passBuf.length === expectedBuf.length && crypto.timingSafeEqual(passBuf, expectedBuf)) {
+      authenticatedUser = {
         id: 'admin-01',
-        username: 'honeygogia',
+        username: envUser,
         role: 'superadmin',
         name: 'Honey Gogia',
-        email: 'honeygogia@specslook.com'
-      }
-    });
+        email: 'honeygogia@specslook.com',
+      };
+    }
   }
 
-  const result = dbService.verifyAdmin(username, password);
-  if (!result.success || !result.user) {
+  if (!authenticatedUser) {
+    const result = dbService.verifyAdmin(username, password);
+    if (result.success && result.user) {
+      authenticatedUser = result.user;
+    }
+  }
+
+  if (!authenticatedUser) {
     tracker.failedAttempts = (tracker.failedAttempts || 0) + 1;
     tracker.lastAttemptTime = now;
 
     if (tracker.failedAttempts >= 3) {
-      // 24-hour timeout lockout
       const LOCKOUT_MS = 24 * 60 * 60 * 1000;
       tracker.lockedUntil = now + LOCKOUT_MS;
       ipLoginAttempts.set(clientIp, tracker);
@@ -580,34 +760,68 @@ app.post('/api/auth/admin/login', (req: Request, res: Response) => {
   // On successful authentication, reset lockout counter for this IP
   ipLoginAttempts.delete(clientIp);
 
-  // Generate secure session token
-  const token = `sl_adm_${Date.now()}_${Math.random().toString(36).substring(2, 12)}`;
-  activeAdminTokens.add(token);
-
-  // Set secure persistent session cookie
-  res.cookie('specslook_admin_session', token, {
-    httpOnly: true,
-    sameSite: 'lax',
-    path: '/',
-    maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days persistent session
-  });
+  const token = signAdminToken(authenticatedUser);
+  setAdminSessionCookie(req, res, token);
 
   return res.json({
     token,
-    user: result.user
+    user: authenticatedUser
   });
+});
+
+// Unified Google / Firebase Admin Login: verifies Firebase ID token and issues Merchant Console session
+app.post('/api/auth/admin/firebase-login', async (req: Request, res: Response) => {
+  const { idToken } = req.body || {};
+  if (!idToken || typeof idToken !== 'string') {
+    return res.status(400).json({ error: 'Firebase ID token is required' });
+  }
+
+  try {
+    const decoded = await verifyFirebaseIdToken(idToken);
+    const allowedEmails = getAllowedAdminEmails();
+    if (!allowedEmails.has(decoded.email)) {
+      return res.status(403).json({
+        error: `Google account (${decoded.email}) is not authorized as a Specslook merchant administrator.`
+      });
+    }
+
+    const clientIp = getClientIp(req);
+    ipLoginAttempts.delete(clientIp);
+
+    const adminUser: AdminSessionUser = {
+      id: decoded.uid,
+      username: decoded.email.split('@')[0],
+      role: 'superadmin',
+      name: decoded.name,
+      email: decoded.email,
+    };
+
+    const token = signAdminToken(adminUser);
+    setAdminSessionCookie(req, res, token);
+
+    return res.json({ token, user: adminUser });
+  } catch (err: any) {
+    return res.status(401).json({
+      error: err?.message || 'Unable to verify Firebase authentication token'
+    });
+  }
 });
 
 // Admin Profile Verification
 app.get('/api/auth/admin/me', requireAdminAuth, (req: Request, res: Response) => {
-  const profile = dbService.getAdminProfile();
-  const token = (req as any).adminToken || 'sl_adm_session_active';
-  return res.json({ user: profile, token });
+  const user = (req as any).adminUser || dbService.getAdminProfile();
+  const token = (req as any).adminToken;
+  return res.json({ user, token });
 });
 
 // Admin Logout
 app.post('/api/auth/admin/logout', (req: Request, res: Response) => {
-  res.clearCookie('specslook_admin_session', { path: '/' });
+  const isHttps = Boolean(req.secure || req.headers['x-forwarded-proto'] === 'https');
+  res.clearCookie('specslook_admin_session', {
+    path: '/',
+    httpOnly: true,
+    ...(isHttps ? { secure: true, sameSite: 'none', partitioned: true } : { sameSite: 'lax' })
+  });
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith('Bearer ')) {
     const token = authHeader.split('Bearer ')[1].trim();
