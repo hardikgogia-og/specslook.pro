@@ -23,8 +23,6 @@ export interface PayUConfig {
 function isUnmaskedSecret(val: string): boolean {
   const trimmed = (val || '').trim();
   if (!trimmed) return false;
-  // Reject UI-masked PayU placeholders like "****************************xOdG"
-  if (/^\*{4,}/.test(trimmed)) return false;
   return true;
 }
 
