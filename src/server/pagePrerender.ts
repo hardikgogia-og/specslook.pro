@@ -4,6 +4,35 @@ import { resolvePublicImageUrl } from './merchantFeed.ts';
 const SITE_DOMAIN = 'https://www.specslook.com';
 const LOGO_URL = `${SITE_DOMAIN}/shop-logopng.png`;
 
+/**
+ * Safely replaces the entire <div id="root">...</div> container using balanced tag depth
+ * so nested <div> elements inside prerendered HTML never leak outside #root.
+ */
+export function replaceRootContainer(html: string, innerHtml: string): string {
+  const rootMatch = /<div\s+id=["']root["']\s*>/i.exec(html);
+  if (!rootMatch) return html;
+
+  const openStart = rootMatch.index;
+  const contentStart = openStart + rootMatch[0].length;
+  const tagRegex = /<\/?div\b[^>]*>/gi;
+  tagRegex.lastIndex = contentStart;
+
+  let depth = 1;
+  let match: RegExpExecArray | null;
+  while ((match = tagRegex.exec(html)) !== null) {
+    if (match[0].startsWith('</')) {
+      depth--;
+      if (depth === 0) {
+        return `${html.slice(0, openStart)}<div id="root">${innerHtml}</div>${html.slice(match.index + match[0].length)}`;
+      }
+    } else if (!match[0].endsWith('/>')) {
+      depth++;
+    }
+  }
+
+  return html;
+}
+
 export interface CategoryPageConfig {
   categoryKey: string;
   slug: string;
@@ -594,13 +623,7 @@ export function renderHomeHtml(baseHtml: string, products: Product[]): string {
     jsonLd: homeJsonLd
   });
 
-  if (html.includes('<div id="root"></div>')) {
-    html = html.replace('<div id="root"></div>', `<div id="root">${semanticHomeContent}</div>`);
-  } else {
-    html = html.replace(/<div id="root">[\s\S]*?<\/div>/i, `<div id="root">${semanticHomeContent}</div>`);
-  }
-
-  return html;
+  return replaceRootContainer(html, semanticHomeContent);
 }
 
 /**
@@ -740,13 +763,7 @@ export function renderCategoryHtml(baseHtml: string, config: CategoryPageConfig,
     jsonLd: categoryJsonLd
   });
 
-  if (html.includes('<div id="root"></div>')) {
-    html = html.replace('<div id="root"></div>', `<div id="root">${semanticCategoryContent}</div>`);
-  } else {
-    html = html.replace(/<div id="root">[\s\S]*?<\/div>/i, `<div id="root">${semanticCategoryContent}</div>`);
-  }
-
-  return html;
+  return replaceRootContainer(html, semanticCategoryContent);
 }
 
 /**
@@ -1176,13 +1193,7 @@ export function renderStaticPageHtml(
     jsonLd
   });
 
-  if (html.includes('<div id="root"></div>')) {
-    html = html.replace('<div id="root"></div>', `<div id="root">${semanticHtml}</div>`);
-  } else {
-    html = html.replace(/<div id="root">[\s\S]*?<\/div>/i, `<div id="root">${semanticHtml}</div>`);
-  }
-
-  return html;
+  return replaceRootContainer(html, semanticHtml);
 }
 
 /**
@@ -1313,12 +1324,6 @@ export function render404Html(baseHtml: string): string {
     </div>
   `;
 
-  if (html.includes('<div id="root"></div>')) {
-    html = html.replace('<div id="root"></div>', `<div id="root">${notFoundContent}</div>`);
-  } else if (html.includes('<div id="root">')) {
-    html = html.replace(/<div id="root">[\s\S]*?<\/div>/i, `<div id="root">${notFoundContent}</div>`);
-  }
-
-  return html;
+  return replaceRootContainer(html, notFoundContent);
 }
 

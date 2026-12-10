@@ -219,7 +219,7 @@ export default async function handler(req: any, res: any) {
         res.statusCode = 302;
         res.setHeader(
           'Location',
-          `${baseUrl}/checkout/?paymentStatus=success&orderId=${encodeURIComponent(orderId)}&txnid=${encodeURIComponent(txnid)}&amount=${encodeURIComponent(amount)}`
+          `${baseUrl}/order-confirmation/?paymentStatus=success&orderId=${encodeURIComponent(orderId)}&txnid=${encodeURIComponent(txnid)}&amount=${encodeURIComponent(amount)}`
         );
         return res.end();
       }

@@ -256,6 +256,13 @@ const AppContent: React.FC = () => {
         canonicalPath: '/checkout/',
         noIndex: true
       });
+    } else if (currentView === 'confirmation') {
+      updateSEO({
+        title: 'Order Confirmed | Specslook',
+        description: 'Thank you for your order with Specslook. Your handcrafted eyewear order has been secured.',
+        canonicalPath: '/order-confirmation/',
+        noIndex: true
+      });
     } else if (currentView === 'account') {
       updateSEO({
         title: 'My Account & Orders | Specslook',

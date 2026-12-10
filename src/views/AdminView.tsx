@@ -40,6 +40,7 @@ import {
   User,
   EyeOff,
   ShieldAlert,
+  ShieldCheck,
   Printer,
   GitBranch,
   Key,
@@ -128,6 +129,7 @@ export const AdminView: React.FC = () => {
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
   const [firebaseSignInLoading, setFirebaseSignInLoading] = useState(false);
   const [firestorePopupBlocked, setFirestorePopupBlocked] = useState(false);
+  const [unauthorizedDomainModal, setUnauthorizedDomainModal] = useState(false);
   const [firebaseSyncError, setFirebaseSyncError] = useState('');
 
   // Firestore Orders (50 recent via onSnapshot + startAfter Load More)
@@ -418,11 +420,15 @@ export const AdminView: React.FC = () => {
         forceAccountSelect
       });
       await syncFirebaseToAdminSession(cred.user);
+      setUnauthorizedDomainModal(false);
       showToast(`Connected Cloud Firestore as ${cred.user.email}`, 'success');
     } catch (err: any) {
       if (err?.code === 'auth/popup-blocked') {
         setFirestorePopupBlocked(true);
-        showToast('Popup blocked — click "Connect Cloud Firestore" at the top to finish.', 'info');
+        showToast('Popup blocked — click "Connect Google" at the top to complete.', 'info');
+      } else if (err?.code === 'auth/unauthorized-domain' || String(err?.message || '').includes('unauthorized-domain')) {
+        setUnauthorizedDomainModal(true);
+        showToast('To use Google sign-in on specslook.com, add domain in Firebase Console.', 'info');
       } else {
         showToast(err?.message || 'Google Sign-In failed or cancelled.', 'error');
       }
@@ -630,25 +636,7 @@ export const AdminView: React.FC = () => {
         setLoginLoading(false);
         setLockoutStatus(null);
         loginAdmin(data.token, data.user);
-
-        // Auto-connect Cloud Firestore right after merchant authentication succeeds
-        if (!auth.currentUser) {
-          setFirebaseSignInLoading(true);
-          try {
-            const cred = await signInWithGoogle({ loginHint: data.user?.email });
-            showToast(`Cloud Firestore connected as ${cred.user.email}`, 'success');
-          } catch (fbErr: any) {
-            setFirestorePopupBlocked(true);
-            showToast(
-              fbErr?.code === 'auth/popup-blocked'
-                ? 'Merchant logged in — click "Connect Cloud Firestore" above to complete Google sign-in.'
-                : 'Merchant logged in — click "Connect Cloud Firestore" above to load live orders.',
-              'info'
-            );
-          } finally {
-            setFirebaseSignInLoading(false);
-          }
-        }
+        showToast(`Welcome back, ${data.user?.name || 'Admin'}!`, 'success');
         return;
       }
 
@@ -1613,24 +1601,37 @@ export const AdminView: React.FC = () => {
           <div className="mb-6 bg-amber-50 border border-amber-300 rounded-xs p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="text-xs text-amber-950">
               <strong className="font-black uppercase tracking-wider block">
-                {firestorePopupBlocked
-                  ? 'Finish Connecting Cloud Firestore (Popup Blocked)'
-                  : 'Cloud Firestore Sync Pending'}
+                {unauthorizedDomainModal
+                  ? 'Authorize specslook.com in Firebase Console (Optional for direct Google Auth)'
+                  : firestorePopupBlocked
+                  ? 'Finish Connecting Google Account (Popup Blocked)'
+                  : 'Cloud Firestore Direct Sync (Optional)'}
               </strong>
               <span>
-                {firestorePopupBlocked
-                  ? 'Your browser blocked the automatic Google sign-in window after merchant login. Click once to connect live orders & prescriptions.'
-                  : 'Authorize your Specslook Google admin account to stream live orders, prescriptions & eye tests.'}
+                {unauthorizedDomainModal
+                  ? 'Your Admin Dashboard is 100% active. To also enable direct Google Auth on specslook.com, add specslook.com in Firebase Console Authorized Domains.'
+                  : firestorePopupBlocked
+                  ? 'Your browser blocked the Google sign-in window. Click once to connect.'
+                  : 'Your Admin Dashboard is connected via secure Specslook Server sync. You can optionally connect your Google account.'}
               </span>
             </div>
-            <button
-              type="button"
-              onClick={() => handleFirebaseGoogleSignIn(false, adminUser?.email)}
-              disabled={firebaseSignInLoading}
-              className="bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-extrabold px-4 py-2.5 uppercase tracking-wider rounded-xs shrink-0 cursor-pointer"
-            >
-              {firebaseSignInLoading ? 'Connecting...' : 'Connect Cloud Firestore'}
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setUnauthorizedDomainModal(true)}
+                className="bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-bold px-3 py-2 uppercase tracking-wider rounded-xs cursor-pointer"
+              >
+                Domain Setup Guide
+              </button>
+              <button
+                type="button"
+                onClick={() => handleFirebaseGoogleSignIn(false, adminUser?.email)}
+                disabled={firebaseSignInLoading}
+                className="bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-extrabold px-4 py-2 uppercase tracking-wider rounded-xs shrink-0 cursor-pointer"
+              >
+                {firebaseSignInLoading ? 'Connecting...' : 'Connect Google'}
+              </button>
+            </div>
           </div>
         )}
 
@@ -3641,6 +3642,78 @@ export const AdminView: React.FC = () => {
                 className="px-5 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold uppercase tracking-wider rounded-xs cursor-pointer"
               >
                 Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {unauthorizedDomainModal && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-xs max-w-lg w-full p-6 space-y-4 shadow-2xl border border-neutral-200 animate-fadeIn">
+            <div className="flex items-center justify-between pb-3 border-b border-neutral-200">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-amber-600" />
+                <h3 className="font-black text-sm uppercase text-neutral-900">
+                  Authorize specslook.com in Firebase
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setUnauthorizedDomainModal(false)}
+                className="p-1 cursor-pointer text-neutral-500 hover:text-neutral-900"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="text-xs text-neutral-600 space-y-3">
+              <p className="leading-relaxed">
+                When using Google Sign-In on a production custom domain, Firebase requires that domain to be added to the <strong>Authorized domains</strong> list in your project.
+              </p>
+
+              <div className="bg-neutral-50 p-3.5 border border-neutral-200 rounded-xs space-y-2">
+                <div className="font-bold text-neutral-900 uppercase text-[11px]">
+                  30-Second Setup in Firebase Console:
+                </div>
+                <ol className="list-decimal list-inside space-y-2 pl-1 text-neutral-700 leading-relaxed">
+                  <li>
+                    Click <strong className="text-neutral-900">Open Firebase Console</strong> below.
+                  </li>
+                  <li>
+                    Navigate to <strong className="text-neutral-900">Authentication &gt; Settings &gt; Authorized domains</strong>.
+                  </li>
+                  <li>
+                    Click <strong className="text-neutral-900">Add domain</strong> and enter:
+                    <div className="mt-1 flex flex-wrap gap-1.5 font-mono font-bold text-neutral-900">
+                      <span className="bg-neutral-200 px-2 py-0.5 rounded text-[11px]">specslook.com</span>
+                      <span className="bg-neutral-200 px-2 py-0.5 rounded text-[11px]">www.specslook.com</span>
+                    </div>
+                  </li>
+                </ol>
+              </div>
+
+              <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xs text-[11px] leading-relaxed">
+                <strong>Admin Console Active:</strong> Your admin session is 100% active and working right now. You can manage orders, fulfill shipments, edit products, and download feeds immediately without any interruption.
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-neutral-200 flex flex-col sm:flex-row items-center justify-end gap-2">
+              <a
+                href="https://console.firebase.google.com/project/aqueous-reflector-ngmzr/authentication/settings"
+                target="_blank"
+                rel="noreferrer"
+                className="w-full sm:w-auto bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold py-2.5 px-4 uppercase tracking-wider rounded-xs flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <span>Open Firebase Console</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+              <button
+                type="button"
+                onClick={() => setUnauthorizedDomainModal(false)}
+                className="w-full sm:w-auto bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold py-2.5 px-4 uppercase tracking-wider rounded-xs cursor-pointer"
+              >
+                Close &amp; Continue
               </button>
             </div>
           </div>

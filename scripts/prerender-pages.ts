@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { dbService } from '../src/server/db.ts';
-import { renderHomeHtml, renderCategoryHtml, renderStaticPageHtml, render404Html, CATEGORY_CONFIGS } from '../src/server/pagePrerender.ts';
+import { renderHomeHtml, renderCategoryHtml, renderStaticPageHtml, render404Html, replaceRootContainer, CATEGORY_CONFIGS } from '../src/server/pagePrerender.ts';
 import { renderFranchiseHtml } from '../src/server/franchisePrerender.ts';
 import { renderProductHtml } from '../src/server/productPrerender.ts';
 
@@ -23,7 +23,7 @@ export function prerenderAllPages() {
   }
 
   const rawBaseHtml = fs.readFileSync(distIndexHtml, 'utf8');
-  const baseHtml = rawBaseHtml.replace(/<div id="root">[\s\S]*?<\/div>/i, '<div id="root"></div>');
+  const baseHtml = replaceRootContainer(rawBaseHtml, '');
   const products = dbService.getProducts();
 
   console.log(`🚀 Starting static site prerendering for Googlebot & Sitelinks (${products.length} products)...`);
@@ -75,7 +75,7 @@ export function prerenderAllPages() {
   }
 
   // 3.5 Prerender Private / Utility SPA Pages with noindex, nofollow
-  const utilityPages = ['checkout', 'account', 'tracking', 'try-on', 'admin'];
+  const utilityPages = ['checkout', 'order-confirmation', 'confirmation', 'account', 'tracking', 'try-on', 'admin'];
   const noIndexBaseHtml = baseHtml.replace(
     '</head>',
     '<meta name="robots" content="noindex, nofollow" />\n</head>'

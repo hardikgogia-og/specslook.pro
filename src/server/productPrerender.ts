@@ -1,5 +1,6 @@
 import type { Product } from '../types.ts';
 import { resolvePublicImageUrl } from './merchantFeed.ts';
+import { replaceRootContainer } from './pagePrerender.ts';
 
 const SITE_DOMAIN = 'https://www.specslook.com';
 
@@ -298,13 +299,7 @@ export function renderProductHtml(baseHtml: string, product: Product): string {
   html = html.replace('</head>', `${schemaScriptTag}\n</head>`);
 
   // 6. Inject crawler-friendly semantic HTML inside root container
-  if (html.includes('<div id="root"></div>')) {
-    html = html.replace('<div id="root"></div>', `<div id="root">${semanticProductHtml}</div>`);
-  } else {
-    html = html.replace(/<div id="root">[\s\S]*?<\/div>/i, `<div id="root">${semanticProductHtml}</div>`);
-  }
-
-  return html;
+  return replaceRootContainer(html, semanticProductHtml);
 }
 
 function escapeHtml(str: string): string {

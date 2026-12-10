@@ -1694,7 +1694,7 @@ app.post(
       });
       return res.redirect(
         303,
-        `/checkout/?paymentStatus=success&orderId=${encodeURIComponent(order.id)}&txnid=${encodeURIComponent(txnid || refId)}${mihpayid ? `&mihpayid=${encodeURIComponent(mihpayid)}` : ''}`
+        `/order-confirmation/?paymentStatus=success&orderId=${encodeURIComponent(order.id)}&txnid=${encodeURIComponent(txnid || refId)}${mihpayid ? `&mihpayid=${encodeURIComponent(mihpayid)}` : ''}`
       );
     }
 

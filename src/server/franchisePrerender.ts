@@ -4,6 +4,8 @@
  * and crawler-friendly semantic HTML so Googlebot, Bing, and AI crawlers can index /franchise as a dedicated page.
  */
 
+import { replaceRootContainer } from './pagePrerender.ts';
+
 export function renderFranchiseHtml(baseHtml: string): string {
   const franchiseTitle = 'Specslook Franchise Opportunities | Turnkey Optical Store Ownership';
   const franchiseDesc = 'Open a high-ROI Specslook optical showroom or boutique with turnkey setup, inventory support, optometrist training, and contractual 24-month buyback guarantee.';
@@ -251,9 +253,5 @@ export function renderFranchiseHtml(baseHtml: string): string {
   }
 
   // 7. Inject crawler-friendly semantic HTML inside root container
-  if (html.includes('<div id="root"></div>')) {
-    html = html.replace('<div id="root"></div>', `<div id="root">${semanticFranchiseContent}</div>`);
-  }
-
-  return html;
+  return replaceRootContainer(html, semanticFranchiseContent);
 }

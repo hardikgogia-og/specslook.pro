@@ -227,6 +227,17 @@ const getInitialRoute = (): { view: AppView; params: Record<string, any> } => {
   if (path === '/terms' || path === '/terms-and-conditions' || hash === 'terms') return { view: 'terms', params: {} };
   if (path === '/privacy' || path === '/privacy-policy' || hash === 'privacy') return { view: 'privacy', params: {} };
   if (path === '/checkout' || path === '/cart' || hash === 'checkout') return { view: 'checkout', params: {} };
+  if (path === '/order-confirmation' || path === '/confirmation' || hash === 'confirmation' || hash === 'order-confirmation') {
+    return {
+      view: 'confirmation',
+      params: {
+        orderId: search.get('orderId') || undefined,
+        txnid: search.get('txnid') || undefined,
+        paymentStatus: search.get('paymentStatus') || undefined,
+        amount: search.get('amount') || undefined
+      }
+    };
+  }
   if (path === '/tracking' || hash === 'tracking') return { view: 'tracking', params: {} };
   if (path === '/account' || path === '/my-account' || hash === 'account') return { view: 'account', params: {} };
   if (path === '/stores' || path === '/store' || hash === 'stores') return { view: 'stores', params: {} };
@@ -830,6 +841,17 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         trackPageView('/checkout/', 'Secure Checkout');
         return;
       }
+      if (path === '/order-confirmation' || path === '/confirmation' || hash === 'confirmation' || hash === 'order-confirmation') {
+        setCurrentView('confirmation');
+        setViewParams({
+          orderId: search.get('orderId') || undefined,
+          txnid: search.get('txnid') || undefined,
+          paymentStatus: search.get('paymentStatus') || undefined,
+          amount: search.get('amount') || undefined
+        });
+        trackPageView('/order-confirmation/', 'Order Confirmation');
+        return;
+      }
       if (path === '/tracking' || hash === 'tracking') {
         setCurrentView('tracking');
         setViewParams({});
@@ -941,6 +963,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       targetUrl = '/blog/';
     } else if (view === 'checkout') {
       targetUrl = '/checkout/';
+    } else if (view === 'confirmation') {
+      const q = new URLSearchParams();
+      if (params?.orderId) q.set('orderId', params.orderId);
+      if (params?.txnid) q.set('txnid', params.txnid);
+      const queryStr = q.toString();
+      targetUrl = `/order-confirmation/${queryStr ? `?${queryStr}` : ''}`;
     } else if (view === 'tracking') {
       targetUrl = '/tracking/';
     } else if (view === 'account') {
