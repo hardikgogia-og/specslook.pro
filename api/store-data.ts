@@ -43,6 +43,9 @@ const defaultCoupons = [
   }
 ];
 
+// In-memory runtime order cache for dynamic updates and Vercel execution
+const runtimeOrders = new Map<string, any>();
+
 function sendJson(res: any, statusCode: number, data: any) {
   res.statusCode = statusCode;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -80,6 +83,135 @@ async function parseBody(req: any): Promise<any> {
   });
 }
 
+function formatFsOrderToOrder(docId: string, fields: any): any {
+  const getStr = (f: any) => f?.stringValue || '';
+  const getNum = (f: any) => Number(f?.integerValue || f?.doubleValue || 0);
+
+  const txnid = getStr(fields.txnid) || docId;
+  const status = getStr(fields.status) || 'processing';
+  const payStatus = getStr(fields.payStatus) || 'pending';
+  const courier = getStr(fields.courier);
+  const tracking = getStr(fields.tracking);
+  const custName = getStr(fields.custName) || 'Valued Customer';
+  const custPhone = getStr(fields.custPhone);
+  const custEmail = getStr(fields.custEmail);
+  const address = getStr(fields.address) || 'Delivery Address Provided at Checkout';
+  const city = getStr(fields.city) || 'India';
+  const total = getNum(fields.total);
+
+  const orderStatusMap: Record<string, string> = {
+    processing: payStatus === 'paid' ? 'Confirmed' : 'Pending',
+    lens_fitting: 'Processing',
+    shipped: 'Shipped',
+    delivered: 'Delivered',
+    cancelled: 'Cancelled'
+  };
+  const orderStatus = orderStatusMap[status] || (payStatus === 'paid' ? 'Confirmed' : 'Pending');
+
+  let trackingUrl = '';
+  if (tracking) {
+    const cLower = courier.toLowerCase();
+    if (cLower.includes('bluedart')) {
+      trackingUrl = `https://www.bluedart.com/tracking?trackNumber=${encodeURIComponent(tracking)}`;
+    } else if (cLower.includes('delhivery')) {
+      trackingUrl = `https://www.delhivery.com/track/package/${encodeURIComponent(tracking)}`;
+    } else if (cLower.includes('dtdc')) {
+      trackingUrl = 'https://www.dtdc.in/tracking.asp';
+    } else {
+      trackingUrl = `https://www.google.com/search?q=${encodeURIComponent((courier || 'courier') + ' tracking ' + tracking)}`;
+    }
+  }
+
+  // Parse items from arrayValue if present
+  const items: any[] = [];
+  if (fields.items?.arrayValue?.values) {
+    for (const val of fields.items.arrayValue.values) {
+      const itMap = val.mapValue?.fields || {};
+      items.push({
+        productId: getStr(itMap.id) || 'prod',
+        productName: getStr(itMap.name) || 'Specslook Luxury Eyewear',
+        price: getNum(itMap.price),
+        quantity: Math.max(1, getNum(itMap.qty)),
+        total: getNum(itMap.price) * Math.max(1, getNum(itMap.qty)),
+        selectedLensType: getStr(itMap.lensType) || undefined
+      });
+    }
+  }
+
+  if (items.length === 0) {
+    items.push({
+      productId: 'prod-specslook',
+      productName: 'Specslook Luxury Eyewear',
+      price: total || 1999,
+      quantity: 1,
+      total: total || 1999
+    });
+  }
+
+  const createdAt = fields.createdAt?.timestampValue || new Date().toISOString();
+  const estDate = new Date(new Date(createdAt).getTime() + 4 * 86400000).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric'
+  });
+
+  return {
+    id: docId,
+    orderNumber: txnid,
+    createdAt,
+    customer: {
+      fullName: custName,
+      phone: custPhone,
+      email: custEmail,
+      addressLine1: address,
+      city,
+      state: 'India',
+      pinCode: '',
+      country: 'India'
+    },
+    items,
+    subtotal: total,
+    discount: 0,
+    shippingFee: 0,
+    total,
+    paymentMethod: 'payu',
+    paymentStatus: payStatus === 'paid' ? 'Paid' : (payStatus === 'failed' ? 'Failed' : 'Pending'),
+    paymentTransactionId: txnid,
+    orderStatus,
+    courierName: courier || (status === 'shipped' ? 'BlueDart Air Express' : undefined),
+    trackingNumber: tracking || undefined,
+    trackingUrl: trackingUrl || undefined,
+    estimatedDeliveryDate: estDate,
+    timeline: [
+      {
+        status: 'Pending',
+        timestamp: createdAt,
+        note: 'Order placed securely via Specslook Checkout'
+      },
+      ...(payStatus === 'paid' ? [{
+        status: 'Confirmed',
+        timestamp: createdAt,
+        note: 'Payment verified successfully via PayU'
+      }] : []),
+      ...(status === 'lens_fitting' ? [{
+        status: 'Processing',
+        timestamp: new Date().toISOString(),
+        note: 'Custom lenses being cut and fitted in optical laboratory'
+      }] : []),
+      ...(status === 'shipped' || status === 'delivered' ? [{
+        status: 'Shipped',
+        timestamp: new Date().toISOString(),
+        note: `Dispatched with ${courier || 'Express Courier'} (AWB: ${tracking || 'In Transit'})`
+      }] : []),
+      ...(status === 'delivered' ? [{
+        status: 'Delivered',
+        timestamp: new Date().toISOString(),
+        note: 'Package safely delivered to customer address'
+      }] : [])
+    ]
+  };
+}
+
 export default async function handler(req: any, res: any) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, OPTIONS');
@@ -90,7 +222,8 @@ export default async function handler(req: any, res: any) {
     return res.end();
   }
 
-  const urlPath = (req.url || '').split('?')[0].toLowerCase();
+  const fullUrl = req.url || '';
+  const urlPath = fullUrl.split('?')[0].toLowerCase();
   const db = loadDbData();
 
   // 1. HEALTH CHECK
@@ -113,21 +246,121 @@ export default async function handler(req: any, res: any) {
     return sendJson(res, 200, db?.coupons || defaultCoupons);
   }
 
-  // 5. ORDERS
+  // 5. ORDER TRACKING: /api/orders/track/:query
+  if (urlPath.includes('/orders/track') || urlPath.includes('/track/')) {
+    const rawMatch = fullUrl.match(/\/track\/([^/?#]+)/i);
+    const rawQuery = rawMatch ? decodeURIComponent(rawMatch[1]).trim() : '';
+    const query = rawQuery.toLowerCase();
+    const cleanDigits = query.replace(/\D/g, '');
+
+    if (!rawQuery) {
+      return sendJson(res, 400, { error: 'Please enter an Order Number or phone number.' });
+    }
+
+    // A. Check runtime orders in memory first
+    for (const [id, ro] of runtimeOrders.entries()) {
+      const numMatch = ro.orderNumber && ro.orderNumber.toLowerCase() === query;
+      const idMatch = (id && id.toLowerCase() === query) || (ro.id && ro.id.toLowerCase() === query);
+      const txnMatch = ro.paymentTransactionId && ro.paymentTransactionId.toLowerCase() === query;
+      const phoneDigits = ro.customer?.phone ? String(ro.customer.phone).replace(/\D/g, '') : '';
+      const phoneMatch = cleanDigits.length >= 10 && phoneDigits.includes(cleanDigits);
+
+      if (numMatch || idMatch || txnMatch || phoneMatch) {
+        return sendJson(res, 200, ro);
+      }
+    }
+
+    // B. Check static database orders
+    const allDbOrders: any[] = db?.orders || [];
+    const matchedDb = allDbOrders.find((o: any) => {
+      const numMatch = o.orderNumber && o.orderNumber.toLowerCase() === query;
+      const idMatch = o.id && o.id.toLowerCase() === query;
+      const txnMatch = o.paymentTransactionId && o.paymentTransactionId.toLowerCase() === query;
+      const phoneDigits = o.customer?.phone ? String(o.customer.phone).replace(/\D/g, '') : '';
+      const phoneMatch = cleanDigits.length >= 10 && phoneDigits.includes(cleanDigits);
+      return numMatch || idMatch || txnMatch || phoneMatch;
+    });
+
+    if (matchedDb) {
+      return sendJson(res, 200, matchedDb);
+    }
+
+    // C. Check Firestore REST API directly if query looks like a transaction ID or document ID
+    const cleanTxn = rawQuery.replace(/[^a-zA-Z0-9_\-]/g, '');
+    if (cleanTxn.length >= 3) {
+      try {
+        const firestoreUrl = `https://firestore.googleapis.com/v1/projects/aqueous-reflector-ngmzr/databases/ai-studio-specslook-d858a67c-a520-49d4-9478-73ef0b8b48b9/documents/orders/${encodeURIComponent(cleanTxn)}`;
+        const fsRes = await fetch(firestoreUrl);
+        if (fsRes.ok) {
+          const docData = await fsRes.json();
+          if (docData && docData.fields) {
+            const formatted = formatFsOrderToOrder(cleanTxn, docData.fields);
+            runtimeOrders.set(cleanTxn, formatted);
+            return sendJson(res, 200, formatted);
+          }
+        }
+      } catch (err) {
+        console.warn('Firestore REST fetch note in store-data:', err);
+      }
+    }
+
+    return sendJson(res, 404, {
+      error: `No matching order found for "${rawQuery}". Please check your Order Number or phone number.`
+    });
+  }
+
+  // 6. ORDERS LIST & UPDATE: /api/orders
   if (urlPath.includes('/orders')) {
     if (req.method === 'PUT') {
       const body = await parseBody(req);
+      const orderId = String(body.orderId || body.id || '').trim();
+      const newStatus = String(body.status || body.orderStatus || 'Processing').trim();
+      const courier = String(body.courier || '').trim();
+      const tracking = String(body.tracking || '').trim();
+
+      if (orderId) {
+        const existing = runtimeOrders.get(orderId) || (db?.orders || []).find((o: any) => o.id === orderId || o.orderNumber === orderId || o.paymentTransactionId === orderId) || {};
+        const updated = {
+          ...existing,
+          id: orderId,
+          orderStatus: newStatus,
+          courierName: courier || existing.courierName,
+          trackingNumber: tracking || existing.trackingNumber,
+          trackingUrl: tracking ? (courier.toLowerCase().includes('bluedart') ? `https://www.bluedart.com/tracking?trackNumber=${tracking}` : `https://www.google.com/search?q=${encodeURIComponent(courier + ' tracking ' + tracking)}`) : existing.trackingUrl,
+          timeline: [
+            ...(existing.timeline || []),
+            {
+              status: newStatus,
+              timestamp: new Date().toISOString(),
+              note: courier ? `Updated shipping: ${courier} (${tracking})` : `Order status updated to ${newStatus}`
+            }
+          ]
+        };
+        runtimeOrders.set(orderId, updated);
+      }
+
       return sendJson(res, 200, {
         success: true,
-        orderId: body.orderId || body.id,
-        status: body.status || body.orderStatus,
-        courier: body.courier || '',
-        tracking: body.tracking || ''
+        orderId,
+        status: newStatus,
+        courier,
+        tracking
       });
     }
-    return sendJson(res, 200, db?.orders || []);
+
+    // Merge runtime orders with seed/static orders
+    const staticOrders: any[] = db?.orders || [];
+    const mergedMap = new Map<string, any>();
+    for (const ord of staticOrders) {
+      if (ord.id) mergedMap.set(ord.id, ord);
+    }
+    for (const [id, ro] of runtimeOrders.entries()) {
+      mergedMap.set(id, ro);
+    }
+
+    return sendJson(res, 200, Array.from(mergedMap.values()));
   }
 
-  // 6. PRODUCTS (DEFAULT)
+  // 7. PRODUCTS (DEFAULT)
   return sendJson(res, 200, db?.products || initialProducts);
 }

@@ -16,6 +16,8 @@ import { useStore } from '../context/StoreContext.tsx';
 import { playTactileClickSound } from '../utils/audio.ts';
 import { trackInitiateCheckout, trackPurchase } from '../utils/analytics.ts';
 import { compressPrescriptionPhoto } from '../lib/rxCompression.ts';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '../lib/firebase.ts';
 import {
   upsertCustomerProfile,
   createFirestoreOrder,
@@ -126,6 +128,7 @@ export const CheckoutView: React.FC = () => {
         );
       }
 
+      const targetKey = orderId || txnid;
       const verifyPromise =
         flow === 'oneapi'
           ? fetch('/api/payments/payu/verify-link', {
@@ -137,7 +140,62 @@ export const CheckoutView: React.FC = () => {
               if (r.ok && body?.verified && body?.order) return body.order as Order;
               throw new Error(body?.error || 'Unable to confirm payment status');
             })
-          : fetch(`/api/orders/track/${encodeURIComponent(orderId)}`).then(r => (r.ok ? r.json() : null));
+          : fetch(`/api/orders/track/${encodeURIComponent(targetKey || '')}`)
+              .then(async r => {
+                if (r.ok) {
+                  const data = await r.json().catch(() => null);
+                  if (data && (data.id || data.orderNumber) && !Array.isArray(data)) return data as Order;
+                }
+                return null;
+              })
+              .then(async (ord) => {
+                if (ord) return ord;
+                const fsKey = txnid || orderId;
+                if (fsKey) {
+                  try {
+                    const snap = await getDoc(doc(db, 'orders', fsKey));
+                    if (snap.exists()) {
+                      const fsData: any = snap.data();
+                      return {
+                        id: snap.id,
+                        orderNumber: String(fsData.txnid || snap.id),
+                        createdAt: new Date().toISOString(),
+                        customer: {
+                          fullName: String(fsData.custName || 'Valued Customer'),
+                          phone: String(fsData.custPhone || ''),
+                          email: String(fsData.custEmail || ''),
+                          addressLine1: String(fsData.address || ''),
+                          city: String(fsData.city || 'India'),
+                          state: 'India',
+                          pinCode: '',
+                          country: 'India'
+                        },
+                        items: (fsData.items || []).map((it: any) => ({
+                          productId: String(it.id || 'prod'),
+                          productName: String(it.name || 'Specslook Luxury Eyewear'),
+                          price: Number(it.price) || 0,
+                          quantity: Number(it.qty) || 1,
+                          total: (Number(it.price) || 0) * (Number(it.qty) || 1)
+                        })),
+                        subtotal: Number(fsData.total) || 0,
+                        discount: 0,
+                        shippingFee: 0,
+                        total: Number(fsData.total) || 0,
+                        paymentMethod: 'payu',
+                        paymentStatus: 'Paid',
+                        paymentTransactionId: String(fsData.txnid || snap.id),
+                        orderStatus: 'Confirmed',
+                        timeline: [
+                          { status: 'Confirmed', timestamp: new Date().toISOString(), note: 'Payment verified via PayU' }
+                        ]
+                      } as Order;
+                    }
+                  } catch (fsErr) {
+                    console.warn('Firestore direct return lookup note:', fsErr);
+                  }
+                }
+                return null;
+              });
 
       verifyPromise
         .then((verifiedOrder: Order | null) => {

@@ -1,45 +1,246 @@
-import React, { useState, useEffect } from 'react';
-import { Truck, Search, CheckCircle2, Clock, PackageCheck, AlertCircle, MapPin, Calendar, ExternalLink } from 'lucide-react';
-import { Order, OrderStatus } from '../types.ts';
+import React, { useState, useEffect, useRef } from 'react';
+import { Truck, Search, CheckCircle2, AlertCircle, MapPin, Calendar, ExternalLink, ShieldCheck } from 'lucide-react';
+import { doc, getDoc, onSnapshot, type Unsubscribe } from 'firebase/firestore';
+import { db } from '../lib/firebase.ts';
+import { Order, OrderStatus, OrderItem, OrderTimeline } from '../types.ts';
 import { useStore } from '../context/StoreContext.tsx';
 
+function formatFirestoreDocToOrder(docId: string, fsData: any): Order {
+  const statusStr = String(fsData.status || 'processing').toLowerCase();
+  const payStatusStr = String(fsData.payStatus || 'pending').toLowerCase();
+
+  const orderStatusMap: Record<string, OrderStatus> = {
+    processing: payStatusStr === 'paid' ? 'Confirmed' : 'Pending',
+    lens_fitting: 'Processing',
+    shipped: 'Shipped',
+    delivered: 'Delivered',
+    cancelled: 'Cancelled'
+  };
+  const orderStatus: OrderStatus = orderStatusMap[statusStr] || (payStatusStr === 'paid' ? 'Confirmed' : 'Pending');
+
+  let createdIso = new Date().toISOString();
+  if (fsData.createdAt) {
+    if (typeof fsData.createdAt.toDate === 'function') {
+      createdIso = fsData.createdAt.toDate().toISOString();
+    } else if (typeof fsData.createdAt === 'string') {
+      createdIso = fsData.createdAt;
+    } else if (typeof fsData.createdAt.seconds === 'number') {
+      createdIso = new Date(fsData.createdAt.seconds * 1000).toISOString();
+    }
+  }
+
+  const estDate = new Date(new Date(createdIso).getTime() + 4 * 86400000).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric'
+  });
+
+  const courierName = fsData.courier || (statusStr === 'shipped' ? 'BlueDart Air Express' : undefined);
+  const trackingNumber = fsData.tracking || undefined;
+  let trackingUrl: string | undefined;
+
+  if (trackingNumber) {
+    const cLower = String(courierName || '').toLowerCase();
+    if (cLower.includes('bluedart') || cLower.includes('blue dart')) {
+      trackingUrl = `https://www.bluedart.com/tracking?trackNumber=${encodeURIComponent(trackingNumber)}`;
+    } else if (cLower.includes('delhivery')) {
+      trackingUrl = `https://www.delhivery.com/track/package/${encodeURIComponent(trackingNumber)}`;
+    } else if (cLower.includes('dtdc')) {
+      trackingUrl = 'https://www.dtdc.in/tracking.asp';
+    } else {
+      trackingUrl = `https://www.google.com/search?q=${encodeURIComponent((courierName || 'courier') + ' tracking ' + trackingNumber)}`;
+    }
+  }
+
+  const items: OrderItem[] = Array.isArray(fsData.items) && fsData.items.length > 0
+    ? fsData.items.map((it: any, idx: number) => {
+        const price = Number(it.price) || 0;
+        const qty = Math.max(1, Number(it.qty) || 1);
+        return {
+          productId: String(it.id || `item-${idx}`),
+          productName: String(it.name || 'Specslook Luxury Eyewear'),
+          price,
+          quantity: qty,
+          total: price * qty,
+          selectedLensType: it.lensType || undefined
+        };
+      })
+    : [{
+        productId: 'prod-specslook',
+        productName: 'Specslook Luxury Eyewear',
+        price: Number(fsData.total) || 1999,
+        quantity: 1,
+        total: Number(fsData.total) || 1999
+      }];
+
+  const totalNum = Number(fsData.total) || items.reduce((sum, it) => sum + (it.total || 0), 0);
+
+  const timeline: OrderTimeline[] = [
+    {
+      status: 'Pending',
+      timestamp: createdIso,
+      note: 'Order placed securely via Specslook Checkout'
+    },
+    ...(payStatusStr === 'paid' ? [{
+      status: 'Confirmed' as OrderStatus,
+      timestamp: createdIso,
+      note: 'Payment verified successfully via PayU'
+    }] : []),
+    ...(statusStr === 'lens_fitting' ? [{
+      status: 'Processing' as OrderStatus,
+      timestamp: new Date().toISOString(),
+      note: 'Custom lenses being cut and fitted in optical laboratory'
+    }] : []),
+    ...(statusStr === 'shipped' || statusStr === 'delivered' ? [{
+      status: 'Shipped' as OrderStatus,
+      timestamp: new Date().toISOString(),
+      note: `Dispatched with ${courierName || 'Express Courier'} (AWB: ${trackingNumber || 'In Transit'})`
+    }] : []),
+    ...(statusStr === 'delivered' ? [{
+      status: 'Delivered' as OrderStatus,
+      timestamp: new Date().toISOString(),
+      note: 'Package safely delivered to customer address'
+    }] : []),
+    ...(statusStr === 'cancelled' ? [{
+      status: 'Cancelled' as OrderStatus,
+      timestamp: new Date().toISOString(),
+      note: 'Order was cancelled'
+    }] : [])
+  ];
+
+  return {
+    id: docId,
+    orderNumber: String(fsData.txnid || docId),
+    createdAt: createdIso,
+    customer: {
+      fullName: String(fsData.custName || 'Valued Customer'),
+      phone: String(fsData.custPhone || ''),
+      email: String(fsData.custEmail || ''),
+      addressLine1: String(fsData.address || 'Delivery Address Provided at Checkout'),
+      city: String(fsData.city || 'India'),
+      state: 'India',
+      pinCode: '',
+      country: 'India'
+    },
+    items,
+    subtotal: totalNum,
+    discount: 0,
+    shippingFee: 0,
+    total: totalNum,
+    paymentMethod: 'payu',
+    paymentStatus: payStatusStr === 'paid' ? 'Paid' : (payStatusStr === 'failed' ? 'Failed' : 'Pending'),
+    paymentTransactionId: String(fsData.txnid || docId),
+    orderStatus,
+    courierName,
+    trackingNumber,
+    trackingUrl,
+    estimatedDeliveryDate: estDate,
+    timeline
+  };
+}
+
 export const OrderTrackingView: React.FC = () => {
-  const { viewParams, navigateTo } = useStore();
+  const { viewParams } = useStore();
   const [searchQuery, setSearchQuery] = useState(viewParams.query || '');
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const unsubscribeRef = useRef<Unsubscribe | null>(null);
+
+  // Clean up any active Firestore real-time listener on unmount
+  useEffect(() => {
+    return () => {
+      if (unsubscribeRef.current) {
+        unsubscribeRef.current();
+        unsubscribeRef.current = null;
+      }
+    };
+  }, []);
 
   const fetchOrder = async (query: string) => {
-    if (!query.trim()) return;
+    const cleanQuery = (query || '').trim();
+    if (!cleanQuery) return;
+
+    if (unsubscribeRef.current) {
+      unsubscribeRef.current();
+      unsubscribeRef.current = null;
+    }
+
     setLoading(true);
     setError('');
     setOrder(null);
 
-    try {
-      const res = await fetch(`/api/orders/track/${encodeURIComponent(query.trim())}`);
-      let data: any = null;
-      try {
-        const text = await res.text();
-        data = text ? JSON.parse(text) : null;
-      } catch {
-        data = null;
-      }
+    let resolvedOrder: Order | null = null;
+    let liveDocId: string | null = null;
 
-      if (res.ok && data) {
-        setOrder(data);
-      } else {
-        setError((data && data.error) || 'No matching order found for the provided information');
+    // 1. Direct Firestore lookup (instant real-time sync with database)
+    const sanitizedDocId = cleanQuery.replace(/[^a-zA-Z0-9_\-]/g, '');
+    const possibleDocIds = Array.from(new Set([
+      cleanQuery,
+      sanitizedDocId,
+      sanitizedDocId.toUpperCase(),
+      sanitizedDocId.toLowerCase()
+    ])).filter(id => id.length >= 3);
+
+    for (const testId of possibleDocIds) {
+      try {
+        const snap = await getDoc(doc(db, 'orders', testId));
+        if (snap.exists()) {
+          resolvedOrder = formatFirestoreDocToOrder(snap.id, snap.data());
+          liveDocId = snap.id;
+          break;
+        }
+      } catch (fsErr) {
+        // Fall through to server API check
       }
-    } catch (err) {
-      setError('Connection failure while searching for order.');
-    } finally {
-      setLoading(false);
     }
+
+    // 2. Server API lookup (handles phone numbers, seed orders & runtime state)
+    if (!resolvedOrder) {
+      try {
+        const res = await fetch(`/api/orders/track/${encodeURIComponent(cleanQuery)}`);
+        if (res.ok) {
+          const text = await res.text();
+          const data = text ? JSON.parse(text) : null;
+          if (data && (data.orderNumber || data.id) && !Array.isArray(data)) {
+            resolvedOrder = data as Order;
+            if (data.paymentTransactionId || data.id) {
+              liveDocId = data.paymentTransactionId || data.id;
+            }
+          }
+        }
+      } catch (apiErr) {
+        console.warn('API tracking fetch note:', apiErr);
+      }
+    }
+
+    if (resolvedOrder) {
+      setOrder(resolvedOrder);
+
+      // Attach real-time Firestore listener if a doc ID is known, so any admin status updates reflect instantly
+      if (liveDocId) {
+        try {
+          const unsub = onSnapshot(doc(db, 'orders', liveDocId), (liveSnap) => {
+            if (liveSnap.exists()) {
+              const updated = formatFirestoreDocToOrder(liveSnap.id, liveSnap.data());
+              setOrder(updated);
+            }
+          }, (err) => {
+            console.warn('Live order tracking listener note:', err);
+          });
+          unsubscribeRef.current = unsub;
+        } catch {}
+      }
+    } else {
+      setError(`No matching order found for "${cleanQuery}". Please verify your Order Number, Transaction ID, or registered 10-digit mobile number.`);
+    }
+
+    setLoading(false);
   };
 
   useEffect(() => {
     if (viewParams.query) {
+      setSearchQuery(viewParams.query);
       fetchOrder(viewParams.query);
     }
   }, [viewParams.query]);
@@ -70,14 +271,15 @@ export const OrderTrackingView: React.FC = () => {
           <div className="w-12 h-12 rounded-full bg-neutral-900 text-white flex items-center justify-center mx-auto mb-3">
             <Truck className="w-6 h-6 text-red-500" />
           </div>
-          <div className="text-xs font-extrabold text-red-600 uppercase tracking-widest mb-1">
-            REAL-TIME TRACKING
+          <div className="text-xs font-extrabold text-red-600 uppercase tracking-widest mb-1 flex items-center justify-center gap-1.5">
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>REAL-TIME ORDER TRACKING</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black uppercase text-neutral-900 tracking-tight">
             Track Your Specslook Shipment
           </h1>
           <p className="text-xs text-neutral-500 mt-1 max-w-md mx-auto mb-6">
-            Enter your Order Number (e.g. <span className="font-mono font-bold text-neutral-800">ORD-1001</span>) or 10-digit registered mobile number.
+            Enter your Order Number (e.g. <span className="font-mono font-bold text-neutral-800">ORD-1001</span>), PayU Transaction ID, or 10-digit registered mobile number.
           </p>
 
           <form onSubmit={handleSearchSubmit} className="max-w-md mx-auto flex gap-2">
@@ -87,14 +289,14 @@ export const OrderTrackingView: React.FC = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Order Number or Phone (e.g. ORD-1001)"
+                placeholder="Order Number, Transaction ID, or Phone"
                 className="w-full text-xs pl-9 pr-3 py-3 border border-neutral-300 focus:outline-none focus:border-neutral-900 font-medium"
               />
             </div>
             <button
               type="submit"
               disabled={loading || !searchQuery.trim()}
-              className="bg-neutral-900 hover:bg-red-600 disabled:bg-neutral-400 text-white text-xs font-bold px-6 uppercase tracking-wider transition-colors"
+              className="bg-neutral-900 hover:bg-red-600 disabled:bg-neutral-400 text-white text-xs font-bold px-6 uppercase tracking-wider transition-colors cursor-pointer"
             >
               {loading ? 'Locating...' : 'Track'}
             </button>
@@ -102,7 +304,7 @@ export const OrderTrackingView: React.FC = () => {
 
           {error && (
             <div className="mt-4 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xs flex items-center justify-center gap-2 max-w-md mx-auto">
-              <AlertCircle className="w-4 h-4" />
+              <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
           )}
@@ -110,7 +312,7 @@ export const OrderTrackingView: React.FC = () => {
 
         {/* Order Tracking Progress Card */}
         {order && (
-          <div className="bg-white p-6 sm:p-8 border border-neutral-200 rounded-xs shadow-xs space-y-8">
+          <div className="bg-white p-6 sm:p-8 border border-neutral-200 rounded-xs shadow-xs space-y-8 animate-fadeIn">
             {/* Header info */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-neutral-200 gap-4">
               <div>
@@ -135,7 +337,7 @@ export const OrderTrackingView: React.FC = () => {
                 <div className="text-[11px] text-neutral-400 uppercase font-bold">Estimated Delivery</div>
                 <div className="text-sm font-extrabold text-neutral-900 flex items-center sm:justify-end gap-1.5 mt-0.5">
                   <Calendar className="w-4 h-4 text-red-600" />
-                  <span>{order.estimatedDeliveryDate}</span>
+                  <span>{order.estimatedDeliveryDate || '3-5 Business Days'}</span>
                 </div>
               </div>
             </div>
@@ -209,8 +411,12 @@ export const OrderTrackingView: React.FC = () => {
                     <div key={idx} className="flex gap-3 text-xs">
                       <div className="w-2 h-2 rounded-full bg-red-600 mt-1.5 shrink-0" />
                       <div>
-                        <div className="font-bold text-neutral-900">{event.status}: {event.message}</div>
-                        <div className="text-[11px] text-neutral-400">{new Date(event.timestamp).toLocaleString('en-IN')}</div>
+                        <div className="font-bold text-neutral-900">
+                          {event.status}: {event.note || (event as any).message || 'Status updated'}
+                        </div>
+                        <div className="text-[11px] text-neutral-400">
+                          {new Date(event.timestamp).toLocaleString('en-IN')}
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -226,22 +432,24 @@ export const OrderTrackingView: React.FC = () => {
                   <span>Destination Address</span>
                 </h4>
                 <p className="text-neutral-600 leading-relaxed pl-5">
-                  {order.customer.fullName}<br />
-                  {order.customer.addressLine1}<br />
-                  {order.customer.addressLine2 && <>{order.customer.addressLine2}<br /></>}
-                  {order.customer.city}, {order.customer.state} - {order.customer.pinCode}
+                  {order.customer?.fullName || 'Valued Customer'}<br />
+                  {order.customer?.addressLine1 || 'Delivery Address Provided at Checkout'}<br />
+                  {order.customer?.addressLine2 && <>{order.customer.addressLine2}<br /></>}
+                  {order.customer?.city || 'India'}
+                  {order.customer?.state ? `, ${order.customer.state}` : ''}
+                  {order.customer?.pinCode ? ` - ${order.customer.pinCode}` : ''}
                 </p>
               </div>
 
               <div>
                 <h4 className="font-bold uppercase tracking-wider text-neutral-900 mb-2">
-                  Package Contents ({order.items.length})
+                  Package Contents ({order.items?.length || 0})
                 </h4>
                 <div className="space-y-2 divide-y divide-neutral-100">
-                  {order.items.map((item, i) => (
+                  {(order.items || []).map((item, i) => (
                     <div key={i} className="pt-2 first:pt-0 flex items-center justify-between">
                       <span className="font-medium text-neutral-900">{item.quantity}x {item.productName}</span>
-                      <span className="font-bold text-neutral-800">₹{item.total.toLocaleString('en-IN')}</span>
+                      <span className="font-bold text-neutral-800">₹{(item.total || 0).toLocaleString('en-IN')}</span>
                     </div>
                   ))}
                 </div>
