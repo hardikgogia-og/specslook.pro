@@ -514,12 +514,13 @@ export const AdminView: React.FC = () => {
     const opts = headers ? { headers, credentials: 'include' as RequestCredentials } : { credentials: 'include' as RequestCredentials };
 
     try {
-      const [prodRes, catRes, coupRes, storeRes, payuRes] = await Promise.allSettled([
+      const [prodRes, catRes, coupRes, storeRes, payuRes, ordersRes] = await Promise.allSettled([
         fetch(`/api/products?_t=${Date.now()}`, { credentials: 'include', cache: 'no-store' }).then(r => r.ok ? r.json() : null),
         fetch('/api/categories', { credentials: 'include' }).then(r => r.ok ? r.json() : null),
         adminToken ? fetch('/api/coupons', opts).then(r => r.ok ? r.json() : null) : Promise.resolve(null),
         fetch('/api/stores', { credentials: 'include' }).then(r => r.ok ? r.json() : null),
-        fetch('/api/payments/payu/config', { credentials: 'include' }).then(r => r.ok ? r.json() : null)
+        fetch('/api/payments/payu/config', { credentials: 'include' }).then(r => r.ok ? r.json() : null),
+        fetch('/api/orders', { credentials: 'include' }).then(r => r.ok ? r.json() : null)
       ]);
 
       if (prodRes.status === 'fulfilled' && prodRes.value && prodRes.value.length > 0) {
@@ -546,6 +547,35 @@ export const AdminView: React.FC = () => {
 
       if (payuRes.status === 'fulfilled' && payuRes.value) {
         setPayuStatus(payuRes.value);
+      }
+
+      if (ordersRes.status === 'fulfilled' && Array.isArray(ordersRes.value) && ordersRes.value.length > 0) {
+        setFsOrders((prev) => {
+          if (prev.length > 0) return prev;
+          return ordersRes.value.map((o: any) => ({
+            docId: o.id || o.orderNumber || `ord-${Math.random()}`,
+            txnid: o.paymentTransactionId || o.orderNumber || o.id,
+            custPhone: o.customer?.phone || '',
+            custName: o.customer?.fullName || 'Customer',
+            custEmail: o.customer?.email || '',
+            address: [o.customer?.addressLine1, o.customer?.city, o.customer?.state, o.customer?.pinCode].filter(Boolean).join(', '),
+            city: o.customer?.city || '',
+            items: (o.items || []).map((it: any) => ({
+              id: it.productId || it.id || 'prod',
+              name: it.productName || it.name || 'Eyewear Frame',
+              qty: it.quantity || 1,
+              price: it.price || 0,
+              lensType: it.selectedLensType || it.lensAddon?.name || 'Standard',
+              rx: null
+            })),
+            total: o.total || 0,
+            payStatus: (o.paymentStatus === 'Paid' ? 'paid' : (o.paymentStatus === 'Failed' ? 'failed' : 'pending')) as any,
+            status: ((o.orderStatus?.toLowerCase() === 'confirmed' || o.orderStatus?.toLowerCase() === 'processing') ? 'processing' : (o.orderStatus?.toLowerCase() || 'processing')) as any,
+            courier: o.courierName || '',
+            tracking: o.trackingNumber || '',
+            createdAt: o.createdAt || new Date()
+          }));
+        });
       }
     } catch (err) {
       console.warn('Admin catalog load fallback to StoreContext:', err);
@@ -688,6 +718,11 @@ export const AdminView: React.FC = () => {
       return;
     }
 
+    // Optimistic UI update
+    setFsOrders((prev) =>
+      prev.map((o) => (o.docId === ord.docId ? { ...o, status: nextStatus } : o))
+    );
+
     // Clear any open shipping draft on this row and update Firestore immediately
     setInlineShipDrafts((prev) => {
       if (!prev[ord.docId]) return prev;
@@ -698,11 +733,23 @@ export const AdminView: React.FC = () => {
 
     setInlineUpdatingOrderId(ord.docId);
     try {
-      await updateFirestoreOrderStatus(ord.docId, {
-        status: nextStatus,
-        courier: ord.courier || '',
-        tracking: ord.tracking || ''
-      });
+      if (firebaseUser) {
+        await updateFirestoreOrderStatus(ord.docId, {
+          status: nextStatus,
+          courier: ord.courier || '',
+          tracking: ord.tracking || ''
+        }).catch((e) => console.warn('Firestore update note:', e));
+      }
+      await fetch('/api/orders', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderId: ord.docId,
+          status: nextStatus,
+          courier: ord.courier || '',
+          tracking: ord.tracking || ''
+        })
+      }).catch(() => null);
       showToast(`Order ${ord.txnid} updated to ${nextStatus.replace('_', ' ')}`);
     } catch (err: any) {
       showToast(err?.message || 'Failed to update order status', 'error');
@@ -719,19 +766,44 @@ export const AdminView: React.FC = () => {
       return;
     }
 
+    const courier = draft.courier.trim();
+    const tracking = draft.tracking.trim();
+
+    // Optimistic UI update
+    setFsOrders((prev) =>
+      prev.map((o) =>
+        o.docId === ord.docId
+          ? { ...o, status: 'shipped', courier, tracking }
+          : o
+      )
+    );
+
     setInlineUpdatingOrderId(ord.docId);
     try {
-      await updateFirestoreOrderStatus(ord.docId, {
-        status: 'shipped',
-        courier: draft.courier.trim(),
-        tracking: draft.tracking.trim()
-      });
+      if (firebaseUser) {
+        await updateFirestoreOrderStatus(ord.docId, {
+          status: 'shipped',
+          courier,
+          tracking
+        }).catch((e) => console.warn('Firestore shipping update note:', e));
+      }
+      await fetch('/api/orders', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderId: ord.docId,
+          status: 'shipped',
+          courier,
+          tracking
+        })
+      }).catch(() => null);
+
       setInlineShipDrafts((prev) => {
         const copy = { ...prev };
         delete copy[ord.docId];
         return copy;
       });
-      showToast(`Order ${ord.txnid} marked as shipped (${draft.courier.trim()})`);
+      showToast(`Order ${ord.txnid} marked as shipped (${courier})`);
     } catch (err: any) {
       showToast(err?.message || 'Failed to save shipping details', 'error');
     } finally {
@@ -748,17 +820,41 @@ export const AdminView: React.FC = () => {
       return;
     }
 
+    const courier = fsCourier.trim();
+    const tracking = fsTracking.trim();
+
+    // Optimistic UI update
+    setFsOrders((prev) =>
+      prev.map((o) =>
+        o.docId === fsStatusTarget.docId
+          ? { ...o, status: fsNewStatus, courier, tracking }
+          : o
+      )
+    );
+
     setFsUpdatingStatus(true);
     try {
-      await updateFirestoreOrderStatus(fsStatusTarget.docId, {
-        status: fsNewStatus,
-        courier: fsCourier.trim(),
-        tracking: fsTracking.trim()
-      });
+      if (firebaseUser) {
+        await updateFirestoreOrderStatus(fsStatusTarget.docId, {
+          status: fsNewStatus,
+          courier,
+          tracking
+        }).catch((e) => console.warn('Firestore modal update note:', e));
+      }
+      await fetch('/api/orders', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderId: fsStatusTarget.docId,
+          status: fsNewStatus,
+          courier,
+          tracking
+        })
+      }).catch(() => null);
       showToast(`Order ${fsStatusTarget.txnid} updated to ${fsNewStatus}`);
       setFsStatusTarget(null);
     } catch (err: any) {
-      showToast(err?.message || 'Failed to update Firestore order status', 'error');
+      showToast(err?.message || 'Failed to update order status', 'error');
     } finally {
       setFsUpdatingStatus(false);
     }

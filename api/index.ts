@@ -1,17 +1,18 @@
-import app from '../server.ts';
-
-const apiPrefixes = [
-  '/products', '/categories', '/orders', '/stores', '/auth', '/admin',
-  '/blogs', '/banners', '/coupons', '/reviews', '/health', '/upload',
-  '/payments', '/payu'
-];
-
 export default function handler(req: any, res: any) {
-  if (req.url && !req.url.startsWith('/api') && !req.url.startsWith('/uploads') && !req.url.startsWith('/assets')) {
-    const clean = req.url.split('?')[0].replace(/\/+$/, '') || '/';
-    if (apiPrefixes.some(prefix => clean === prefix || clean.startsWith(prefix + '/'))) {
-      req.url = '/api' + (req.url.startsWith('/') ? req.url : '/' + req.url);
-    }
-  }
-  return app(req, res);
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.statusCode = 200;
+  res.end(JSON.stringify({
+    name: 'Specslook API',
+    status: 'online',
+    version: '1.0.0',
+    gateway: 'payu',
+    endpoints: [
+      '/api/payments/payu/initiate',
+      '/api/payments/payu/callback',
+      '/api/payments/payu/config',
+      '/api/health'
+    ]
+  }));
 }

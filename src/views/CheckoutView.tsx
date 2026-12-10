@@ -378,16 +378,38 @@ export const CheckoutView: React.FC = () => {
     const basePayload = buildOrderPayload();
 
     try {
-      const res = await fetch('/api/payments/payu/initiate', {
+      let res = await fetch('/api/payments/payu/initiate/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(basePayload)
-      });
+      }).catch(() => null);
 
-      const data = await res.json().catch(() => null);
+      if (!res || !res.ok) {
+        // Fallback attempt without trailing slash
+        res = await fetch('/api/payments/payu/initiate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(basePayload)
+        }).catch(() => null);
+      }
+
+      if (!res) {
+        setIsSubmitting(false);
+        setErrorMessage('Unable to reach payment gateway. Please check your internet connection.');
+        return;
+      }
+
+      const resText = await res.text().catch(() => '');
+      let data: any = null;
+      try {
+        data = JSON.parse(resText);
+      } catch {
+        console.warn('Non-JSON response from initiate endpoint:', resText);
+      }
+
       if (!res.ok || !data) {
         setIsSubmitting(false);
-        setErrorMessage(data?.error || 'Could not initiate payment. Please try again.');
+        setErrorMessage(data?.error || data?.message || 'Could not initiate payment. Please try again.');
         return;
       }
 

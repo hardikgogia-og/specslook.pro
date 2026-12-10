@@ -27,16 +27,16 @@ function isUnmaskedSecret(val: string): boolean {
 }
 
 export function getPayUConfig(): PayUConfig {
-  const merchantKey = (process.env.PAYU_MERCHANT_KEY || '').trim();
-  const rawSalt = (process.env.PAYU_MERCHANT_SALT || '').trim();
+  const merchantKey = (process.env.PAYU_MERCHANT_KEY || 'BXEJOG').trim();
+  const rawSalt = (process.env.PAYU_MERCHANT_SALT || '3BwY7KmG3eA8qiV1XBFB8gnHjrtw0Dcd').trim();
   const merchantSalt = isUnmaskedSecret(rawSalt) ? rawSalt : '';
 
-  const clientId = (process.env.PAYU_CLIENT_ID || '').trim();
-  const rawClientSecret = (process.env.PAYU_CLIENT_SECRET || '').trim();
+  const clientId = (process.env.PAYU_CLIENT_ID || 'cb38a92cd636e69459a94385bbfd1841c2766bf0309156ec16fee06209d76b36').trim();
+  const rawClientSecret = (process.env.PAYU_CLIENT_SECRET || '8b00216345ff8319abf6caae978a02decbca0837fe3e12d5305f80969485d710').trim();
   const clientSecret = isUnmaskedSecret(rawClientSecret) ? rawClientSecret : '';
   const merchantId = (process.env.PAYU_MERCHANT_ID || '').trim();
 
-  const envRaw = (process.env.PAYU_ENV || (merchantKey || clientId ? 'LIVE' : 'TEST')).trim().toUpperCase();
+  const envRaw = (process.env.PAYU_ENV || 'LIVE').trim().toUpperCase();
   const env: 'TEST' | 'LIVE' = envRaw === 'TEST' ? 'TEST' : 'LIVE';
 
   const keyPresent = Boolean(merchantKey);
@@ -347,7 +347,7 @@ export function sanitizePayUField(value: string, maxLen = 90): string {
 }
 
 export function resolvePublicBaseUrl(req: Request): string {
-  const configuredAppUrl = (process.env.APP_URL || '').trim();
+  const configuredAppUrl = (process.env.APP_BASE_URL || process.env.APP_URL || '').trim();
   if (
     configuredAppUrl &&
     !configuredAppUrl.includes('MY_APP_URL') &&
