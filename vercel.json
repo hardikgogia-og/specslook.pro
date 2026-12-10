@@ -153,144 +153,76 @@
       "destination": "/api/merchant-feed"
     },
     {
-      "source": "/api/payments/payu/initiate",
-      "destination": "/api/payments/payu/initiate"
+      "source": "/api/payments/payu/(.*)",
+      "destination": "/api/payu"
     },
     {
-      "source": "/api/payments/payu/initiate/",
-      "destination": "/api/payments/payu/initiate"
+      "source": "/api/payments/payu",
+      "destination": "/api/payu"
     },
     {
-      "source": "/api/payments/payu/callback",
-      "destination": "/api/payments/payu/callback"
+      "source": "/api/payu/(.*)",
+      "destination": "/api/payu"
     },
     {
-      "source": "/api/payments/payu/callback/",
-      "destination": "/api/payments/payu/callback"
+      "source": "/api/payu",
+      "destination": "/api/payu"
     },
     {
-      "source": "/api/payments/payu/config",
-      "destination": "/api/payments/payu/config"
+      "source": "/api/auth/admin/(.*)",
+      "destination": "/api/admin-auth"
     },
     {
-      "source": "/api/payments/payu/config/",
-      "destination": "/api/payments/payu/config"
+      "source": "/api/auth/admin",
+      "destination": "/api/admin-auth"
     },
     {
-      "source": "/api/payments/payu/status",
-      "destination": "/api/payments/payu/config"
-    },
-    {
-      "source": "/api/payments/payu/status/",
-      "destination": "/api/payments/payu/config"
-    },
-    {
-      "source": "/api/payments/payu/simulate-result",
-      "destination": "/api/payments/payu/simulate-result"
-    },
-    {
-      "source": "/api/payments/payu/simulate-result/",
-      "destination": "/api/payments/payu/simulate-result"
-    },
-    {
-      "source": "/api/payments/payu/verify-link",
-      "destination": "/api/payments/payu/verify-link"
-    },
-    {
-      "source": "/api/payments/payu/verify-link/",
-      "destination": "/api/payments/payu/verify-link"
-    },
-    {
-      "source": "/api/health",
-      "destination": "/api/health"
-    },
-    {
-      "source": "/api/health/",
-      "destination": "/api/health"
-    },
-    {
-      "source": "/api/auth/admin/login",
-      "destination": "/api/auth/admin/login"
-    },
-    {
-      "source": "/api/auth/admin/login/",
-      "destination": "/api/auth/admin/login"
-    },
-    {
-      "source": "/api/auth/admin/me",
-      "destination": "/api/auth/admin/me"
-    },
-    {
-      "source": "/api/auth/admin/me/",
-      "destination": "/api/auth/admin/me"
-    },
-    {
-      "source": "/api/auth/admin/logout",
-      "destination": "/api/auth/admin/logout"
-    },
-    {
-      "source": "/api/auth/admin/logout/",
-      "destination": "/api/auth/admin/logout"
-    },
-    {
-      "source": "/api/auth/admin/lockout-status",
-      "destination": "/api/auth/admin/lockout-status"
-    },
-    {
-      "source": "/api/auth/admin/lockout-status/",
-      "destination": "/api/auth/admin/lockout-status"
-    },
-    {
-      "source": "/api/auth/admin/firebase-login",
-      "destination": "/api/auth/admin/firebase-login"
-    },
-    {
-      "source": "/api/auth/admin/firebase-login/",
-      "destination": "/api/auth/admin/firebase-login"
+      "source": "/api/products/(.*)",
+      "destination": "/api/store-data"
     },
     {
       "source": "/api/products",
-      "destination": "/api/products"
+      "destination": "/api/store-data"
     },
     {
-      "source": "/api/products/",
-      "destination": "/api/products"
+      "source": "/api/categories/(.*)",
+      "destination": "/api/store-data"
     },
     {
       "source": "/api/categories",
-      "destination": "/api/categories"
+      "destination": "/api/store-data"
     },
     {
-      "source": "/api/categories/",
-      "destination": "/api/categories"
+      "source": "/api/stores/(.*)",
+      "destination": "/api/store-data"
     },
     {
       "source": "/api/stores",
-      "destination": "/api/stores"
+      "destination": "/api/store-data"
     },
     {
-      "source": "/api/stores/",
-      "destination": "/api/stores"
+      "source": "/api/coupons/(.*)",
+      "destination": "/api/store-data"
     },
     {
       "source": "/api/coupons",
-      "destination": "/api/coupons"
+      "destination": "/api/store-data"
     },
     {
-      "source": "/api/coupons/",
-      "destination": "/api/coupons"
+      "source": "/api/orders/(.*)",
+      "destination": "/api/store-data"
     },
     {
       "source": "/api/orders",
-      "destination": "/api/orders"
+      "destination": "/api/store-data"
     },
     {
-      "source": "/api/orders/",
-      "destination": "/api/orders"
+      "source": "/api/health/(.*)",
+      "destination": "/api/store-data"
     },
     {
-      "source": "/api/orders/:path*",
-      "destination": "/api/orders"
+      "source": "/api/health",
+      "destination": "/api/store-data"
     }
   ]
 }
