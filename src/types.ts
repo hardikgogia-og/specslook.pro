@@ -311,6 +311,7 @@ export interface CartItem {
   quantity: number;
   selectedLensType?: string; // e.g. "Zero Power (Plano)", "Blue Cut Filter", "Polarized Tint"
   lensAddon?: LensAddon;
+  nearAdd?: { odAdd: string; osAdd: string }; // Optional positive Near Vision ADD (+0.75 to +3.50) for Bifocal/Progressive
 }
 
 export interface ShippingAddress {

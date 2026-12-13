@@ -37,7 +37,7 @@
         },
         "latestRx": {
           "type": "object",
-          "description": "Latest manual optical prescription values (OD/OS/PD) or null"
+          "description": "Latest manual optical prescription values (OD/OS SPH/CYL/AXIS + optional positive ADD, and PD) or null"
         },
         "totalOrders": {
           "type": "integer",

@@ -25,6 +25,13 @@ import {
   type CompactOrderItem,
   type CompactManualRx
 } from '../lib/firestoreStore.ts';
+import {
+  SignedPowerDropdown,
+  PositiveAddDropdown,
+  AXIS_OPTIONS,
+  PD_OPTIONS,
+  isBifocalOrProgressiveLens
+} from '../components/OpticalPowerControls.tsx';
 
 const INDIAN_STATES = [
   'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
@@ -75,21 +82,38 @@ export const CheckoutView: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
+  const hasBifocalOrProgressive = cart.some(item =>
+    isBifocalOrProgressiveLens(item.lensAddon?.name || item.selectedLensType, item.lensAddon?.visionType)
+  );
+  const drawerNearAdd = cart.find(item => item.nearAdd?.odAdd || item.nearAdd?.osAdd)?.nearAdd;
+
   // Optional Optical Prescription Details (for prescription eyewear / Rx sunglasses)
   const [rxMode, setRxMode] = useState<'later' | 'manual' | 'upload'>('later');
   const [rxManual, setRxManual] = useState({
     odSph: '0.00',
     odCyl: '0.00',
-    odAxis: '0',
+    odAxis: '0°',
+    odAdd: drawerNearAdd?.odAdd || '+1.00',
     osSph: '0.00',
     osCyl: '0.00',
-    osAxis: '0',
-    pd: '63'
+    osAxis: '0°',
+    osAdd: drawerNearAdd?.osAdd || '+1.00',
+    pd: '63 mm (Standard)'
   });
   const [rxPhotoDataUrl, setRxPhotoDataUrl] = useState('');
   const [rxPhotoFileName, setRxPhotoFileName] = useState('');
   const [rxPhotoSizeKb, setRxPhotoSizeKb] = useState<number | null>(null);
   const [rxCompressing, setRxCompressing] = useState(false);
+
+  useEffect(() => {
+    if (drawerNearAdd?.odAdd || drawerNearAdd?.osAdd) {
+      setRxManual(prev => ({
+        ...prev,
+        odAdd: drawerNearAdd.odAdd || prev.odAdd,
+        osAdd: drawerNearAdd.osAdd || prev.osAdd
+      }));
+    }
+  }, [drawerNearAdd?.odAdd, drawerNearAdd?.osAdd]);
 
   const hasPrescriptionFrame = cart.some(item => {
     const isPlainShades =
@@ -377,8 +401,18 @@ export const CheckoutView: React.FC = () => {
     const manualSnapshot: CompactManualRx | null =
       rxMode === 'manual'
         ? {
-            od: { sph: rxManual.odSph, cyl: rxManual.odCyl, axis: rxManual.odAxis },
-            os: { sph: rxManual.osSph, cyl: rxManual.osCyl, axis: rxManual.osAxis },
+            od: {
+              sph: rxManual.odSph,
+              cyl: rxManual.odCyl,
+              axis: rxManual.odAxis,
+              ...(hasBifocalOrProgressive && rxManual.odAdd ? { add: rxManual.odAdd } : {})
+            },
+            os: {
+              sph: rxManual.osSph,
+              cyl: rxManual.osCyl,
+              axis: rxManual.osAxis,
+              ...(hasBifocalOrProgressive && rxManual.osAdd ? { add: rxManual.osAdd } : {})
+            },
             pd: rxManual.pd
           }
         : null;
@@ -387,18 +421,40 @@ export const CheckoutView: React.FC = () => {
       const isPlainShades =
         item.product.category?.toLowerCase().includes('sunglass') &&
         (!item.lensAddon || item.lensAddon.id === 'sg-standard' || item.lensAddon.id === 'none');
+      const itemIsMultifocal = isBifocalOrProgressiveLens(
+        item.lensAddon?.name || item.selectedLensType,
+        item.lensAddon?.visionType
+      );
 
       let itemRx: CompactOrderItem['rx'] = null;
       if (!isPlainShades && (rxMode === 'manual' || (rxMode === 'upload' && rxPhotoDataUrl))) {
         itemRx = {
           od: manualSnapshot
-            ? manualSnapshot.od
-            : { sph: '0.00', cyl: '0.00', axis: '0' },
+            ? {
+                sph: manualSnapshot.od.sph,
+                cyl: manualSnapshot.od.cyl,
+                axis: manualSnapshot.od.axis,
+                ...(itemIsMultifocal && manualSnapshot.od.add ? { add: manualSnapshot.od.add } : {})
+              }
+            : { sph: '0.00', cyl: '0.00', axis: '0°' },
           os: manualSnapshot
-            ? manualSnapshot.os
-            : { sph: '0.00', cyl: '0.00', axis: '0' },
-          pd: manualSnapshot ? manualSnapshot.pd : '63',
+            ? {
+                sph: manualSnapshot.os.sph,
+                cyl: manualSnapshot.os.cyl,
+                axis: manualSnapshot.os.axis,
+                ...(itemIsMultifocal && manualSnapshot.os.add ? { add: manualSnapshot.os.add } : {})
+              }
+            : { sph: '0.00', cyl: '0.00', axis: '0°' },
+          pd: manualSnapshot ? manualSnapshot.pd : '63 mm (Standard)',
           rxPhoto: rxMode === 'upload' ? rxPhotoDataUrl : '',
+          rxUrl: ''
+        };
+      } else if (!isPlainShades && itemIsMultifocal && item.nearAdd && (item.nearAdd.odAdd || item.nearAdd.osAdd)) {
+        itemRx = {
+          od: { sph: '0.00', cyl: '0.00', axis: '0°', ...(item.nearAdd.odAdd ? { add: item.nearAdd.odAdd } : {}) },
+          os: { sph: '0.00', cyl: '0.00', axis: '0°', ...(item.nearAdd.osAdd ? { add: item.nearAdd.osAdd } : {}) },
+          pd: '63 mm (Standard)',
+          rxPhoto: '',
           rxUrl: ''
         };
       }
@@ -777,7 +833,7 @@ export const CheckoutView: React.FC = () => {
                         : 'border-neutral-200 bg-neutral-50 text-neutral-700 hover:border-neutral-400'
                     }`}
                   >
-                    Enter OD / OS / PD
+                    {hasBifocalOrProgressive ? 'Enter Power (SPH / CYL / ADD)' : 'Enter Power (SPH / CYL)'}
                   </button>
                   <button
                     type="button"
@@ -795,90 +851,124 @@ export const CheckoutView: React.FC = () => {
                 {rxMode === 'manual' && (
                   <div className="bg-neutral-50 border border-neutral-200 p-4 rounded-xs space-y-3 text-xs">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="bg-white p-3 border border-neutral-200 rounded-xs space-y-2">
+                      <div className="bg-white p-3.5 border border-neutral-200 rounded-xs space-y-2.5">
                         <span className="font-black text-[11px] uppercase text-neutral-900 block">Right Eye (OD)</span>
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className="space-y-2">
                           <div>
-                            <label className="block text-[10px] font-bold text-neutral-500">SPH</label>
-                            <input
-                              type="text"
+                            <label className="block text-[10px] font-bold text-neutral-500 mb-0.5">
+                              Sphere (SPH) — Sign &amp; Power
+                            </label>
+                            <SignedPowerDropdown
+                              type="sph"
                               value={rxManual.odSph}
-                              onChange={e => setRxManual({ ...rxManual, odSph: e.target.value })}
-                              placeholder="-1.50"
-                              className="w-full p-2 border border-neutral-300 font-mono text-xs"
+                              onChange={val => setRxManual(prev => ({ ...prev, odSph: val }))}
+                              ariaLabelPrefix="Right Eye SPH"
                             />
                           </div>
                           <div>
-                            <label className="block text-[10px] font-bold text-neutral-500">CYL</label>
-                            <input
-                              type="text"
+                            <label className="block text-[10px] font-bold text-neutral-500 mb-0.5">
+                              Cylinder (CYL) — Sign &amp; Power
+                            </label>
+                            <SignedPowerDropdown
+                              type="cyl"
                               value={rxManual.odCyl}
-                              onChange={e => setRxManual({ ...rxManual, odCyl: e.target.value })}
-                              placeholder="-0.50"
-                              className="w-full p-2 border border-neutral-300 font-mono text-xs"
+                              onChange={val => setRxManual(prev => ({ ...prev, odCyl: val }))}
+                              ariaLabelPrefix="Right Eye CYL"
                             />
                           </div>
                           <div>
-                            <label className="block text-[10px] font-bold text-neutral-500">AXIS</label>
-                            <input
-                              type="text"
+                            <label className="block text-[10px] font-bold text-neutral-500 mb-0.5">AXIS</label>
+                            <select
                               value={rxManual.odAxis}
-                              onChange={e => setRxManual({ ...rxManual, odAxis: e.target.value })}
-                              placeholder="90"
-                              className="w-full p-2 border border-neutral-300 font-mono text-xs"
-                            />
+                              onChange={e => setRxManual(prev => ({ ...prev, odAxis: e.target.value }))}
+                              className="w-full p-2 border border-neutral-300 rounded-xs font-mono text-xs font-bold bg-white text-neutral-900"
+                            >
+                              {AXIS_OPTIONS.map(opt => (
+                                <option key={`co-od-axis-${opt}`} value={opt}>{opt}</option>
+                              ))}
+                            </select>
                           </div>
+                          {hasBifocalOrProgressive && (
+                            <div>
+                              <label className="block text-[10px] font-bold text-blue-800 mb-0.5">
+                                Near Vision ADD — Always Positive (+)
+                              </label>
+                              <PositiveAddDropdown
+                                value={rxManual.odAdd}
+                                onChange={val => setRxManual(prev => ({ ...prev, odAdd: val }))}
+                                ariaLabelPrefix="Right Eye Near ADD"
+                              />
+                            </div>
+                          )}
                         </div>
                       </div>
 
-                      <div className="bg-white p-3 border border-neutral-200 rounded-xs space-y-2">
+                      <div className="bg-white p-3.5 border border-neutral-200 rounded-xs space-y-2.5">
                         <span className="font-black text-[11px] uppercase text-neutral-900 block">Left Eye (OS)</span>
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className="space-y-2">
                           <div>
-                            <label className="block text-[10px] font-bold text-neutral-500">SPH</label>
-                            <input
-                              type="text"
+                            <label className="block text-[10px] font-bold text-neutral-500 mb-0.5">
+                              Sphere (SPH) — Sign &amp; Power
+                            </label>
+                            <SignedPowerDropdown
+                              type="sph"
                               value={rxManual.osSph}
-                              onChange={e => setRxManual({ ...rxManual, osSph: e.target.value })}
-                              placeholder="-1.25"
-                              className="w-full p-2 border border-neutral-300 font-mono text-xs"
+                              onChange={val => setRxManual(prev => ({ ...prev, osSph: val }))}
+                              ariaLabelPrefix="Left Eye SPH"
                             />
                           </div>
                           <div>
-                            <label className="block text-[10px] font-bold text-neutral-500">CYL</label>
-                            <input
-                              type="text"
+                            <label className="block text-[10px] font-bold text-neutral-500 mb-0.5">
+                              Cylinder (CYL) — Sign &amp; Power
+                            </label>
+                            <SignedPowerDropdown
+                              type="cyl"
                               value={rxManual.osCyl}
-                              onChange={e => setRxManual({ ...rxManual, osCyl: e.target.value })}
-                              placeholder="-0.25"
-                              className="w-full p-2 border border-neutral-300 font-mono text-xs"
+                              onChange={val => setRxManual(prev => ({ ...prev, osCyl: val }))}
+                              ariaLabelPrefix="Left Eye CYL"
                             />
                           </div>
                           <div>
-                            <label className="block text-[10px] font-bold text-neutral-500">AXIS</label>
-                            <input
-                              type="text"
+                            <label className="block text-[10px] font-bold text-neutral-500 mb-0.5">AXIS</label>
+                            <select
                               value={rxManual.osAxis}
-                              onChange={e => setRxManual({ ...rxManual, osAxis: e.target.value })}
-                              placeholder="85"
-                              className="w-full p-2 border border-neutral-300 font-mono text-xs"
-                            />
+                              onChange={e => setRxManual(prev => ({ ...prev, osAxis: e.target.value }))}
+                              className="w-full p-2 border border-neutral-300 rounded-xs font-mono text-xs font-bold bg-white text-neutral-900"
+                            >
+                              {AXIS_OPTIONS.map(opt => (
+                                <option key={`co-os-axis-${opt}`} value={opt}>{opt}</option>
+                              ))}
+                            </select>
                           </div>
+                          {hasBifocalOrProgressive && (
+                            <div>
+                              <label className="block text-[10px] font-bold text-blue-800 mb-0.5">
+                                Near Vision ADD — Always Positive (+)
+                              </label>
+                              <PositiveAddDropdown
+                                value={rxManual.osAdd}
+                                onChange={val => setRxManual(prev => ({ ...prev, osAdd: val }))}
+                                ariaLabelPrefix="Left Eye Near ADD"
+                              />
+                            </div>
+                          )}
                         </div>
                       </div>
                     </div>
 
                     <div className="max-w-xs">
                       <label className="block text-[10px] font-bold text-neutral-600 uppercase mb-1">
-                        Pupillary Distance (PD in mm)
+                        Pupillary Distance (PD)
                       </label>
-                      <input
-                        type="text"
+                      <select
                         value={rxManual.pd}
-                        onChange={e => setRxManual({ ...rxManual, pd: e.target.value })}
-                        placeholder="63"
-                        className="w-full p-2 border border-neutral-300 font-mono text-xs bg-white"
-                      />
+                        onChange={e => setRxManual(prev => ({ ...prev, pd: e.target.value }))}
+                        className="w-full p-2 border border-neutral-300 rounded-xs font-mono text-xs font-bold bg-white text-neutral-900"
+                      >
+                        {PD_OPTIONS.map(opt => (
+                          <option key={`co-pd-${opt}`} value={opt}>{opt}</option>
+                        ))}
+                      </select>
                     </div>
                   </div>
                 )}
@@ -959,6 +1049,11 @@ export const CheckoutView: React.FC = () => {
                         {item.lensAddon && (
                           <div className="text-[10px] text-neutral-600 font-medium mt-0.5">
                             Lens: {item.lensAddon.name} {item.lensAddon.price > 0 ? `(+₹${item.lensAddon.price})` : ''}
+                          </div>
+                        )}
+                        {item.nearAdd && (item.nearAdd.odAdd || item.nearAdd.osAdd) && (
+                          <div className="text-[10px] text-blue-800 font-mono font-bold mt-0.5">
+                            Near ADD: OD {item.nearAdd.odAdd || '-'} / OS {item.nearAdd.osAdd || '-'}
                           </div>
                         )}
                       </div>

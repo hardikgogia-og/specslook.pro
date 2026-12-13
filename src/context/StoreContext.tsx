@@ -81,7 +81,8 @@ interface StoreContextType {
     variant?: ProductVariant,
     quantity?: number,
     lensTypeOrAddon?: string | LensAddon,
-    lensAddon?: LensAddon
+    lensAddon?: LensAddon,
+    nearAdd?: { odAdd: string; osAdd: string }
   ) => void;
   updateCartQuantity: (productId: string, variantId: string | undefined, qty: number, lensAddonId?: string) => void;
   removeFromCart: (productId: string, variantId?: string, lensAddonId?: string) => void;
@@ -999,7 +1000,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     variant?: ProductVariant,
     quantity = 1,
     lensTypeOrAddon: string | LensAddon = 'Classic Mineral Lens',
-    explicitLensAddon?: LensAddon
+    explicitLensAddon?: LensAddon,
+    nearAdd?: { odAdd: string; osAdd: string }
   ) => {
     let lensType = 'Classic Mineral Lens';
     let lensAddon: LensAddon | undefined = explicitLensAddon;
@@ -1024,6 +1026,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       features: ['Included']
     };
 
+    const cleanNearAdd =
+      nearAdd && (nearAdd.odAdd || nearAdd.osAdd)
+        ? { odAdd: nearAdd.odAdd, osAdd: nearAdd.osAdd }
+        : undefined;
+
     setCart(prev => {
       const variantId = variant?.id;
       const lensAddonId = finalAddon.id || 'none';
@@ -1031,7 +1038,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         item =>
           item.productId === product.id &&
           item.variantId === variantId &&
-          (item.lensAddon?.id || 'none') === lensAddonId
+          (item.lensAddon?.id || 'none') === lensAddonId &&
+          (item.nearAdd?.odAdd || '') === (cleanNearAdd?.odAdd || '') &&
+          (item.nearAdd?.osAdd || '') === (cleanNearAdd?.osAdd || '')
       );
 
       if (existingIdx > -1) {
@@ -1049,7 +1058,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           variant,
           quantity,
           selectedLensType: lensType,
-          lensAddon: finalAddon
+          lensAddon: finalAddon,
+          ...(cleanNearAdd ? { nearAdd: cleanNearAdd } : {})
         }
       ];
     });
@@ -1168,8 +1178,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (!localCoupon.isActive) {
         return { success: false, message: 'This coupon is currently inactive' };
       }
-      if (new Date(localCoupon.expiryDate) < new Date()) {
-        return { success: false, message: 'This coupon has expired' };
+      if (localCoupon.expiryDate) {
+        const trimmedExp = String(localCoupon.expiryDate).trim();
+        const expObj = /^\d{4}-\d{2}-\d{2}$/.test(trimmedExp)
+          ? new Date(`${trimmedExp}T23:59:59.999Z`)
+          : new Date(trimmedExp);
+        if (!isNaN(expObj.getTime()) && expObj < new Date()) {
+          return { success: false, message: 'This coupon has expired' };
+        }
       }
       if (cartSubtotal < localCoupon.minOrderValue) {
         return {
@@ -1187,6 +1203,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       } else {
         discount = localCoupon.discountValue;
       }
+      discount = Math.min(cartSubtotal, Math.max(0, discount));
 
       const msg = `Coupon ${localCoupon.code} applied! You saved ₹${discount.toLocaleString('en-IN')}`;
       setAppliedCoupon({
@@ -1200,6 +1217,76 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     return { success: false, message: 'Invalid coupon code. Try SPECS10 or WELCOME500' };
   };
+
+  // Keep applied coupon discount in sync whenever cartSubtotal changes
+  useEffect(() => {
+    if (!appliedCoupon?.code) return;
+    if (cartSubtotal <= 0) {
+      setAppliedCoupon(null);
+      return;
+    }
+
+    let cancelled = false;
+    const syncCoupon = async () => {
+      try {
+        const res = await fetch('/api/coupons/apply', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code: appliedCoupon.code, cartSubtotal })
+        });
+        const data = await res.json().catch(() => null);
+        if (cancelled) return;
+        if (res.ok && data && data.code && typeof data.discount === 'number') {
+          if (data.discount !== appliedCoupon.discount) {
+            setAppliedCoupon({
+              code: data.code,
+              discount: data.discount,
+              message: data.message
+            });
+          }
+          return;
+        }
+        if (res.status === 400 || res.status === 404) {
+          setAppliedCoupon(null);
+          if (data?.error) showToast(data.error, 'info');
+          return;
+        }
+      } catch {
+        // Fallback to local calculation if offline
+      }
+
+      if (cancelled) return;
+      const localCoupon = initialCoupons.find(
+        c => c && c.code && c.code.toUpperCase() === appliedCoupon.code.toUpperCase()
+      );
+      if (localCoupon) {
+        if (cartSubtotal < localCoupon.minOrderValue) {
+          setAppliedCoupon(null);
+          return;
+        }
+        let nextDiscount =
+          localCoupon.discountType === 'percentage'
+            ? Math.round((cartSubtotal * localCoupon.discountValue) / 100)
+            : localCoupon.discountValue;
+        if (localCoupon.discountType === 'percentage' && localCoupon.maxDiscount && nextDiscount > localCoupon.maxDiscount) {
+          nextDiscount = localCoupon.maxDiscount;
+        }
+        nextDiscount = Math.min(cartSubtotal, Math.max(0, nextDiscount));
+        if (nextDiscount !== appliedCoupon.discount) {
+          setAppliedCoupon({
+            code: localCoupon.code,
+            discount: nextDiscount,
+            message: `Coupon ${localCoupon.code} applied! You saved ₹${nextDiscount.toLocaleString('en-IN')}`
+          });
+        }
+      }
+    };
+
+    syncCoupon();
+    return () => {
+      cancelled = true;
+    };
+  }, [cartSubtotal, appliedCoupon?.code]);
 
   const removeCoupon = () => {
     setAppliedCoupon(null);

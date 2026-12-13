@@ -911,9 +911,9 @@ export const ProductDetailView: React.FC = () => {
           product={product}
           selectedLensAddon={selectedLensAddon}
           onSelectLensAddon={(addon) => setSelectedLensAddon(addon)}
-          onConfirmAndAddToCart={(addon, target = 'cart') => {
+          onConfirmAndAddToCart={(addon, target = 'cart', nearAdd) => {
             setSelectedLensAddon(addon);
-            addToCart(product, undefined, quantity, addon.name, addon);
+            addToCart(product, undefined, quantity, addon.name, addon, nearAdd);
             if (target === 'checkout') {
               setIsCartOpen(false);
               navigateTo('checkout');

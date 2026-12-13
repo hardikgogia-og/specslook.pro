@@ -1747,8 +1747,14 @@ app.post(['/api/coupons/apply', '/coupons/apply'], (req: Request, res: Response)
     return res.status(400).json({ error: 'This coupon is currently inactive' });
   }
 
-  if (coupon.expiryDate && new Date(coupon.expiryDate) < new Date()) {
-    return res.status(400).json({ error: 'This coupon has expired' });
+  if (coupon.expiryDate) {
+    const trimmedExp = String(coupon.expiryDate).trim();
+    const expObj = /^\d{4}-\d{2}-\d{2}$/.test(trimmedExp)
+      ? new Date(`${trimmedExp}T23:59:59.999Z`)
+      : new Date(trimmedExp);
+    if (!isNaN(expObj.getTime()) && expObj < new Date()) {
+      return res.status(400).json({ error: 'This coupon has expired' });
+    }
   }
 
   if (cartSubtotal > 0 && coupon.minOrderValue && cartSubtotal < coupon.minOrderValue) {
@@ -1768,8 +1774,11 @@ app.post(['/api/coupons/apply', '/coupons/apply'], (req: Request, res: Response)
     discount = Number(coupon.discountValue) || 500;
   }
 
-  // Ensure discount is never NaN or negative
+  // Ensure discount is never NaN, negative, or larger than cartSubtotal
   discount = isNaN(discount) || discount < 0 ? 0 : discount;
+  if (cartSubtotal > 0 && discount > cartSubtotal) {
+    discount = cartSubtotal;
+  }
 
   return res.json({
     code: coupon.code,

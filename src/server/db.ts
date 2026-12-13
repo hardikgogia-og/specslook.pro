@@ -1356,7 +1356,11 @@ class DatabaseService {
     let appliedCouponCode: string | undefined = undefined;
     if (orderInput.couponCode) {
       const coupon = this.getCouponByCode(orderInput.couponCode);
-      const notExpired = !coupon?.expiryDate || new Date(coupon.expiryDate) >= new Date();
+      const trimmedExp = coupon?.expiryDate ? String(coupon.expiryDate).trim() : '';
+      const expiryDateObj = trimmedExp
+        ? (/^\d{4}-\d{2}-\d{2}$/.test(trimmedExp) ? new Date(`${trimmedExp}T23:59:59.999Z`) : new Date(trimmedExp))
+        : null;
+      const notExpired = !expiryDateObj || isNaN(expiryDateObj.getTime()) || expiryDateObj >= new Date();
       if (coupon && coupon.isActive && notExpired && subtotal >= (coupon.minOrderValue || 0)) {
         if (coupon.discountType === 'percentage') {
           discount = Math.round((subtotal * coupon.discountValue) / 100);

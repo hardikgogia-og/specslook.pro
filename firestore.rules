@@ -39,10 +39,11 @@ service cloud.firestore {
     function isValidEyeVal(eye) {
       return eye is map
         && eye.keys().hasAll(['sph', 'cyl', 'axis'])
-        && eye.keys().hasOnly(['sph', 'cyl', 'axis'])
+        && eye.keys().hasOnly(['sph', 'cyl', 'axis', 'add'])
         && eye.sph is string && eye.sph.size() <= 20
         && eye.cyl is string && eye.cyl.size() <= 20
-        && eye.axis is string && eye.axis.size() <= 20;
+        && eye.axis is string && eye.axis.size() <= 20
+        && (!('add' in eye) || (eye.add is string && eye.add.size() <= 20));
     }
 
     function isValidManualRxMap(rx) {

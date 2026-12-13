@@ -19,6 +19,13 @@ import { Order, PrescriptionSubmission, ManualEyePower, OptometristAppointment }
 import { useStore } from '../context/StoreContext.tsx';
 import { compressPrescriptionPhoto } from '../lib/rxCompression.ts';
 import { attachPostCheckoutRxToFirestore, type CompactOrderItem, type CompactManualRx } from '../lib/firestoreStore.ts';
+import {
+  SignedPowerDropdown,
+  PositiveAddDropdown,
+  AXIS_OPTIONS,
+  PD_OPTIONS,
+  isBifocalOrProgressiveLens
+} from './OpticalPowerControls.tsx';
 
 interface Props {
   order: Order;
@@ -69,47 +76,6 @@ const TIME_SLOTS = [
   '07:30 PM - 08:30 PM'
 ];
 
-// Generate SPH options (-12.00 to +8.00 in 0.25 steps)
-const SPH_OPTIONS = (() => {
-  const opts: string[] = ['0.00'];
-  for (let val = -0.25; val >= -12.00; val -= 0.25) {
-    opts.push(val.toFixed(2));
-  }
-  for (let val = 0.25; val <= 8.00; val += 0.25) {
-    opts.push(`+${val.toFixed(2)}`);
-  }
-  return opts;
-})();
-
-// Generate CYL options (-4.00 to +4.00)
-const CYL_OPTIONS = (() => {
-  const opts: string[] = ['0.00'];
-  for (let val = -0.25; val >= -4.00; val -= 0.25) {
-    opts.push(val.toFixed(2));
-  }
-  for (let val = 0.25; val <= 4.00; val += 0.25) {
-    opts.push(`+${val.toFixed(2)}`);
-  }
-  return opts;
-})();
-
-// Generate Axis options (1 to 180 degrees)
-const AXIS_OPTIONS = (() => {
-  const opts: string[] = ['None / 0°'];
-  for (let i = 1; i <= 180; i += (i <= 20 || i >= 160 ? 1 : 5)) {
-    opts.push(`${i}°`);
-  }
-  if (!opts.includes('90°')) opts.push('90°');
-  if (!opts.includes('180°')) opts.push('180°');
-  return opts.sort((a, b) => parseInt(a) - parseInt(b));
-})();
-
-// Near Addition options
-const ADD_OPTIONS = ['None', '+0.75', '+1.00', '+1.25', '+1.50', '+1.75', '+2.00', '+2.25', '+2.50', '+2.75', '+3.00', '+3.50'];
-
-// Pupillary distance options
-const PD_OPTIONS = ['Average Standard (63 mm)', '58 mm', '60 mm', '62 mm', '63 mm', '64 mm', '65 mm', '66 mm', '68 mm', '70 mm', 'Measure in Store / Call Me'];
-
 export const PostCheckoutPrescription: React.FC<Props> = ({ order, onUpdated }) => {
   const { showToast, setLastPlacedOrder } = useStore();
 
@@ -121,6 +87,10 @@ export const PostCheckoutPrescription: React.FC<Props> = ({ order, onUpdated }) 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
+  const hasBifocalOrProgressive = (order.items || []).some(it =>
+    isBifocalOrProgressiveLens(it.lensAddonName || it.selectedLensType || it.lensAddon?.name, it.lensAddon?.visionType)
+  );
+
   // Option A: Upload State
   const [uploadedFileBase64, setUploadedFileBase64] = useState<string>(existingPrescription?.fileUrl || '');
   const [uploadedFileName, setUploadedFileName] = useState<string>(existingPrescription?.fileName || '');
@@ -129,15 +99,19 @@ export const PostCheckoutPrescription: React.FC<Props> = ({ order, onUpdated }) 
   // Option B: Manual Power State
   const [odSph, setOdSph] = useState<string>(existingPrescription?.manualPower?.odSph || '0.00');
   const [odCyl, setOdCyl] = useState<string>(existingPrescription?.manualPower?.odCyl || '0.00');
-  const [odAxis, setOdAxis] = useState<string>(existingPrescription?.manualPower?.odAxis || 'None / 0°');
-  const [odAdd, setOdAdd] = useState<string>(existingPrescription?.manualPower?.odAdd || 'None');
+  const [odAxis, setOdAxis] = useState<string>(existingPrescription?.manualPower?.odAxis || '0°');
+  const [odAdd, setOdAdd] = useState<string>(
+    existingPrescription?.manualPower?.odAdd || (hasBifocalOrProgressive ? '+1.00' : 'None')
+  );
 
   const [osSph, setOsSph] = useState<string>(existingPrescription?.manualPower?.osSph || '0.00');
   const [osCyl, setOsCyl] = useState<string>(existingPrescription?.manualPower?.osCyl || '0.00');
-  const [osAxis, setOsAxis] = useState<string>(existingPrescription?.manualPower?.osAxis || 'None / 0°');
-  const [osAdd, setOsAdd] = useState<string>(existingPrescription?.manualPower?.osAdd || 'None');
+  const [osAxis, setOsAxis] = useState<string>(existingPrescription?.manualPower?.osAxis || '0°');
+  const [osAdd, setOsAdd] = useState<string>(
+    existingPrescription?.manualPower?.osAdd || (hasBifocalOrProgressive ? '+1.00' : 'None')
+  );
 
-  const [pd, setPd] = useState<string>(existingPrescription?.manualPower?.pd || 'Average Standard (63 mm)');
+  const [pd, setPd] = useState<string>(existingPrescription?.manualPower?.pd || '63 mm (Standard)');
   const [manualNotes, setManualNotes] = useState<string>(existingPrescription?.manualPower?.notes || '');
 
   // Option C: Optometrist Appointment State
@@ -214,11 +188,11 @@ export const PostCheckoutPrescription: React.FC<Props> = ({ order, onUpdated }) 
           odSph,
           odCyl,
           odAxis,
-          odAdd,
+          ...(hasBifocalOrProgressive ? { odAdd } : {}),
           osSph,
           osCyl,
           osAxis,
-          osAdd,
+          ...(hasBifocalOrProgressive ? { osAdd } : {}),
           pd,
           notes: manualNotes
         }
@@ -286,26 +260,56 @@ export const PostCheckoutPrescription: React.FC<Props> = ({ order, onUpdated }) 
           const manualSnapshot: CompactManualRx | null =
             selectedMode === 'manual'
               ? {
-                  od: { sph: odSph, cyl: odCyl, axis: odAxis },
-                  os: { sph: osSph, cyl: osCyl, axis: osAxis },
+                  od: {
+                    sph: odSph,
+                    cyl: odCyl,
+                    axis: odAxis,
+                    ...(hasBifocalOrProgressive && odAdd && odAdd !== 'None' ? { add: odAdd } : {})
+                  },
+                  os: {
+                    sph: osSph,
+                    cyl: osCyl,
+                    axis: osAxis,
+                    ...(hasBifocalOrProgressive && osAdd && osAdd !== 'None' ? { add: osAdd } : {})
+                  },
                   pd
                 }
               : null;
 
-          const compactItems: CompactOrderItem[] = (order.items || []).map(it => ({
-            id: it.productId,
-            name: it.productName,
-            qty: it.quantity,
-            price: it.price,
-            lensType: it.lensAddonName || it.selectedLensType || 'Standard',
-            rx: {
-              od: manualSnapshot ? manualSnapshot.od : { sph: '0.00', cyl: '0.00', axis: '0' },
-              os: manualSnapshot ? manualSnapshot.os : { sph: '0.00', cyl: '0.00', axis: '0' },
-              pd: manualSnapshot ? manualSnapshot.pd : '63',
-              rxPhoto: selectedMode === 'upload' ? uploadedFileBase64 : '',
-              rxUrl: ''
-            }
-          }));
+          const compactItems: CompactOrderItem[] = (order.items || []).map(it => {
+            const itemIsMultifocal = isBifocalOrProgressiveLens(
+              it.lensAddonName || it.selectedLensType || it.lensAddon?.name,
+              it.lensAddon?.visionType
+            );
+            return {
+              id: it.productId,
+              name: it.productName,
+              qty: it.quantity,
+              price: it.price,
+              lensType: it.lensAddonName || it.selectedLensType || 'Standard',
+              rx: {
+                od: manualSnapshot
+                  ? {
+                      sph: manualSnapshot.od.sph,
+                      cyl: manualSnapshot.od.cyl,
+                      axis: manualSnapshot.od.axis,
+                      ...(itemIsMultifocal && manualSnapshot.od.add ? { add: manualSnapshot.od.add } : {})
+                    }
+                  : { sph: '0.00', cyl: '0.00', axis: '0°' },
+                os: manualSnapshot
+                  ? {
+                      sph: manualSnapshot.os.sph,
+                      cyl: manualSnapshot.os.cyl,
+                      axis: manualSnapshot.os.axis,
+                      ...(itemIsMultifocal && manualSnapshot.os.add ? { add: manualSnapshot.os.add } : {})
+                    }
+                  : { sph: '0.00', cyl: '0.00', axis: '0°' },
+                pd: manualSnapshot ? manualSnapshot.pd : '63 mm (Standard)',
+                rxPhoto: selectedMode === 'upload' ? uploadedFileBase64 : '',
+                rxUrl: ''
+              }
+            };
+          });
 
           attachPostCheckoutRxToFirestore({
             txnid: order.paymentTransactionId,
@@ -416,7 +420,12 @@ export const PostCheckoutPrescription: React.FC<Props> = ({ order, onUpdated }) 
           </div>
         )}
 
-        {rx.mode === 'manual' && rx.manualPower && (
+        {rx.mode === 'manual' && rx.manualPower && (() => {
+          const showAddCol =
+            hasBifocalOrProgressive ||
+            (rx.manualPower.odAdd && rx.manualPower.odAdd !== 'None') ||
+            (rx.manualPower.osAdd && rx.manualPower.osAdd !== 'None');
+          return (
           <div className="space-y-3 text-xs">
             <div className="overflow-x-auto border border-neutral-200 rounded-xs">
               <table className="w-full text-center">
@@ -426,7 +435,7 @@ export const PostCheckoutPrescription: React.FC<Props> = ({ order, onUpdated }) 
                     <th className="py-2 px-3">Sphere (SPH)</th>
                     <th className="py-2 px-3">Cylinder (CYL)</th>
                     <th className="py-2 px-3">Axis</th>
-                    <th className="py-2 px-3">Add (Near)</th>
+                    {showAddCol && <th className="py-2 px-3">Add (Near)</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-200 font-mono text-xs">
@@ -435,14 +444,14 @@ export const PostCheckoutPrescription: React.FC<Props> = ({ order, onUpdated }) 
                     <td className="py-2 px-3 font-semibold">{rx.manualPower.odSph}</td>
                     <td className="py-2 px-3 font-semibold">{rx.manualPower.odCyl}</td>
                     <td className="py-2 px-3 font-semibold">{rx.manualPower.odAxis}</td>
-                    <td className="py-2 px-3 font-semibold">{rx.manualPower.odAdd || 'None'}</td>
+                    {showAddCol && <td className="py-2 px-3 font-semibold">{rx.manualPower.odAdd || '+1.00'}</td>}
                   </tr>
                   <tr>
                     <td className="py-2 px-3 text-left font-bold font-sans text-neutral-900">Left Eye (OS)</td>
                     <td className="py-2 px-3 font-semibold">{rx.manualPower.osSph}</td>
                     <td className="py-2 px-3 font-semibold">{rx.manualPower.osCyl}</td>
                     <td className="py-2 px-3 font-semibold">{rx.manualPower.osAxis}</td>
-                    <td className="py-2 px-3 font-semibold">{rx.manualPower.osAdd || 'None'}</td>
+                    {showAddCol && <td className="py-2 px-3 font-semibold">{rx.manualPower.osAdd || '+1.00'}</td>}
                   </tr>
                 </tbody>
               </table>
@@ -454,7 +463,8 @@ export const PostCheckoutPrescription: React.FC<Props> = ({ order, onUpdated }) 
               </div>
             )}
           </div>
-        )}
+          );
+        })()}
 
         {rx.mode === 'upload' && (
           <div className="flex items-center gap-4 bg-neutral-50 p-3.5 border border-neutral-200 rounded-xs text-xs">
@@ -672,37 +682,35 @@ export const PostCheckoutPrescription: React.FC<Props> = ({ order, onUpdated }) 
                   <span className="text-[10px] text-neutral-500 uppercase font-bold">Oculus Dexter</span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className="space-y-3 text-xs">
                   <div>
-                    <label className="block font-semibold text-neutral-700 mb-1">Sphere (SPH)</label>
-                    <select
+                    <label className="block font-semibold text-neutral-700 mb-1">
+                      Sphere (SPH) — Sign &amp; Power
+                    </label>
+                    <SignedPowerDropdown
+                      type="sph"
                       value={odSph}
-                      onChange={(e) => setOdSph(e.target.value)}
-                      className="w-full p-2 border border-neutral-300 rounded-xs font-mono font-bold text-neutral-900 bg-white"
-                    >
-                      {SPH_OPTIONS.map((opt) => (
-                        <option key={`od-sph-${opt}`} value={opt}>{opt}</option>
-                      ))}
-                    </select>
+                      onChange={setOdSph}
+                      ariaLabelPrefix="Right Eye SPH"
+                    />
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-neutral-700 mb-1">Cylinder (CYL)</label>
-                    <select
+                    <label className="block font-semibold text-neutral-700 mb-1">
+                      Cylinder (CYL) — Sign &amp; Power
+                    </label>
+                    <SignedPowerDropdown
+                      type="cyl"
                       value={odCyl}
-                      onChange={(e) => setOdCyl(e.target.value)}
-                      className="w-full p-2 border border-neutral-300 rounded-xs font-mono font-bold text-neutral-900 bg-white"
-                    >
-                      {CYL_OPTIONS.map((opt) => (
-                        <option key={`od-cyl-${opt}`} value={opt}>{opt}</option>
-                      ))}
-                    </select>
+                      onChange={setOdCyl}
+                      ariaLabelPrefix="Right Eye CYL"
+                    />
                   </div>
 
                   <div>
                     <label className="block font-semibold text-neutral-700 mb-1">Axis</label>
                     <select
-                      value={odAxis}
+                      value={AXIS_OPTIONS.includes(odAxis) ? odAxis : '0°'}
                       onChange={(e) => setOdAxis(e.target.value)}
                       className="w-full p-2 border border-neutral-300 rounded-xs font-mono font-bold text-neutral-900 bg-white"
                     >
@@ -712,18 +720,18 @@ export const PostCheckoutPrescription: React.FC<Props> = ({ order, onUpdated }) 
                     </select>
                   </div>
 
-                  <div>
-                    <label className="block font-semibold text-neutral-700 mb-1">Near Add (+)</label>
-                    <select
-                      value={odAdd}
-                      onChange={(e) => setOdAdd(e.target.value)}
-                      className="w-full p-2 border border-neutral-300 rounded-xs font-mono font-bold text-neutral-900 bg-white"
-                    >
-                      {ADD_OPTIONS.map((opt) => (
-                        <option key={`od-add-${opt}`} value={opt}>{opt}</option>
-                      ))}
-                    </select>
-                  </div>
+                  {hasBifocalOrProgressive && (
+                    <div>
+                      <label className="block font-semibold text-blue-800 mb-1">
+                        Near Add (+) — Always Positive
+                      </label>
+                      <PositiveAddDropdown
+                        value={odAdd}
+                        onChange={setOdAdd}
+                        ariaLabelPrefix="Right Eye Near ADD"
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -734,37 +742,35 @@ export const PostCheckoutPrescription: React.FC<Props> = ({ order, onUpdated }) 
                   <span className="text-[10px] text-neutral-500 uppercase font-bold">Oculus Sinister</span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className="space-y-3 text-xs">
                   <div>
-                    <label className="block font-semibold text-neutral-700 mb-1">Sphere (SPH)</label>
-                    <select
+                    <label className="block font-semibold text-neutral-700 mb-1">
+                      Sphere (SPH) — Sign &amp; Power
+                    </label>
+                    <SignedPowerDropdown
+                      type="sph"
                       value={osSph}
-                      onChange={(e) => setOsSph(e.target.value)}
-                      className="w-full p-2 border border-neutral-300 rounded-xs font-mono font-bold text-neutral-900 bg-white"
-                    >
-                      {SPH_OPTIONS.map((opt) => (
-                        <option key={`os-sph-${opt}`} value={opt}>{opt}</option>
-                      ))}
-                    </select>
+                      onChange={setOsSph}
+                      ariaLabelPrefix="Left Eye SPH"
+                    />
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-neutral-700 mb-1">Cylinder (CYL)</label>
-                    <select
+                    <label className="block font-semibold text-neutral-700 mb-1">
+                      Cylinder (CYL) — Sign &amp; Power
+                    </label>
+                    <SignedPowerDropdown
+                      type="cyl"
                       value={osCyl}
-                      onChange={(e) => setOsCyl(e.target.value)}
-                      className="w-full p-2 border border-neutral-300 rounded-xs font-mono font-bold text-neutral-900 bg-white"
-                    >
-                      {CYL_OPTIONS.map((opt) => (
-                        <option key={`os-cyl-${opt}`} value={opt}>{opt}</option>
-                      ))}
-                    </select>
+                      onChange={setOsCyl}
+                      ariaLabelPrefix="Left Eye CYL"
+                    />
                   </div>
 
                   <div>
                     <label className="block font-semibold text-neutral-700 mb-1">Axis</label>
                     <select
-                      value={osAxis}
+                      value={AXIS_OPTIONS.includes(osAxis) ? osAxis : '0°'}
                       onChange={(e) => setOsAxis(e.target.value)}
                       className="w-full p-2 border border-neutral-300 rounded-xs font-mono font-bold text-neutral-900 bg-white"
                     >
@@ -774,18 +780,18 @@ export const PostCheckoutPrescription: React.FC<Props> = ({ order, onUpdated }) 
                     </select>
                   </div>
 
-                  <div>
-                    <label className="block font-semibold text-neutral-700 mb-1">Near Add (+)</label>
-                    <select
-                      value={osAdd}
-                      onChange={(e) => setOsAdd(e.target.value)}
-                      className="w-full p-2 border border-neutral-300 rounded-xs font-mono font-bold text-neutral-900 bg-white"
-                    >
-                      {ADD_OPTIONS.map((opt) => (
-                        <option key={`os-add-${opt}`} value={opt}>{opt}</option>
-                      ))}
-                    </select>
-                  </div>
+                  {hasBifocalOrProgressive && (
+                    <div>
+                      <label className="block font-semibold text-blue-800 mb-1">
+                        Near Add (+) — Always Positive
+                      </label>
+                      <PositiveAddDropdown
+                        value={osAdd}
+                        onChange={setOsAdd}
+                        ariaLabelPrefix="Left Eye Near ADD"
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -797,7 +803,7 @@ export const PostCheckoutPrescription: React.FC<Props> = ({ order, onUpdated }) 
                   Pupillary Distance (PD)
                 </label>
                 <select
-                  value={pd}
+                  value={PD_OPTIONS.includes(pd) ? pd : '63 mm (Standard)'}
                   onChange={(e) => setPd(e.target.value)}
                   className="w-full p-2.5 text-xs border border-neutral-300 rounded-xs font-bold text-neutral-900 bg-white"
                 >

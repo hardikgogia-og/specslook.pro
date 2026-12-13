@@ -30,6 +30,10 @@ import {
   SUNGLASS_SINGLE_VISION_LENS_ADDONS,
   SUNGLASS_PROGRESSIVE_LENS_ADDONS
 } from '../types';
+import {
+  PositiveAddDropdown,
+  isBifocalOrProgressiveLens
+} from './OpticalPowerControls.tsx';
 
 interface LensSelectionDrawerProps {
   isOpen: boolean;
@@ -37,7 +41,11 @@ interface LensSelectionDrawerProps {
   product: Product;
   selectedLensAddon: LensAddon;
   onSelectLensAddon: (addon: LensAddon) => void;
-  onConfirmAndAddToCart: (addon: LensAddon, target?: 'cart' | 'checkout') => void;
+  onConfirmAndAddToCart: (
+    addon: LensAddon,
+    target?: 'cart' | 'checkout',
+    nearAdd?: { odAdd: string; osAdd: string }
+  ) => void;
 }
 
 export const LensSelectionDrawer: React.FC<LensSelectionDrawerProps> = ({
@@ -67,11 +75,17 @@ export const LensSelectionDrawer: React.FC<LensSelectionDrawerProps> = ({
   // Temporary selected lens in drawer
   const [tempLens, setTempLens] = useState<LensAddon>(selectedLensAddon);
 
+  // Near Vision ADD power (only for Bifocal & Progressive; always positive '+')
+  const [odAdd, setOdAdd] = useState<string>('');
+  const [osAdd, setOsAdd] = useState<string>('');
+
   // Sync temp lens with prop when drawer opens
   useEffect(() => {
     if (isOpen) {
       setTempLens(selectedLensAddon);
       setSelectedVisionType(selectedLensAddon.visionType || 'single_vision');
+      setOdAdd('');
+      setOsAdd('');
       // If user already had a non-demo lens selected, start on step 2, otherwise step 1
       if (selectedLensAddon.id && selectedLensAddon.id !== 'none' && selectedLensAddon.id !== 'sg-standard') {
         setCurrentStep(2);
@@ -119,9 +133,15 @@ export const LensSelectionDrawer: React.FC<LensSelectionDrawerProps> = ({
   };
 
   // Handle final confirmation
+  const isMultifocalSelected = isBifocalOrProgressiveLens(tempLens.name, tempLens.visionType);
+
   const handleFinalConfirm = (target: 'cart' | 'checkout' = 'cart') => {
     onSelectLensAddon(tempLens);
-    onConfirmAndAddToCart(tempLens, target);
+    const chosenNearAdd =
+      isMultifocalSelected && (odAdd || osAdd)
+        ? { odAdd: odAdd || osAdd, osAdd: osAdd || odAdd }
+        : undefined;
+    onConfirmAndAddToCart(tempLens, target, chosenNearAdd);
     onClose();
   };
 
@@ -403,7 +423,7 @@ export const LensSelectionDrawer: React.FC<LensSelectionDrawerProps> = ({
                       </p>
                       <div className="flex flex-wrap gap-1 mt-2 text-[10px] text-neutral-500">
                         <span className="bg-neutral-100 px-1.5 py-0.5 rounded-xs">Distinct D-Segment</span>
-                        <span className="bg-neutral-100 px-1.5 py-0.5 rounded-xs">Hard Multicoat</span>
+                        <span className="bg-blue-50 text-blue-800 font-semibold px-1.5 py-0.5 rounded-xs">Includes Near ADD (+)</span>
                       </div>
                     </div>
                   </div>
@@ -458,7 +478,7 @@ export const LensSelectionDrawer: React.FC<LensSelectionDrawerProps> = ({
                       ) : (
                         <>
                           <span className="bg-neutral-100 px-1.5 py-0.5 rounded-xs">No visible line</span>
-                          <span className="bg-neutral-100 px-1.5 py-0.5 rounded-xs">German Freeform</span>
+                          <span className="bg-blue-50 text-blue-800 font-semibold px-1.5 py-0.5 rounded-xs">Includes Near ADD (+)</span>
                         </>
                       )}
                     </div>
@@ -651,6 +671,56 @@ export const LensSelectionDrawer: React.FC<LensSelectionDrawerProps> = ({
                   </span>
                 </div>
               </div>
+
+              {/* Near Vision Power (ADD) — Only visible for Bi-Focal & Progressive lenses, always positive (+) */}
+              {isMultifocalSelected && (
+                <div className="p-4 bg-blue-50/70 border border-blue-200 rounded-xs space-y-3 text-xs">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="font-black text-blue-950 uppercase tracking-wide text-[11px] block">
+                        Near Vision Power (ADD)
+                      </span>
+                      <span className="text-[11px] text-blue-800">
+                        Always positive (+) for reading zone in {tempLens.visionType === 'bifocal' ? 'Bi-Focal' : 'Progressive'} lenses
+                      </span>
+                    </div>
+                    <span className="bg-blue-900 text-white text-[10px] font-black px-2 py-0.5 rounded-xs shrink-0">
+                      + ADD ONLY
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[10px] font-bold text-neutral-700 uppercase mb-1">
+                        Right Eye (OD) Near Add (+)
+                      </label>
+                      <PositiveAddDropdown
+                        value={odAdd}
+                        onChange={(val) => {
+                          setOdAdd(val);
+                          if (!osAdd && val) setOsAdd(val);
+                        }}
+                        allowDefer
+                        deferLabel="Select at Checkout"
+                        ariaLabelPrefix="Drawer Right Eye Near ADD"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-bold text-neutral-700 uppercase mb-1">
+                        Left Eye (OS) Near Add (+)
+                      </label>
+                      <PositiveAddDropdown
+                        value={osAdd}
+                        onChange={setOsAdd}
+                        allowDefer
+                        deferLabel="Select at Checkout"
+                        ariaLabelPrefix="Drawer Left Eye Near ADD"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Prescription Power Assurance */}
               <div className="p-3.5 bg-amber-50/90 border border-amber-200 rounded-xs text-xs space-y-2">

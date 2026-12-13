@@ -3568,12 +3568,14 @@ export const AdminView: React.FC = () => {
                         <span className="text-[10px] font-sans font-bold text-neutral-400 uppercase block">Right Eye (OD)</span>
                         <strong className="text-neutral-900">
                           SPH {item.rx.od?.sph} | CYL {item.rx.od?.cyl} | AXIS {item.rx.od?.axis}
+                          {item.rx.od?.add && item.rx.od.add !== 'None' ? ` | ADD ${item.rx.od.add}` : ''}
                         </strong>
                       </div>
                       <div className="bg-white p-2.5 border border-neutral-200 rounded-xs">
                         <span className="text-[10px] font-sans font-bold text-neutral-400 uppercase block">Left Eye (OS)</span>
                         <strong className="text-neutral-900">
                           SPH {item.rx.os?.sph} | CYL {item.rx.os?.cyl} | AXIS {item.rx.os?.axis}
+                          {item.rx.os?.add && item.rx.os.add !== 'None' ? ` | ADD ${item.rx.os.add}` : ''}
                         </strong>
                       </div>
                     </div>

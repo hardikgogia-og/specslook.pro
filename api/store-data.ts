@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { initialProducts, initialCategories } from '../src/data/seedData.ts';
+import { initialProducts, initialCategories, initialCoupons } from '../src/data/seedData.ts';
 
 const defaultStores = [
   {
@@ -18,30 +18,29 @@ const defaultStores = [
   }
 ];
 
-const defaultCoupons = [
-  {
-    id: 'coup-01',
-    code: 'SPECS10',
-    discountType: 'percentage',
-    discountValue: 10,
-    minOrderValue: 1999,
-    maxDiscount: 1500,
-    isActive: true,
-    expiryDate: '2026-12-31',
-    usageCount: 84
-  },
-  {
-    id: 'coup-02',
-    code: 'LOOK20',
-    discountType: 'percentage',
-    discountValue: 20,
-    minOrderValue: 3999,
-    maxDiscount: 2000,
-    isActive: true,
-    expiryDate: '2026-12-31',
-    usageCount: 42
+const defaultCoupons = initialCoupons;
+
+function getMergedCoupons(db: any): any[] {
+  const byCode = new Map<string, any>();
+  for (const c of defaultCoupons) {
+    if (c?.code) byCode.set(c.code.trim().toUpperCase(), c);
   }
-];
+  if (Array.isArray(db?.coupons)) {
+    for (const c of db.coupons) {
+      if (c?.code) byCode.set(String(c.code).trim().toUpperCase(), c);
+    }
+  }
+  return Array.from(byCode.values());
+}
+
+function isCouponExpired(expiryDate?: string): boolean {
+  if (!expiryDate) return false;
+  const trimmed = String(expiryDate).trim();
+  const expiry = /^\d{4}-\d{2}-\d{2}$/.test(trimmed)
+    ? new Date(`${trimmed}T23:59:59.999Z`)
+    : new Date(trimmed);
+  return !isNaN(expiry.getTime()) && expiry < new Date();
+}
 
 // In-memory runtime order cache for dynamic updates and Vercel execution
 const runtimeOrders = new Map<string, any>();
@@ -155,6 +154,9 @@ function formatFsOrderToOrder(docId: string, fields: any): any {
     year: 'numeric'
   });
 
+  const itemsSubtotal = items.reduce((sum, it) => sum + (Number(it.total) || 0), 0);
+  const inferredDiscount = itemsSubtotal > total ? itemsSubtotal - total : 0;
+
   return {
     id: docId,
     orderNumber: txnid,
@@ -170,8 +172,8 @@ function formatFsOrderToOrder(docId: string, fields: any): any {
       country: 'India'
     },
     items,
-    subtotal: total,
-    discount: 0,
+    subtotal: itemsSubtotal > 0 ? itemsSubtotal : total,
+    discount: inferredDiscount,
     shippingFee: 0,
     total,
     paymentMethod: 'payu',
@@ -241,9 +243,64 @@ export default async function handler(req: any, res: any) {
     return sendJson(res, 200, db?.stores || defaultStores);
   }
 
-  // 4. COUPONS
+  // 4. COUPONS (GET list & POST /api/coupons/apply)
   if (urlPath.includes('/coupons')) {
-    return sendJson(res, 200, db?.coupons || defaultCoupons);
+    const mergedCoupons = getMergedCoupons(db);
+
+    if (urlPath.includes('/apply') && req.method === 'POST') {
+      const body = await parseBody(req);
+      const code = String(body?.code || '').trim().toUpperCase();
+      if (!code) {
+        return sendJson(res, 400, { error: 'Please enter a coupon code' });
+      }
+
+      const rawSubtotal = Number(body?.cartSubtotal ?? body?.orderTotal ?? body?.subtotal ?? 0);
+      const cartSubtotal = Number.isFinite(rawSubtotal) ? rawSubtotal : 0;
+
+      const coupon = mergedCoupons.find(c => String(c?.code || '').trim().toUpperCase() === code);
+      if (!coupon) {
+        return sendJson(res, 404, { error: 'Invalid coupon code. Try SPECS10 or WELCOME500' });
+      }
+
+      if (coupon.isActive === false) {
+        return sendJson(res, 400, { error: 'This coupon is currently inactive' });
+      }
+
+      if (isCouponExpired(coupon.expiryDate)) {
+        return sendJson(res, 400, { error: 'This coupon has expired' });
+      }
+
+      if (cartSubtotal > 0 && coupon.minOrderValue && cartSubtotal < Number(coupon.minOrderValue)) {
+        return sendJson(res, 400, {
+          error: `Coupon applies on minimum order value of ₹${Number(coupon.minOrderValue).toLocaleString('en-IN')}`
+        });
+      }
+
+      let discount = 0;
+      if (coupon.discountType === 'percentage') {
+        const base = cartSubtotal > 0 ? cartSubtotal : (Number(coupon.minOrderValue) || 2000);
+        discount = Math.round((base * (Number(coupon.discountValue) || 10)) / 100);
+        if (coupon.maxDiscount && discount > Number(coupon.maxDiscount)) {
+          discount = Number(coupon.maxDiscount);
+        }
+      } else {
+        discount = Number(coupon.discountValue) || 500;
+      }
+
+      discount = cartSubtotal > 0
+        ? Math.min(cartSubtotal, Math.max(0, Number.isFinite(discount) ? discount : 0))
+        : Math.max(0, Number.isFinite(discount) ? discount : 0);
+
+      return sendJson(res, 200, {
+        code: coupon.code,
+        discount,
+        discountType: coupon.discountType,
+        discountValue: coupon.discountValue,
+        message: `Coupon ${coupon.code} applied! You saved ₹${discount.toLocaleString('en-IN')}`
+      });
+    }
+
+    return sendJson(res, 200, mergedCoupons);
   }
 
   // 5. ORDER TRACKING: /api/orders/track/:query

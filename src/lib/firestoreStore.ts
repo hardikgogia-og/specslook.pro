@@ -22,6 +22,7 @@ export interface CompactEyePower {
   sph: string;
   cyl: string;
   axis: string;
+  add?: string;
 }
 
 export interface CompactManualRx {
@@ -110,16 +111,20 @@ function clampStr(value: string | undefined | null, maxLen: number): string {
 
 export function normalizeManualRx(rx?: Partial<CompactManualRx> | null): CompactManualRx | null {
   if (!rx || (!rx.od && !rx.os && !rx.pd)) return null;
+  const odAdd = clampStr(rx.od?.add, 20);
+  const osAdd = clampStr(rx.os?.add, 20);
   return {
     od: {
       sph: clampStr(rx.od?.sph || '0.00', 20),
       cyl: clampStr(rx.od?.cyl || '0.00', 20),
       axis: clampStr(rx.od?.axis || '0', 20),
+      ...(odAdd && odAdd !== 'None' ? { add: odAdd } : {}),
     },
     os: {
       sph: clampStr(rx.os?.sph || '0.00', 20),
       cyl: clampStr(rx.os?.cyl || '0.00', 20),
       axis: clampStr(rx.os?.axis || '0', 20),
+      ...(osAdd && osAdd !== 'None' ? { add: osAdd } : {}),
     },
     pd: clampStr(rx.pd || '63', 40),
   };
@@ -191,21 +196,27 @@ export async function createFirestoreOrder(params: {
     price: Math.max(0, Number(it.price) || 0),
     lensType: clampStr(it.lensType || 'Standard', 100),
     rx: it.rx
-      ? {
-          od: {
-            sph: clampStr(it.rx.od?.sph || '0.00', 20),
-            cyl: clampStr(it.rx.od?.cyl || '0.00', 20),
-            axis: clampStr(it.rx.od?.axis || '0', 20),
-          },
-          os: {
-            sph: clampStr(it.rx.os?.sph || '0.00', 20),
-            cyl: clampStr(it.rx.os?.cyl || '0.00', 20),
-            axis: clampStr(it.rx.os?.axis || '0', 20),
-          },
-          pd: clampStr(it.rx.pd || '63', 40),
-          rxPhoto: it.rx.rxPhoto ? String(it.rx.rxPhoto).slice(0, 90000) : '',
-          rxUrl: clampStr(it.rx.rxUrl || '', 500),
-        }
+      ? (() => {
+          const odAdd = clampStr(it.rx.od?.add, 20);
+          const osAdd = clampStr(it.rx.os?.add, 20);
+          return {
+            od: {
+              sph: clampStr(it.rx.od?.sph || '0.00', 20),
+              cyl: clampStr(it.rx.od?.cyl || '0.00', 20),
+              axis: clampStr(it.rx.od?.axis || '0', 20),
+              ...(odAdd && odAdd !== 'None' ? { add: odAdd } : {}),
+            },
+            os: {
+              sph: clampStr(it.rx.os?.sph || '0.00', 20),
+              cyl: clampStr(it.rx.os?.cyl || '0.00', 20),
+              axis: clampStr(it.rx.os?.axis || '0', 20),
+              ...(osAdd && osAdd !== 'None' ? { add: osAdd } : {}),
+            },
+            pd: clampStr(it.rx.pd || '63', 40),
+            rxPhoto: it.rx.rxPhoto ? String(it.rx.rxPhoto).slice(0, 90000) : '',
+            rxUrl: clampStr(it.rx.rxUrl || '', 500),
+          };
+        })()
       : null,
   }));
 

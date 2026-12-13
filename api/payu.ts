@@ -1,4 +1,67 @@
 import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
+import { initialCoupons } from '../src/data/seedData.ts';
+
+function isCouponExpired(expiryDate?: string): boolean {
+  if (!expiryDate) return false;
+  const trimmed = String(expiryDate).trim();
+  const expiry = /^\d{4}-\d{2}-\d{2}$/.test(trimmed)
+    ? new Date(`${trimmed}T23:59:59.999Z`)
+    : new Date(trimmed);
+  return !isNaN(expiry.getTime()) && expiry < new Date();
+}
+
+function loadMergedCoupons(): any[] {
+  const byCode = new Map<string, any>();
+  for (const c of initialCoupons) {
+    if (c?.code) byCode.set(c.code.trim().toUpperCase(), c);
+  }
+  try {
+    const rootDbFile = path.join(process.cwd(), 'data', 'specslook_db.json');
+    const publicDbFile = path.join(process.cwd(), 'public', 'data', 'specslook_db.json');
+    const targetFile = fs.existsSync(rootDbFile) ? rootDbFile : (fs.existsSync(publicDbFile) ? publicDbFile : null);
+    if (targetFile) {
+      const parsed = JSON.parse(fs.readFileSync(targetFile, 'utf-8'));
+      if (Array.isArray(parsed?.coupons)) {
+        for (const c of parsed.coupons) {
+          if (c?.code) byCode.set(String(c.code).trim().toUpperCase(), c);
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('Unable to read coupons from specslook_db.json:', err);
+  }
+  return Array.from(byCode.values());
+}
+
+function calculateCouponDiscount(couponCode: unknown, subtotal: number): { discount: number; appliedCode?: string } {
+  const cleanCode = String(couponCode || '').trim().toUpperCase();
+  if (!cleanCode || subtotal <= 0) return { discount: 0 };
+
+  const coupon = loadMergedCoupons().find(c => String(c?.code || '').trim().toUpperCase() === cleanCode);
+  if (!coupon || coupon.isActive === false || isCouponExpired(coupon.expiryDate)) {
+    return { discount: 0 };
+  }
+
+  const minOrder = Number(coupon.minOrderValue) || 0;
+  if (subtotal < minOrder) {
+    return { discount: 0 };
+  }
+
+  let discount = 0;
+  if (coupon.discountType === 'percentage') {
+    discount = Math.round((subtotal * (Number(coupon.discountValue) || 0)) / 100);
+    if (coupon.maxDiscount && discount > Number(coupon.maxDiscount)) {
+      discount = Number(coupon.maxDiscount);
+    }
+  } else {
+    discount = Number(coupon.discountValue) || 0;
+  }
+
+  discount = Math.min(subtotal, Math.max(0, Number.isFinite(discount) ? discount : 0));
+  return { discount, appliedCode: coupon.code };
+}
 
 interface PayUHashParams {
   key: string;
@@ -301,8 +364,9 @@ export default async function handler(req: any, res: any) {
     });
 
     const subtotal = items.reduce((sum: number, i: any) => sum + i.total, 0);
+    const { discount, appliedCode } = calculateCouponDiscount(rawBody.couponCode, subtotal);
     const shippingFee = subtotal >= 999 ? 0 : 199;
-    const total = subtotal + shippingFee;
+    const total = Math.max(0, subtotal - discount + shippingFee);
 
     const txnid = `SL${Date.now().toString(36).toUpperCase()}${Math.floor(1000 + Math.random() * 9000)}`.slice(0, 25);
     const orderNumber = `SL-${Math.floor(100000 + Math.random() * 900000)}`;
@@ -314,7 +378,8 @@ export default async function handler(req: any, res: any) {
       customer,
       items,
       subtotal,
-      discount: 0,
+      discount,
+      ...(appliedCode ? { couponCode: appliedCode } : {}),
       shippingFee,
       total,
       paymentMethod: 'payu',

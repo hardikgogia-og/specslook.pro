@@ -63,6 +63,8 @@ function formatFirestoreDocToOrder(docId: string, fsData: any): Order {
       }];
 
   const totalNum = Number(fsData.total) || items.reduce((sum, it) => sum + (it.total || 0), 0);
+  const itemsSubtotal = items.reduce((sum, it) => sum + (it.total || 0), 0);
+  const inferredDiscount = itemsSubtotal > totalNum ? itemsSubtotal - totalNum : 0;
 
   return {
     id: docId,
@@ -79,8 +81,8 @@ function formatFirestoreDocToOrder(docId: string, fsData: any): Order {
       country: 'India'
     },
     items,
-    subtotal: totalNum,
-    discount: 0,
+    subtotal: itemsSubtotal > 0 ? itemsSubtotal : totalNum,
+    discount: inferredDiscount,
     shippingFee: 0,
     total: totalNum,
     paymentMethod: 'payu',

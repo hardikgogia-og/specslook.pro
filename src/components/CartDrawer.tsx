@@ -170,6 +170,11 @@ export const CartDrawer: React.FC = () => {
                               {item.selectedLensType}
                             </div>
                           ) : null}
+                          {item.nearAdd && (item.nearAdd.odAdd || item.nearAdd.osAdd) && (
+                            <div className="text-[10px] text-blue-800 bg-blue-50 border border-blue-200 inline-block px-1.5 py-0.5 rounded-xs ml-1 mt-1 font-mono font-bold">
+                              Near ADD: OD {item.nearAdd.odAdd || '-'} / OS {item.nearAdd.osAdd || '-'}
+                            </div>
+                          )}
                         </div>
                       </div>
 
