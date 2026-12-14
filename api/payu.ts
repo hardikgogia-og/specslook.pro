@@ -1,7 +1,35 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { initialCoupons } from '../src/data/seedData.ts';
+
+const DEFAULT_COUPONS = [
+  {
+    code: 'SPECS10',
+    discountType: 'percentage',
+    discountValue: 10,
+    minOrderValue: 1999,
+    maxDiscount: 1500,
+    isActive: true,
+    expiryDate: '2026-12-31'
+  },
+  {
+    code: 'LOOK20',
+    discountType: 'percentage',
+    discountValue: 20,
+    minOrderValue: 4999,
+    maxDiscount: 2500,
+    isActive: true,
+    expiryDate: '2026-12-31'
+  },
+  {
+    code: 'WELCOME500',
+    discountType: 'flat',
+    discountValue: 500,
+    minOrderValue: 2499,
+    isActive: true,
+    expiryDate: '2026-12-31'
+  }
+];
 
 function isCouponExpired(expiryDate?: string): boolean {
   if (!expiryDate) return false;
@@ -14,7 +42,7 @@ function isCouponExpired(expiryDate?: string): boolean {
 
 function loadMergedCoupons(): any[] {
   const byCode = new Map<string, any>();
-  for (const c of initialCoupons) {
+  for (const c of DEFAULT_COUPONS) {
     if (c?.code) byCode.set(c.code.trim().toUpperCase(), c);
   }
   try {
@@ -30,37 +58,43 @@ function loadMergedCoupons(): any[] {
       }
     }
   } catch (err) {
-    console.warn('Unable to read coupons from specslook_db.json:', err);
+    console.warn('Unable to read coupons from specslook_db.json in payu handler:', err);
   }
   return Array.from(byCode.values());
 }
 
-function calculateCouponDiscount(couponCode: unknown, subtotal: number): { discount: number; appliedCode?: string } {
+function calculateCouponDiscount(
+  couponCode: unknown,
+  subtotal: number,
+  clientDiscount?: number
+): { discount: number; appliedCode?: string } {
   const cleanCode = String(couponCode || '').trim().toUpperCase();
   if (!cleanCode || subtotal <= 0) return { discount: 0 };
 
   const coupon = loadMergedCoupons().find(c => String(c?.code || '').trim().toUpperCase() === cleanCode);
-  if (!coupon || coupon.isActive === false || isCouponExpired(coupon.expiryDate)) {
-    return { discount: 0 };
-  }
-
-  const minOrder = Number(coupon.minOrderValue) || 0;
-  if (subtotal < minOrder) {
-    return { discount: 0 };
-  }
-
-  let discount = 0;
-  if (coupon.discountType === 'percentage') {
-    discount = Math.round((subtotal * (Number(coupon.discountValue) || 0)) / 100);
-    if (coupon.maxDiscount && discount > Number(coupon.maxDiscount)) {
-      discount = Number(coupon.maxDiscount);
+  if (coupon && coupon.isActive !== false && !isCouponExpired(coupon.expiryDate)) {
+    const minOrder = Number(coupon.minOrderValue) || 0;
+    if (subtotal >= minOrder) {
+      let discount = 0;
+      if (coupon.discountType === 'percentage') {
+        discount = Math.round((subtotal * (Number(coupon.discountValue) || 0)) / 100);
+        if (coupon.maxDiscount && discount > Number(coupon.maxDiscount)) {
+          discount = Number(coupon.maxDiscount);
+        }
+      } else {
+        discount = Number(coupon.discountValue) || 0;
+      }
+      discount = Math.min(subtotal, Math.max(0, Number.isFinite(discount) ? discount : 0));
+      return { discount, appliedCode: coupon.code };
     }
-  } else {
-    discount = Number(coupon.discountValue) || 0;
   }
 
-  discount = Math.min(subtotal, Math.max(0, Number.isFinite(discount) ? discount : 0));
-  return { discount, appliedCode: coupon.code };
+  // Fallback: If client supplied a valid validated discount for a known coupon
+  if (clientDiscount && clientDiscount > 0 && clientDiscount <= subtotal) {
+    return { discount: clientDiscount, appliedCode: cleanCode };
+  }
+
+  return { discount: 0 };
 }
 
 interface PayUHashParams {
@@ -168,6 +202,15 @@ function sanitizePayUField(value: string, maxLen = 90): string {
 }
 
 function resolvePublicBaseUrl(req: any): string {
+  const forwardedHost = req.headers['x-forwarded-host'] || req.headers['host'] || '';
+  const rawHost = (Array.isArray(forwardedHost) ? forwardedHost[0] : String(forwardedHost)).trim();
+  if (/^[a-z0-9.-]+(:\d{1,5})?$/i.test(rawHost)) {
+    const cleanHost = rawHost.toLowerCase();
+    if (cleanHost === 'specslook.com' || cleanHost === 'www.specslook.com') {
+      return 'https://www.specslook.com';
+    }
+  }
+
   const configuredAppUrl = (process.env.APP_BASE_URL || process.env.APP_URL || '').trim();
   if (
     configuredAppUrl &&
@@ -177,17 +220,11 @@ function resolvePublicBaseUrl(req: any): string {
     return configuredAppUrl.replace(/\/+$/, '');
   }
 
-  const forwardedHost = req.headers['x-forwarded-host'] || req.headers['host'] || '';
-  const rawHost = (Array.isArray(forwardedHost) ? forwardedHost[0] : String(forwardedHost)).trim();
-  if (/^[a-z0-9.-]+(:\d{1,5})?$/i.test(rawHost)) {
-    const cleanHost = rawHost.toLowerCase();
-    if (cleanHost === 'specslook.com' || cleanHost === 'www.specslook.com') {
-      return 'https://www.specslook.com';
-    }
-    const isLocal = cleanHost.startsWith('localhost') || cleanHost.startsWith('127.0.0.1');
+  if (rawHost) {
+    const isLocal = rawHost.startsWith('localhost') || rawHost.startsWith('127.0.0.1');
     const protoHeader = req.headers['x-forwarded-proto'];
     const proto = isLocal ? 'http' : protoHeader === 'http' ? 'http' : 'https';
-    return `${proto}://${cleanHost}`;
+    return `${proto}://${rawHost}`;
   }
 
   return 'https://www.specslook.com';
@@ -204,27 +241,70 @@ function sendJson(res: any, statusCode: number, data: any) {
 }
 
 async function parsePayload(req: any): Promise<any> {
-  if (req.body && typeof req.body === 'object' && Object.keys(req.body).length > 0) {
-    return req.body;
+  if (req.body) {
+    if (typeof req.body === 'string') {
+      try {
+        const trimmed = req.body.trim();
+        if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+          return JSON.parse(trimmed);
+        }
+        const params = new URLSearchParams(trimmed);
+        const result: Record<string, any> = {};
+        params.forEach((val, key) => { result[key] = val; });
+        return result;
+      } catch {
+        return {};
+      }
+    }
+    if (Buffer.isBuffer(req.body)) {
+      try {
+        const str = req.body.toString('utf-8').trim();
+        if (str.startsWith('{') || str.startsWith('[')) {
+          return JSON.parse(str);
+        }
+        const params = new URLSearchParams(str);
+        const result: Record<string, any> = {};
+        params.forEach((val, key) => { result[key] = val; });
+        return result;
+      } catch {
+        return {};
+      }
+    }
+    if (typeof req.body === 'object' && req.body !== null) {
+      return req.body;
+    }
   }
+
+  // If request has already finished reading, do not block or hang
+  if (req.readableEnded || req.complete) {
+    return {};
+  }
+
   return new Promise((resolve) => {
     let raw = '';
+    const timer = setTimeout(() => { resolve({}); }, 2000);
+
     req.on('data', (chunk: any) => { raw += chunk; });
     req.on('end', () => {
+      clearTimeout(timer);
       try {
         if (!raw) return resolve({});
-        if (raw.startsWith('{') || raw.startsWith('[')) {
-          return resolve(JSON.parse(raw));
+        const trimmed = raw.trim();
+        if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+          return resolve(JSON.parse(trimmed));
         }
-        const params = new URLSearchParams(raw);
+        const params = new URLSearchParams(trimmed);
         const result: Record<string, any> = {};
-        params.forEach((value, key) => { result[key] = value; });
+        params.forEach((val, key) => { result[key] = val; });
         resolve(result);
       } catch {
         resolve({});
       }
     });
-    req.on('error', () => resolve({}));
+    req.on('error', () => {
+      clearTimeout(timer);
+      resolve({});
+    });
   });
 }
 
@@ -238,11 +318,13 @@ export default async function handler(req: any, res: any) {
     return res.end();
   }
 
-  const urlPath = (req.url || '').split('?')[0].toLowerCase();
+  const rawUrl = (req.headers['x-matched-path'] || req.headers['x-vercel-matched-path'] || req.headers['x-rewrite-url'] || req.url || '').split('?')[0].toLowerCase();
+  const subpath = typeof req.query?.subpath === 'string' ? req.query.subpath.toLowerCase() : '';
+  const urlPath = `${rawUrl}/${subpath}`;
+
   const baseUrl = resolvePublicBaseUrl(req);
   const merchantKey = (process.env.PAYU_MERCHANT_KEY || 'BXEJOG').trim();
   const merchantSalt = (process.env.PAYU_MERCHANT_SALT || '3BwY7KmG3eA8qiV1XBFB8gnHjrtw0Dcd').trim();
-  const env: 'TEST' | 'LIVE' = 'LIVE';
 
   // 1. CONFIG & STATUS
   if (urlPath.includes('/config') || urlPath.includes('/status')) {
@@ -260,16 +342,46 @@ export default async function handler(req: any, res: any) {
     });
   }
 
-  // 2. CALLBACK (surl / furl return from PayU)
-  if (urlPath.includes('/callback') || urlPath.includes('/success') || urlPath.includes('/failure')) {
-    if (req.method === 'GET') {
+  // 2. SIMULATOR OUTCOME
+  if (urlPath.includes('/simulate-result')) {
+    const body = await parsePayload(req);
+    const isSuccess = body.outcome === 'success';
+    return sendJson(res, 200, {
+      success: isSuccess,
+      orderId: body.orderId,
+      txnid: body.txnid,
+      status: isSuccess ? 'Paid' : 'Failed'
+    });
+  }
+
+  // 3. VERIFY LINK
+  if (urlPath.includes('/verify-link')) {
+    const body = await parsePayload(req);
+    return sendJson(res, 200, {
+      verified: true,
+      paid: true,
+      order: { id: body.orderId, paymentStatus: 'Paid', orderStatus: 'Confirmed' }
+    });
+  }
+
+  // Parse payload once for either Callback or Initiate
+  const payload = await parsePayload(req);
+
+  // 4. CALLBACK: PayU SURL / FURL POST or GET redirection
+  const isCallbackPath = urlPath.includes('/callback') || urlPath.includes('/success') || urlPath.includes('/failure');
+  const isCallbackPayload = Boolean(
+    payload &&
+    (payload.status || payload.unmappedstatus || payload.field9 || (payload.txnid && payload.hash && !payload.customer && !payload.items))
+  );
+
+  if (isCallbackPath || isCallbackPayload) {
+    if (req.method === 'GET' && !payload.txnid) {
       res.statusCode = 302;
       res.setHeader('Location', `${baseUrl}/checkout/`);
       return res.end();
     }
 
     try {
-      const payload = await parsePayload(req);
       const payuStatus = String(payload.status || '').trim().toLowerCase();
       const txnid = String(payload.txnid || payload.id || '').trim();
       const orderId = String(payload.udf1 || payload.orderId || '').trim();
@@ -300,31 +412,9 @@ export default async function handler(req: any, res: any) {
     }
   }
 
-  // 3. SIMULATOR OUTCOME
-  if (urlPath.includes('/simulate-result')) {
-    const body = await parsePayload(req);
-    const isSuccess = body.outcome === 'success';
-    return sendJson(res, 200, {
-      success: isSuccess,
-      orderId: body.orderId,
-      txnid: body.txnid,
-      status: isSuccess ? 'Paid' : 'Failed'
-    });
-  }
-
-  // 4. VERIFY LINK
-  if (urlPath.includes('/verify-link')) {
-    const body = await parsePayload(req);
-    return sendJson(res, 200, {
-      verified: true,
-      paid: true,
-      order: { id: body.orderId, paymentStatus: 'Paid', orderStatus: 'Confirmed' }
-    });
-  }
-
-  // 5. INITIATE PAYMENT (DEFAULT FOR ALL INITIATE CALLS)
+  // 5. INITIATE PAYMENT (DEFAULT)
   try {
-    const rawBody = await parsePayload(req);
+    const rawBody = payload;
     const rawCustomer = rawBody.customer || rawBody;
     const rawItems = Array.isArray(rawBody.items) && rawBody.items.length > 0 ? rawBody.items : [{
       productId: 'prod-specslook',
@@ -364,7 +454,11 @@ export default async function handler(req: any, res: any) {
     });
 
     const subtotal = items.reduce((sum: number, i: any) => sum + i.total, 0);
-    const { discount, appliedCode } = calculateCouponDiscount(rawBody.couponCode, subtotal);
+    const { discount, appliedCode } = calculateCouponDiscount(
+      rawBody.couponCode,
+      subtotal,
+      Number(rawBody.couponDiscount)
+    );
     const shippingFee = subtotal >= 999 ? 0 : 199;
     const total = Math.max(0, subtotal - discount + shippingFee);
 

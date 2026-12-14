@@ -1,6 +1,5 @@
 import fs from 'fs';
 import path from 'path';
-import { initialProducts, initialCategories, initialCoupons } from '../src/data/seedData.ts';
 
 const defaultStores = [
   {
@@ -18,7 +17,47 @@ const defaultStores = [
   }
 ];
 
-const defaultCoupons = initialCoupons;
+const defaultCategories = [
+  { id: 'cat-01', name: 'Eyeglasses', slug: 'eyeglasses', description: 'Prescription eyewear & titanium optical frames' },
+  { id: 'cat-02', name: 'Shades & Sunglasses', slug: 'sunglasses', description: 'Polarized shades, UV400 aviators & wayfarers' },
+  { id: 'cat-03', name: 'Clip-On Attachments', slug: 'attachments', description: 'Magnetic 6-in-1 polarized sunglasses clip-ons' },
+  { id: 'cat-04', name: 'PolarVue Polarized', slug: 'polarized', description: 'Anti-glare high-definition polarized lenses' }
+];
+
+const defaultCoupons = [
+  {
+    id: 'coup-01',
+    code: 'SPECS10',
+    discountType: 'percentage',
+    discountValue: 10,
+    minOrderValue: 1999,
+    maxDiscount: 1500,
+    isActive: true,
+    expiryDate: '2026-12-31',
+    usageCount: 85
+  },
+  {
+    id: 'coup-02',
+    code: 'LOOK20',
+    discountType: 'percentage',
+    discountValue: 20,
+    minOrderValue: 4999,
+    maxDiscount: 2500,
+    isActive: true,
+    expiryDate: '2026-12-31',
+    usageCount: 41
+  },
+  {
+    id: 'coup-03',
+    code: 'WELCOME500',
+    discountType: 'flat',
+    discountValue: 500,
+    minOrderValue: 2499,
+    isActive: true,
+    expiryDate: '2026-12-31',
+    usageCount: 113
+  }
+];
 
 function getMergedCoupons(db: any): any[] {
   const byCode = new Map<string, any>();
@@ -71,14 +110,52 @@ function loadDbData(): any {
 }
 
 async function parseBody(req: any): Promise<any> {
-  if (req.body && typeof req.body === 'object') return req.body;
+  if (req.body) {
+    if (typeof req.body === 'string') {
+      try {
+        const trimmed = req.body.trim();
+        if (trimmed.startsWith('{') || trimmed.startsWith('[')) return JSON.parse(trimmed);
+        const params = new URLSearchParams(trimmed);
+        const result: Record<string, any> = {};
+        params.forEach((v, k) => { result[k] = v; });
+        return result;
+      } catch {
+        return {};
+      }
+    }
+    if (Buffer.isBuffer(req.body)) {
+      try {
+        const str = req.body.toString('utf-8').trim();
+        if (str.startsWith('{') || str.startsWith('[')) return JSON.parse(str);
+        const params = new URLSearchParams(str);
+        const result: Record<string, any> = {};
+        params.forEach((v, k) => { result[k] = v; });
+        return result;
+      } catch {
+        return {};
+      }
+    }
+    if (typeof req.body === 'object' && req.body !== null) {
+      return req.body;
+    }
+  }
+
+  if (req.readableEnded || req.complete) {
+    return {};
+  }
+
   return new Promise((resolve) => {
     let raw = '';
+    const timer = setTimeout(() => resolve({}), 2000);
     req.on('data', (chunk: any) => { raw += chunk; });
     req.on('end', () => {
+      clearTimeout(timer);
       try { resolve(raw ? JSON.parse(raw) : {}); } catch { resolve({}); }
     });
-    req.on('error', () => resolve({}));
+    req.on('error', () => {
+      clearTimeout(timer);
+      resolve({});
+    });
   });
 }
 
@@ -235,7 +312,7 @@ export default async function handler(req: any, res: any) {
 
   // 2. CATEGORIES
   if (urlPath.includes('/categories')) {
-    return sendJson(res, 200, db?.categories || initialCategories);
+    return sendJson(res, 200, db?.categories || defaultCategories);
   }
 
   // 3. STORES
@@ -419,5 +496,5 @@ export default async function handler(req: any, res: any) {
   }
 
   // 7. PRODUCTS (DEFAULT)
-  return sendJson(res, 200, db?.products || initialProducts);
+  return sendJson(res, 200, db?.products || []);
 }

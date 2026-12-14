@@ -5,7 +5,7 @@
   "trailingSlash": true,
   "functions": {
     "api/**/*.ts": {
-      "includeFiles": "data/**,public/data/**"
+      "includeFiles": "data/**,public/**"
     }
   },
   "headers": [
@@ -154,7 +154,7 @@
     },
     {
       "source": "/api/payments/payu/(.*)",
-      "destination": "/api/payu"
+      "destination": "/api/payu?subpath=$1"
     },
     {
       "source": "/api/payments/payu",
@@ -162,7 +162,7 @@
     },
     {
       "source": "/api/payu/(.*)",
-      "destination": "/api/payu"
+      "destination": "/api/payu?subpath=$1"
     },
     {
       "source": "/api/payu",

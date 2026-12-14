@@ -370,7 +370,9 @@ export const CheckoutView: React.FC = () => {
         total: itemUnitPrice * item.quantity
       };
     }),
-    couponCode: appliedCoupon?.code
+    couponCode: appliedCoupon?.code || '',
+    couponDiscount: discountAmount || 0,
+    expectedTotal: grandTotal
   });
 
   const handleRxPhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -492,33 +494,53 @@ export const CheckoutView: React.FC = () => {
     const basePayload = buildOrderPayload();
 
     try {
-      let res = await fetch('/api/payments/payu/initiate/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(basePayload)
-      }).catch(() => null);
+      const endpoints = [
+        '/api/payments/payu/initiate/',
+        '/api/payments/payu/initiate',
+        '/api/payu/initiate/',
+        '/api/payu/initiate',
+        '/api/payu/',
+        '/api/payu'
+      ];
 
-      if (!res || !res.ok) {
-        // Fallback attempt without trailing slash
-        res = await fetch('/api/payments/payu/initiate', {
+      let res: Response | null = null;
+      let resText = '';
+      let data: any = null;
+
+      for (const ep of endpoints) {
+        try {
+          const attempt = await fetch(ep, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(basePayload)
+          });
+          if (attempt && (attempt.ok || attempt.status === 201 || attempt.status === 200)) {
+            const txt = await attempt.text().catch(() => '');
+            try {
+              const parsed = JSON.parse(txt);
+              if (parsed && (parsed.params || parsed.actionUrl || parsed.mode)) {
+                res = attempt;
+                resText = txt;
+                data = parsed;
+                break;
+              }
+            } catch {}
+          }
+        } catch {}
+      }
+
+      if (!data) {
+        // Last-ditch single attempt to capture exact error message if any
+        const lastAttempt = await fetch('/api/payments/payu/initiate/', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(basePayload)
         }).catch(() => null);
-      }
 
-      if (!res) {
-        setIsSubmitting(false);
-        setErrorMessage('Unable to reach payment gateway. Please check your internet connection.');
-        return;
-      }
-
-      const resText = await res.text().catch(() => '');
-      let data: any = null;
-      try {
-        data = JSON.parse(resText);
-      } catch {
-        console.warn('Non-JSON response from initiate endpoint:', resText);
+        if (lastAttempt) {
+          const txt = await lastAttempt.text().catch(() => '');
+          try { data = JSON.parse(txt); } catch {}
+        }
       }
 
       if (!res.ok || !data) {

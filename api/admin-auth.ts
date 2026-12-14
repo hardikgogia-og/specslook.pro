@@ -9,14 +9,34 @@ function sendJson(res: any, statusCode: number, data: any) {
 }
 
 async function parseBody(req: any): Promise<any> {
-  if (req.body && typeof req.body === 'object') return req.body;
+  if (req.body) {
+    if (typeof req.body === 'string') {
+      try {
+        const trimmed = req.body.trim();
+        if (trimmed.startsWith('{') || trimmed.startsWith('[')) return JSON.parse(trimmed);
+      } catch {
+        return {};
+      }
+    }
+    if (typeof req.body === 'object' && req.body !== null) return req.body;
+  }
+
+  if (req.readableEnded || req.complete) {
+    return {};
+  }
+
   return new Promise((resolve) => {
     let raw = '';
+    const timer = setTimeout(() => resolve({}), 2000);
     req.on('data', (chunk: any) => { raw += chunk; });
     req.on('end', () => {
+      clearTimeout(timer);
       try { resolve(raw ? JSON.parse(raw) : {}); } catch { resolve({}); }
     });
-    req.on('error', () => resolve({}));
+    req.on('error', () => {
+      clearTimeout(timer);
+      resolve({});
+    });
   });
 }
 

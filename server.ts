@@ -1348,7 +1348,14 @@ app.get(['/api/payments/payu/config', '/api/payments/payu/config/', '/api/paymen
 });
 
 // Initiate PayU Checkout (Hosted Form, OneAPI Payment Link, or Simulator while Salt/MID is pending)
-app.post(['/api/payments/payu/initiate', '/api/payments/payu/initiate/'], async (req: Request, res: Response) => {
+app.post([
+  '/api/payments/payu/initiate',
+  '/api/payments/payu/initiate/',
+  '/api/payu/initiate',
+  '/api/payu/initiate/',
+  '/api/payu',
+  '/api/payu/'
+], async (req: Request, res: Response) => {
   try {
     const rawBody = req.body || {};
     const rawCustomer = rawBody.customer || {};
@@ -1401,6 +1408,15 @@ app.post(['/api/payments/payu/initiate', '/api/payments/payu/initiate/'], async 
     } catch (dbErr) {
       console.warn('dbService.createOrder fallback note:', dbErr);
       const subtotal = items.reduce((sum: number, i: any) => sum + (i.price * i.quantity), 0);
+      const couponCode = String(rawBody.couponCode || '').trim().toUpperCase();
+      let discount = Number(rawBody.couponDiscount) || 0;
+      if (!discount && couponCode === 'SPECS10') discount = Math.round(subtotal * 0.1);
+      else if (!discount && couponCode === 'LOOK20') discount = Math.round(subtotal * 0.2);
+      else if (!discount && couponCode === 'WELCOME500') discount = 500;
+      discount = Math.min(subtotal, Math.max(0, discount));
+      const shippingFee = subtotal >= 999 ? 0 : 199;
+      const total = Math.max(0, subtotal - discount + shippingFee);
+
       order = {
         id: `ord-${Date.now().toString(36)}`,
         orderNumber: `SL-${Math.floor(100000 + Math.random() * 900000)}`,
@@ -1408,9 +1424,10 @@ app.post(['/api/payments/payu/initiate', '/api/payments/payu/initiate/'], async 
         customer,
         items,
         subtotal,
-        discount: 0,
-        shippingFee: subtotal >= 999 ? 0 : 199,
-        total: subtotal >= 999 ? subtotal : subtotal + 199,
+        discount,
+        ...(couponCode ? { couponCode } : {}),
+        shippingFee,
+        total,
         paymentMethod: 'payu',
         paymentStatus: 'Pending',
         paymentTransactionId: txnid,

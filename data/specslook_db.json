@@ -15,7 +15,7 @@
       "featured": true,
       "bestSeller": true,
       "newArrival": true,
-      "stock": 42,
+      "stock": 41,
       "images": [
         "/uploads/prod-eye-men-01_img_1.jpg",
         "/uploads/prod-eye-men-01_img_2.jpg",
@@ -1468,6 +1468,177 @@
   ],
   "orders": [
     {
+      "id": "ord-mxm0tofn",
+      "orderNumber": "SL-452621",
+      "createdAt": "2026-12-13T15:51:07.763Z",
+      "customer": {
+        "fullName": "Hardik Gogia",
+        "phone": "9876543210",
+        "email": "hardik@specslook.com",
+        "addressLine1": "Gurugram",
+        "addressLine2": "",
+        "city": "Gurugram",
+        "state": "Haryana",
+        "pinCode": "122001",
+        "country": "India"
+      },
+      "items": [
+        {
+          "productId": "test-prod",
+          "productName": "Executive Titanium Browline",
+          "image": "",
+          "price": 2000,
+          "quantity": 1,
+          "total": 2000
+        }
+      ],
+      "subtotal": 2000,
+      "discount": 200,
+      "couponCode": "SPECS10",
+      "shippingFee": 0,
+      "total": 1800,
+      "paymentMethod": "payu",
+      "paymentStatus": "Pending",
+      "paymentTransactionId": "SLMXM0TOFN1566",
+      "orderStatus": "Pending",
+      "estimatedDeliveryDate": "2026-12-17",
+      "timeline": [
+        {
+          "status": "Pending",
+          "timestamp": "2026-12-13T15:51:07.763Z",
+          "note": "Order placed via PayU Gateway"
+        }
+      ]
+    },
+    {
+      "id": "ord-mxm0tifc",
+      "orderNumber": "SL-665707",
+      "createdAt": "2026-12-13T15:50:59.977Z",
+      "customer": {
+        "fullName": "Hardik Gogia",
+        "phone": "9876543210",
+        "email": "hardik@specslook.com",
+        "addressLine1": "Gurugram",
+        "addressLine2": "",
+        "city": "Gurugram",
+        "state": "Haryana",
+        "pinCode": "122001",
+        "country": "India"
+      },
+      "items": [
+        {
+          "productId": "prod-eye-men-01",
+          "productName": "SL Executive Titanium Cateye  Eyeglasses",
+          "image": "",
+          "price": 799,
+          "quantity": 1,
+          "total": 799
+        }
+      ],
+      "subtotal": 799,
+      "discount": 0,
+      "shippingFee": 199,
+      "total": 998,
+      "paymentMethod": "payu",
+      "paymentStatus": "Pending",
+      "paymentTransactionId": "SLMXM0TIFC7281",
+      "orderStatus": "Pending",
+      "estimatedDeliveryDate": "2026-12-17",
+      "timeline": [
+        {
+          "status": "Pending",
+          "timestamp": "2026-12-13T15:50:59.977Z",
+          "note": "Order placed via PayU Gateway"
+        }
+      ]
+    },
+    {
+      "id": "ord-mxm0k7ay",
+      "orderNumber": "SL-666845",
+      "createdAt": "2026-12-13T15:43:45.659Z",
+      "customer": {
+        "fullName": "Test User",
+        "phone": "9876543210",
+        "email": "test@specslook.com",
+        "addressLine1": "Delhi",
+        "addressLine2": "",
+        "city": "Delhi",
+        "state": "Delhi",
+        "pinCode": "110001",
+        "country": "India"
+      },
+      "items": [
+        {
+          "productId": "test",
+          "productName": "Test Frame",
+          "image": "",
+          "price": 1999,
+          "quantity": 1,
+          "total": 1999
+        }
+      ],
+      "subtotal": 1999,
+      "discount": 200,
+      "couponCode": "SPECS10",
+      "shippingFee": 0,
+      "total": 1799,
+      "paymentMethod": "payu",
+      "paymentStatus": "Pending",
+      "paymentTransactionId": "SLMXM0K7AY1378",
+      "orderStatus": "Pending",
+      "estimatedDeliveryDate": "2026-12-17",
+      "timeline": [
+        {
+          "status": "Pending",
+          "timestamp": "2026-12-13T15:43:45.659Z",
+          "note": "Order placed via PayU Gateway"
+        }
+      ]
+    },
+    {
+      "id": "ord-mxm0i3an",
+      "orderNumber": "SL-692941",
+      "createdAt": "2026-12-13T15:42:07.151Z",
+      "customer": {
+        "fullName": "Test User",
+        "phone": "9876543210",
+        "email": "test@specslook.com",
+        "addressLine1": "Delhi",
+        "addressLine2": "",
+        "city": "Delhi",
+        "state": "Delhi",
+        "pinCode": "110001",
+        "country": "India"
+      },
+      "items": [
+        {
+          "productId": "test",
+          "productName": "Test Frame",
+          "image": "",
+          "price": 1999,
+          "quantity": 1,
+          "total": 1999
+        }
+      ],
+      "subtotal": 1999,
+      "discount": 200,
+      "couponCode": "SPECS10",
+      "shippingFee": 0,
+      "total": 1799,
+      "paymentMethod": "payu",
+      "paymentStatus": "Pending",
+      "paymentTransactionId": "SLMXM0I3AM1524",
+      "orderStatus": "Pending",
+      "estimatedDeliveryDate": "2026-12-17",
+      "timeline": [
+        {
+          "status": "Pending",
+          "timestamp": "2026-12-13T15:42:07.151Z",
+          "note": "Order placed via PayU Gateway"
+        }
+      ]
+    },
+    {
       "id": "ord-mxgb8ql9",
       "orderNumber": "SL-234990",
       "createdAt": "2026-12-09T15:56:09.502Z",
@@ -2107,7 +2278,7 @@
       "maxDiscount": 1500,
       "isActive": true,
       "expiryDate": "2026-12-31",
-      "usageCount": 85
+      "usageCount": 88
     },
     {
       "id": "coup-02",
@@ -2400,6 +2571,28 @@
       "totalSpent": 3048,
       "lastOrderDate": "2026-12-09",
       "createdAt": "2026-12-09"
+    },
+    {
+      "id": "cust-mxm0i3an",
+      "name": "Test User",
+      "email": "test@specslook.com",
+      "phone": "9876543210",
+      "city": "Delhi",
+      "ordersCount": 2,
+      "totalSpent": 3598,
+      "lastOrderDate": "2026-12-13",
+      "createdAt": "2026-12-13"
+    },
+    {
+      "id": "cust-mxm0tifd",
+      "name": "Hardik Gogia",
+      "email": "hardik@specslook.com",
+      "phone": "9876543210",
+      "city": "Gurugram",
+      "ordersCount": 2,
+      "totalSpent": 2798,
+      "lastOrderDate": "2026-12-13",
+      "createdAt": "2026-12-13"
     }
   ],
   "reviews": [
@@ -2437,8 +2630,8 @@
   "admin": {
     "id": "admin-01",
     "username": "honeygogia",
-    "passwordSalt": "a6ed5187c2b4b353ca1259742d6085d1",
-    "passwordHash": "f133c8254f7234e3c9c43a6adde237ef5e2f8bf95720de0df0e523a0eeb88829deb3cda21d7404ec9c1bcde0d632b152787934ad38d04433d13073a5139e9b34",
+    "passwordSalt": "52367aab1cb20b219ed988d069d9373b",
+    "passwordHash": "ea894e20256e8e317ba7a619c1bb7bdd776e87a7e2ed987f440f4f4825f92f7f3f6ce208a265252fc04d5d977c5b13e37ad1ced85b1af0429c70ffd2c4eb1db4",
     "role": "superadmin",
     "name": "Honey Gogia",
     "email": "honeygogia@specslook.com"
