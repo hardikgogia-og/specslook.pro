@@ -134,7 +134,7 @@ export const ProductDetailView: React.FC = () => {
 
         updateSEO({
           title: `${found.name} | Specslook Eyewear`,
-          description: found.shortDescription || found.description || `Shop ${found.name} handcrafted with Japanese titanium & Italian acetate. Express insured shipping & 14-day doorstep returns.`,
+          description: found.shortDescription || found.description || `Shop ${found.name} handcrafted with Japanese titanium & Italian acetate. Express insured shipping & 7-day doorstep returns.`,
           canonicalPath: `/product/${found.slug}/`,
           ogImage: found.images?.[0],
           ogType: 'product',
@@ -393,7 +393,7 @@ export const ProductDetailView: React.FC = () => {
               </div>
               <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-xs">
                 <RotateCcw className="w-5 h-5 text-red-600 mx-auto mb-1" />
-                <div className="text-[11px] font-bold text-neutral-900 uppercase">14-Day Free Returns</div>
+                <div className="text-[11px] font-bold text-neutral-900 uppercase">7-Day Free Returns</div>
                 <div className="text-[10px] text-neutral-500">Doorstep pickup</div>
               </div>
               <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-xs">
@@ -692,7 +692,7 @@ export const ProductDetailView: React.FC = () => {
                     <span className="bg-emerald-600 text-white text-[9px] px-1.5 py-0.2 rounded-xs font-semibold">100% SECURE</span>
                   </div>
                   <div className="text-[11px] text-emerald-800">
-                    Fast, encrypted checkout with complimentary insured express shipping &amp; 14-day returns.
+                    Fast, encrypted checkout with complimentary insured express shipping &amp; 7-day returns.
                   </div>
                 </div>
               </div>

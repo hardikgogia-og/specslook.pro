@@ -228,7 +228,7 @@ export const AboutView: React.FC = () => {
                 <div className="text-red-500 text-[10px] font-black uppercase tracking-widest">NATIONWIDE ACCESS</div>
                 <h3 className="text-sm font-extrabold uppercase mt-1">Live Outside Gurugram?</h3>
                 <p className="text-xs text-neutral-400 mt-2">
-                  Enjoy Free Express Shipping, Home Try-On Kits, and 14-day zero-risk returns everywhere across India.
+                  Enjoy Free Express Shipping, Home Try-On Kits, and 7-day zero-risk returns everywhere across India.
                 </p>
               </div>
               <button
@@ -262,7 +262,7 @@ export const AboutView: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             <div className="border border-neutral-800 p-5 rounded-xs space-y-2 bg-neutral-900/60">
-              <div className="text-red-500 font-black text-xs uppercase tracking-wider">01. 14-Day Zero-Risk Trial</div>
+              <div className="text-red-500 font-black text-xs uppercase tracking-wider">01. 7-Day Zero-Risk Trial</div>
               <p className="text-xs text-neutral-400 leading-relaxed">
                 Test your frames at home or work. If the fit, optical alignment, or style is not completely perfect, return with zero hassle.
               </p>

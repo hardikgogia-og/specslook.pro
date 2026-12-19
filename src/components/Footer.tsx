@@ -26,7 +26,7 @@ export const Footer: React.FC = () => {
               <RotateCcw className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="text-white font-bold text-xs uppercase tracking-wider">14-Day Free Returns</h4>
+              <h4 className="text-white font-bold text-xs uppercase tracking-wider">7-Day Free Returns</h4>
               <p className="text-xs text-neutral-400 mt-1">Hassle-free doorstep pickup & complete exchanges.</p>
             </div>
           </div>
@@ -421,7 +421,7 @@ export const Footer: React.FC = () => {
             100% Genuine Eyewear
           </span>
           <span className="bg-neutral-900 px-2 py-1 rounded-xs border border-neutral-800 font-semibold text-neutral-300">
-            14-Day Free Returns
+            7-Day Free Returns
           </span>
         </div>
       </div>

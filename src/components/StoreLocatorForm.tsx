@@ -245,7 +245,7 @@ export const StoreLocatorForm: React.FC<StoreLocatorFormProps> = ({ variant = 'c
                   <span>Doorstep Optical Concierge For {cityName}</span>
                 </div>
                 <p className="text-xs text-neutral-300 leading-relaxed">
-                  While our primary company-owned Boutiques & Mini Studios (SL1 through SL5) are located in Gurugram, Specslook provides <strong>Complimentary Express Air Delivery</strong>, <strong>Doorstep Try-On Kits</strong>, and <strong>14-Day Zero-Risk Return Guarantees</strong> across {cityName} and nationwide.
+                  While our primary company-owned Boutiques & Mini Studios (SL1 through SL5) are located in Gurugram, Specslook provides <strong>Complimentary Express Air Delivery</strong>, <strong>Doorstep Try-On Kits</strong>, and <strong>7-Day Zero-Risk Return Guarantees</strong> across {cityName} and nationwide.
                 </p>
                 <div className="p-3 bg-neutral-900 border border-neutral-800 text-xs text-neutral-400 space-y-1">
                   <div className="font-semibold text-white">Direct Concierge Assistance:</div>

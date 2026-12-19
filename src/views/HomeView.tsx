@@ -570,7 +570,7 @@ export const HomeView: React.FC = () => {
             <div className="p-6 bg-neutral-950/90 border-t-2 border-[#00DF1D] rounded-xs space-y-2 backdrop-blur-xs">
               <div className="flex items-center gap-2 text-[#00DF1D] font-black text-sm uppercase tracking-wider">
                 <ShieldCheck className="w-4 h-4 text-[#00DF1D]" />
-                14-Day Free Returns
+                7-Day Free Returns
               </div>
               <h3 className="text-base font-black uppercase text-white">Risk-Free Guarantee</h3>
               <p className="text-xs text-neutral-400 leading-relaxed">

@@ -60,7 +60,7 @@ export const TermsView: React.FC = () => {
           </div>
           <div className="p-4 bg-neutral-50 border border-neutral-200/80 rounded-xs">
             <RotateCcw className="w-5 h-5 text-red-600 mb-2" />
-            <h4 className="font-bold text-xs uppercase tracking-wider text-neutral-900">14-Day Returns</h4>
+            <h4 className="font-bold text-xs uppercase tracking-wider text-neutral-900">7-Day Returns</h4>
             <p className="text-[11px] text-neutral-600 mt-1">Hassle-free exchange on unused frames and lens power accuracy guarantee.</p>
           </div>
           <div className="p-4 bg-neutral-50 border border-neutral-200/80 rounded-xs">
@@ -122,7 +122,7 @@ export const TermsView: React.FC = () => {
               <strong>2. Post-Checkout Prescription Submission:</strong> If you select &quot;Provide Prescription Later&quot; during checkout, you may upload your doctor&apos;s slip via our secure portal or send it via WhatsApp to our Optometrist Concierge at <strong>+91 83688 53448</strong> within 7 days.
             </p>
             <p>
-              <strong>3. Power Verification & Free Power Re-Craft:</strong> If you experience optical adaptation difficulty or if our lab surfacing deviates from your verified slip, Specslook will re-craft and replace your lenses free of charge within 14 days of delivery.
+              <strong>3. Power Verification & Free Power Re-Craft:</strong> If you experience optical adaptation difficulty or if our lab surfacing deviates from your verified slip, Specslook will re-craft and replace your lenses free of charge within 7 days of delivery.
             </p>
           </div>
         </section>
@@ -170,11 +170,11 @@ export const TermsView: React.FC = () => {
         <section className="space-y-4 text-neutral-700 leading-relaxed border-t border-neutral-100 pt-8">
           <h2 className="text-xl sm:text-2xl font-black text-neutral-950 uppercase tracking-tight flex items-center gap-2.5">
             <span className="text-red-600 text-sm font-mono">06.</span>
-            <span>14-Day Return Policy & 1-Year Limited Warranty</span>
+            <span>7-Day Return Policy & 1-Year Limited Warranty</span>
           </h2>
           <div className="space-y-3 text-sm text-neutral-600">
             <p>
-              <strong>14-Day Frame Return & Exchange:</strong> If you are not completely satisfied with the aesthetic fit, style, or comfort of your frame, you may initiate a return or exchange within 14 days of delivery. The item must be returned in unworn condition, in its original hardshell case, accompanied by the microfibre cleaning cloth and invoice.
+              <strong>7-Day Frame Return & Exchange:</strong> If you are not completely satisfied with the aesthetic fit, style, or comfort of your frame, you may initiate a return or exchange within 7 days of delivery. The item must be returned in unworn condition, in its original hardshell case, accompanied by the microfibre cleaning cloth and invoice.
             </p>
             <p>
               <strong>1-Year Manufacturer Warranty:</strong> All Specslook frames carry a comprehensive 12-month manufacturer warranty covering hinge breakage, soldering fractures, and plating peeling under normal usage. The warranty excludes accidental drops, vehicular crushing, deep lens scratching caused by abrasive fabrics, or chemical exposure.

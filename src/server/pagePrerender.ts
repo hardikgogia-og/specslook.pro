@@ -950,7 +950,7 @@ export function renderStaticPageHtml(
         <h3 class="font-bold text-neutral-900 text-base">2. 1-Year Craftsmanship Warranty</h3>
         <p>Every Specslook titanium and acetate frame is backed by a 1-year warranty against manufacturing defects.</p>
         <h3 class="font-bold text-neutral-900 text-base">3. Returns &amp; Exchanges</h3>
-        <p>Non-custom items can be returned within 14 days of delivery in pristine original packaging.</p>
+        <p>Non-custom items can be returned within 7 days of delivery in pristine original packaging.</p>
       </div>
     `;
   } else if (pageKey === 'privacy') {

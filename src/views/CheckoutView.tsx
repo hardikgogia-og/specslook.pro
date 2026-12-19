@@ -1175,7 +1175,7 @@ export const CheckoutView: React.FC = () => {
               </button>
 
               <div className="pt-2 text-[11px] text-neutral-500 space-y-1 text-center">
-                <p>100% Genuine Eyewear • 14-Day Doorstep Returns • 1-Year Warranty</p>
+                <p>100% Genuine Eyewear • 7-Day Doorstep Returns • 1-Year Warranty</p>
               </div>
             </div>
           </div>
