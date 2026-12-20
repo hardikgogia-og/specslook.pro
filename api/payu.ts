@@ -1,14 +1,86 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import {
-  fetchOrderFromFirestore,
-  notifyPaymentFailed,
-  notifyPaymentPending,
-  notifyPaymentSuccess,
-  notifyPaymentVerificationIssue,
-} from './_email/service';
-import type { EmailOrderSnapshot } from './_email/types';
+
+const MAIL_BRAND = {
+  logo: 'https://www.specslook.com/shop-logopng-white.png',
+  tracking: 'https://www.specslook.com/tracking/',
+  checkout: 'https://www.specslook.com/checkout/',
+  admin: 'https://www.specslook.com/admin/',
+  supportEmail: 'info@specslook.com',
+  supportPhone: '+91 83688 53448',
+  defaultFrom: 'Specslook Orders <orders@specslook.com>',
+  verifiedFallbackFrom: 'Specslook Orders <orders@send.specslook.com>',
+  fsProject: 'aqueous-reflector-ngmzr',
+  fsDb: 'ai-studio-specslook-d858a67c-a520-49d4-9478-73ef0b8b48b9',
+};
+
+function mailEsc(v: unknown): string {
+  return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function mailInr(n: number): string {
+  const safe = Number.isFinite(n) ? n : 0;
+  return `₹${safe.toLocaleString('en-IN', { minimumFractionDigits: safe % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 })}`;
+}
+
+function mailValid(e?: string): boolean {
+  return Boolean(e && e.length >= 5 && e.length <= 254 && !/[\r\n<>]/.test(e) && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e.trim()));
+}
+
+async function sendStandaloneResend(to: string, subject: string, heading: string, summary: string, rows: Array<[string, string]>, idempotencyKey: string, opts?: { badge?: string; color?: string; ctaLabel?: string; ctaUrl?: string; isAdmin?: boolean }) {
+  const apiKey = (process.env.RESEND_API_KEY || '').trim();
+  if (!apiKey || !mailValid(to)) return;
+  let from = (process.env.ORDER_FROM_EMAIL || MAIL_BRAND.defaultFrom).trim();
+  const color = opts?.color || '#0A0A0A';
+  const rowsHtml = rows.filter(([, v]) => Boolean(v)).map(([k, v]) => `<tr><td style="padding:7px 12px;border-bottom:1px solid #EFEFEF;font-size:11px;font-weight:700;text-transform:uppercase;color:#737373;">${mailEsc(k)}</td><td style="padding:7px 12px;border-bottom:1px solid #EFEFEF;font-size:13px;color:#0A0A0A;">${mailEsc(v)}</td></tr>`).join('');
+  const ctaHtml = opts?.ctaLabel && opts?.ctaUrl ? `<div style="margin-top:20px;"><a href="${mailEsc(opts.ctaUrl)}" style="display:inline-block;background:#0A0A0A;color:#FFF;text-decoration:none;font-size:12px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;padding:12px 24px;">${mailEsc(opts.ctaLabel)}</a></div>` : '';
+  const html = `<!DOCTYPE html><html><body style="margin:0;padding:24px 12px;background:#F4F4F5;font-family:-apple-system,Segoe UI,Arial,sans-serif;"><table width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background:#FFF;border:1px solid #E5E5E5;"><tr><td style="background:#0A0A0A;padding:20px;border-bottom:3px solid #DC2626;text-align:center;"><img src="${MAIL_BRAND.logo}" alt="Specslook" width="140" />${opts?.isAdmin ? '<div style="margin-top:6px;font-size:10px;color:#FCA5A5;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;">Admin Alert</div>' : ''}</td></tr><tr><td style="padding:26px;"><div style="display:inline-block;padding:4px 10px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.1em;background:#F5F5F5;color:${color};border:1px solid #E5E5E5;">${mailEsc(opts?.badge || 'Specslook')}</div><h1 style="margin:12px 0 6px;font-size:21px;font-weight:900;color:#0A0A0A;">${mailEsc(heading)}</h1><p style="margin:0 0 16px;font-size:14px;color:#525252;line-height:1.6;">${mailEsc(summary)}</p><table width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #E5E5E5;background:#FAFAFA;">${rowsHtml}</table>${ctaHtml}</td></tr><tr><td style="background:#0A0A0A;color:#A3A3A3;padding:16px 24px;font-size:11px;">Specslook &bull; Online Prepaid Only (PayU) &bull; Support: ${MAIL_BRAND.supportEmail} &bull; ${MAIL_BRAND.supportPhone} &bull; 7-Day Free Returns</td></tr></table></body></html>`;
+  const text = `${heading}\n${summary}\n\n${rows.filter(([, v]) => Boolean(v)).map(([k, v]) => `${k}: ${v}`).join('\n')}`;
+
+  for (let i = 0; i < 2; i++) {
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
+      body: JSON.stringify({ from, to: [to.trim()], subject, html, text, reply_to: MAIL_BRAND.supportEmail }),
+    });
+    if (r.ok) return;
+    const d = await r.json().catch(() => ({} as any));
+    if (r.status === 403 && from !== MAIL_BRAND.verifiedFallbackFrom && String(d?.message || '').toLowerCase().includes('not verified')) {
+      from = MAIL_BRAND.verifiedFallbackFrom;
+      continue;
+    }
+    break;
+  }
+}
+
+async function fetchFsOrderLite(id: string): Promise<{ id: string; orderNumber: string; total: number; customerName: string; customerEmail: string; customerPhone: string; payStatus: string; createdAt?: string } | null> {
+  const clean = String(id || '').replace(/[^a-zA-Z0-9_\-]/g, '');
+  if (clean.length < 3) return null;
+  try {
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${MAIL_BRAND.fsProject}/databases/${MAIL_BRAND.fsDb}/documents/orders/${encodeURIComponent(clean)}`);
+    if (!r.ok) return null;
+    const d = (await r.json()) as { fields?: Record<string, any> };
+    const f = d?.fields;
+    if (!f) return null;
+    return {
+      id: clean,
+      orderNumber: f.txnid?.stringValue || clean,
+      total: Number(f.total?.integerValue ?? f.total?.doubleValue ?? 0) || 0,
+      customerName: f.custName?.stringValue || 'Valued Customer',
+      customerEmail: f.custEmail?.stringValue || '',
+      customerPhone: f.custPhone?.stringValue || '',
+      payStatus: (f.payStatus?.stringValue || 'pending').toLowerCase(),
+      createdAt: f.createdAt?.timestampValue,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function getAdminMailList(): string[] {
+  return (process.env.ADMIN_NOTIFICATION_EMAIL || '').split(',').map((e) => e.trim()).filter(mailValid);
+}
 
 const DEFAULT_COUPONS = [
   {
@@ -404,54 +476,32 @@ export default async function handler(req: any, res: any) {
 
       // Lookup authoritative order record from Firestore REST if available
       const fsOrder =
-        (orderId ? await fetchOrderFromFirestore(orderId) : null) ||
-        (txnid ? await fetchOrderFromFirestore(txnid) : null);
+        (orderId ? await fetchFsOrderLite(orderId) : null) ||
+        (txnid ? await fetchFsOrderLite(txnid) : null);
 
-      const snapshot: EmailOrderSnapshot = fsOrder
-        ? {
-            ...fsOrder,
-            transactionId: txnid || fsOrder.transactionId,
-            mihpayid: mihpayid || fsOrder.mihpayid,
-            paymentMode: paymentMode || fsOrder.paymentMode,
-          }
-        : {
-            id: orderId || txnid,
-            orderNumber: orderNumber || txnid,
-            createdAt: new Date().toISOString(),
-            customerName: String(payload.firstname || 'Valued Customer').trim(),
-            customerEmail: String(payload.email || '').trim(),
-            customerPhone: String(payload.phone || '').trim() || undefined,
-            items: [
-              {
-                productName: String(payload.productinfo || 'Specslook Luxury Eyewear'),
-                price: Number.isFinite(numericAmount) ? numericAmount : 0,
-                quantity: 1,
-                total: Number.isFinite(numericAmount) ? numericAmount : 0,
-              },
-            ],
-            subtotal: Number.isFinite(numericAmount) ? numericAmount : 0,
-            discount: 0,
-            shippingFee: 0,
-            total: Number.isFinite(numericAmount) ? numericAmount : 0,
-            paymentMethod: 'payu',
-            paymentStatus: 'Pending',
-            transactionId: txnid || undefined,
-            mihpayid: mihpayid || undefined,
-            paymentMode: paymentMode || undefined,
-            orderStatus: 'Pending',
-          };
+      const custEmail = fsOrder?.customerEmail || String(payload.email || '').trim();
+      const custName = fsOrder?.customerName || String(payload.firstname || 'Valued Customer').trim();
+      const custPhone = fsOrder?.customerPhone || String(payload.phone || '').trim();
+      const ordRef = fsOrder?.orderNumber || orderNumber || txnid;
+      const ordTotal = fsOrder?.total || (Number.isFinite(numericAmount) ? numericAmount : 0);
+      const txnRef = mihpayid || txnid || ordRef;
+      const admins = getAdminMailList();
 
-      // Invalid PayU hash: NEVER send paid confirmation; alert admin for verification
+      // Invalid PayU hash: NEVER send paid confirmation; alert admin
       if (!verified) {
-        await notifyPaymentVerificationIssue({
-          order: fsOrder,
-          orderId,
-          transactionId: txnid,
-          payuStatus,
-          receivedAmount: amount,
-          reason: 'PayU callback signature verification failed (invalid hash). Order was not marked paid or failed.',
-        }).catch(() => {});
-
+        await Promise.all(
+          admins.map((a) =>
+            sendStandaloneResend(
+              a,
+              `[ADMIN] Payment Verification Issue: ${ordRef}`,
+              'Payment Verification Issue',
+              'PayU callback signature verification failed (invalid hash). Order was not marked paid or failed.',
+              [['Order ID', orderId || ordRef], ['Txn ID', txnid], ['Reported Status', payuStatus], ['Reported Amount', amount]],
+              `payu-badhash:${txnid || orderId}:${a}`,
+              { badge: 'Verification Alert', color: '#991B1B', ctaLabel: 'Open Admin', ctaUrl: MAIL_BRAND.admin, isAdmin: true }
+            )
+          )
+        ).catch(() => {});
         res.statusCode = 302;
         res.setHeader(
           'Location',
@@ -462,15 +512,19 @@ export default async function handler(req: any, res: any) {
 
       // Amount mismatch against authoritative Firestore order record
       if (fsOrder && Number.isFinite(numericAmount) && Math.abs(numericAmount - fsOrder.total) > 0.05) {
-        await notifyPaymentVerificationIssue({
-          order: fsOrder,
-          orderId,
-          transactionId: txnid,
-          payuStatus,
-          receivedAmount: amount,
-          reason: `PayU amount mismatch: received ₹${numericAmount}, expected ₹${fsOrder.total}.`,
-        }).catch(() => {});
-
+        await Promise.all(
+          admins.map((a) =>
+            sendStandaloneResend(
+              a,
+              `[ADMIN] Payment Amount Mismatch: ${ordRef}`,
+              'Payment Amount Mismatch',
+              `Received ₹${numericAmount}, expected ₹${fsOrder.total}. Manually verify in PayU before fulfilling.`,
+              [['Order ID', ordRef], ['Txn ID', txnid], ['Expected', mailInr(fsOrder.total)], ['Received', mailInr(numericAmount)]],
+              `payu-mismatch:${txnid || orderId}:${a}`,
+              { badge: 'Verification Alert', color: '#991B1B', ctaLabel: 'Open Admin', ctaUrl: MAIL_BRAND.admin, isAdmin: true }
+            )
+          )
+        ).catch(() => {});
         res.statusCode = 302;
         res.setHeader(
           'Location',
@@ -479,17 +533,33 @@ export default async function handler(req: any, res: any) {
         return res.end();
       }
 
-      // Verified SUCCESS (supports retry & delayed confirmation detection)
+      // Verified SUCCESS
       if (payuStatus === 'success') {
-        const prevPay = (fsOrder?.paymentStatus || '').toLowerCase();
-        const isRetry = prevPay === 'failed';
-        const isDelayed =
-          prevPay === 'pending' &&
-          Boolean(fsOrder?.createdAt && Date.now() - new Date(fsOrder.createdAt).getTime() > 5 * 60 * 1000);
-
-        await notifyPaymentSuccess(snapshot, { isRetry, isDelayed }).catch((err) => {
-          console.error('[payu] Email success dispatch error:', err);
-        });
+        const isRetry = fsOrder?.payStatus === 'failed';
+        const isDelayed = fsOrder?.payStatus === 'pending' && Boolean(fsOrder?.createdAt && Date.now() - new Date(fsOrder.createdAt).getTime() > 5 * 60 * 1000);
+        const heading = isRetry ? 'Payment Retry Confirmed' : isDelayed ? 'Order Confirmed After Verification' : `Thank You, ${custName.split(/\s+/)[0]}`;
+        await Promise.all([
+          sendStandaloneResend(
+            custEmail,
+            `Order Confirmed: ${ordRef} | Specslook`,
+            heading,
+            `Your online prepaid payment of ${mailInr(ordTotal)} via PayU has been verified.`,
+            [['Order Number', ordRef], ['Amount Paid', mailInr(ordTotal)], ['Transaction Ref', txnRef], ['Payment Method', `Online Prepaid (PayU${paymentMode ? ` • ${paymentMode}` : ''})`], ['Status', 'Paid & Verified']],
+            `payu-confirm:${ordRef}:${custEmail}`,
+            { badge: 'Order Confirmed', color: '#065F46', ctaLabel: 'Track Your Order', ctaUrl: MAIL_BRAND.tracking }
+          ),
+          ...admins.map((a) =>
+            sendStandaloneResend(
+              a,
+              `[ADMIN] New Paid Order: ${ordRef} (${mailInr(ordTotal)})`,
+              'New Paid Order Verified',
+              `Verified PayU payment received from ${custName}.`,
+              [['Order Number', ordRef], ['Customer', custName], ['Email', custEmail], ['Phone', custPhone], ['Total', mailInr(ordTotal)], ['Txn Ref', txnRef]],
+              `payu-admin-paid:${ordRef}:${a}`,
+              { badge: 'New Paid Order', color: '#065F46', ctaLabel: 'Open Admin', ctaUrl: MAIL_BRAND.admin, isAdmin: true }
+            )
+          ),
+        ]).catch(() => {});
 
         res.statusCode = 302;
         res.setHeader(
@@ -499,12 +569,30 @@ export default async function handler(req: any, res: any) {
         return res.end();
       }
 
-      // Verified PENDING / IN PROGRESS — do not mark failed, tell customer not to pay again
+      // Verified PENDING
       if (payuStatus === 'pending' || payuStatus.includes('progress')) {
-        await notifyPaymentPending(
-          snapshot,
-          errorMessage || 'PayU reported payment is still pending verification.'
-        ).catch(() => {});
+        await Promise.all([
+          sendStandaloneResend(
+            custEmail,
+            `Payment Pending Verification — ${ordRef} | Specslook`,
+            'Payment Verification In Progress',
+            'We are confirming your transaction with PayU. Please do NOT make another payment until this status is confirmed.',
+            [['Order Number', ordRef], ['Amount', mailInr(ordTotal)], ['Txn Ref', txnRef], ['Status', 'Pending Verification']],
+            `payu-pending:${txnRef}:${custEmail}`,
+            { badge: 'Verification Pending', color: '#92400E', ctaLabel: 'Check Order Status', ctaUrl: MAIL_BRAND.tracking }
+          ),
+          ...admins.map((a) =>
+            sendStandaloneResend(
+              a,
+              `[ADMIN] Payment Pending: ${ordRef}`,
+              'PayU Payment Pending',
+              'Transaction awaiting verification. Do not fulfill yet.',
+              [['Order Number', ordRef], ['Customer', custName], ['Total', mailInr(ordTotal)], ['Txn Ref', txnRef]],
+              `payu-admin-pending:${txnRef}:${a}`,
+              { badge: 'Pending', color: '#92400E', ctaLabel: 'Open Admin', ctaUrl: MAIL_BRAND.admin, isAdmin: true }
+            )
+          ),
+        ]).catch(() => {});
 
         res.statusCode = 302;
         res.setHeader(
@@ -514,16 +602,35 @@ export default async function handler(req: any, res: any) {
         return res.end();
       }
 
-      // Verified genuine FAILURE / CANCELLED
-      await notifyPaymentFailed(
-        snapshot,
-        errorMessage || 'Payment was cancelled or declined by PayU.'
-      ).catch(() => {});
+      // Verified FAILURE
+      const failReason = errorMessage || 'Payment was cancelled or declined by PayU.';
+      await Promise.all([
+        sendStandaloneResend(
+          custEmail,
+          `Payment Unsuccessful — ${ordRef} | Specslook`,
+          'We Could Not Complete Your Payment',
+          'Your online PayU payment was not completed. If debited, your bank normally reverses it within 3–5 business days.',
+          [['Order Ref', ordRef], ['Amount', mailInr(ordTotal)], ['Txn Ref', txnRef], ['Details', failReason]],
+          `payu-failed:${txnRef}:${custEmail}`,
+          { badge: 'Payment Failed', color: '#991B1B', ctaLabel: 'Return to Checkout', ctaUrl: MAIL_BRAND.checkout }
+        ),
+        ...admins.map((a) =>
+          sendStandaloneResend(
+            a,
+            `[ADMIN] Payment Failed: ${ordRef}`,
+            'PayU Payment Failed',
+            failReason,
+            [['Order Ref', ordRef], ['Customer', custName], ['Total', mailInr(ordTotal)], ['Txn Ref', txnRef]],
+            `payu-admin-failed:${txnRef}:${a}`,
+            { badge: 'Failed', color: '#991B1B', ctaLabel: 'Open Admin', ctaUrl: MAIL_BRAND.admin, isAdmin: true }
+          )
+        ),
+      ]).catch(() => {});
 
       res.statusCode = 302;
       res.setHeader(
         'Location',
-        `${baseUrl}/checkout/?paymentStatus=failure&orderId=${encodeURIComponent(orderId)}&txnid=${encodeURIComponent(txnid)}&reason=${encodeURIComponent(errorMessage || 'Payment was cancelled or failed')}`
+        `${baseUrl}/checkout/?paymentStatus=failure&orderId=${encodeURIComponent(orderId)}&txnid=${encodeURIComponent(txnid)}&reason=${encodeURIComponent(failReason)}`
       );
       return res.end();
     } catch {

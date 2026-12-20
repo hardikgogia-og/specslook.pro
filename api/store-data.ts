@@ -1,11 +1,59 @@
 import fs from 'fs';
 import path from 'path';
-import {
-  fetchOrderFromFirestore,
-  notifyOrderStatusChange,
-  notifyRefundEvent,
-  orderToEmailSnapshot,
-} from './_email/service';
+
+function mailEsc(v: unknown): string {
+  return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function mailValid(e?: string): boolean {
+  return Boolean(e && e.length >= 5 && e.length <= 254 && !/[\r\n<>]/.test(e) && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e.trim()));
+}
+
+async function sendOrderStatusMailStandalone(opts: {
+  to: string;
+  orderNumber: string;
+  status: string;
+  courier?: string;
+  tracking?: string;
+  trackingUrl?: string;
+  note?: string;
+}) {
+  const apiKey = (process.env.RESEND_API_KEY || '').trim();
+  if (!apiKey || !mailValid(opts.to)) return;
+  const s = opts.status.toLowerCase().replace(/[\s-]+/g, '_');
+  const labels: Record<string, { subject: string; heading: string; sub: string; color: string }> = {
+    processing: { subject: `Order ${opts.orderNumber} Is Being Processed | Specslook`, heading: 'Your Order Is Being Crafted', sub: `Our optical lab has started processing order ${opts.orderNumber}.`, color: '#171717' },
+    lens_fitting: { subject: `Order ${opts.orderNumber} Is Being Processed | Specslook`, heading: 'Your Lenses Are Being Fitted', sub: `Precision lenses are being fitted for order ${opts.orderNumber}.`, color: '#171717' },
+    packed: { subject: `Order ${opts.orderNumber} Is Packed | Specslook`, heading: 'Packed & Ready for Dispatch', sub: `Order ${opts.orderNumber} passed inspection and is packed.`, color: '#171717' },
+    shipped: { subject: `Shipped: Order ${opts.orderNumber} | Specslook`, heading: 'Your Eyewear Is On the Way', sub: `Order ${opts.orderNumber} shipped${opts.courier ? ` via ${opts.courier}` : ''}${opts.tracking ? ` (AWB: ${opts.tracking})` : ''}.`, color: '#065F46' },
+    out_for_delivery: { subject: `Out for Delivery: Order ${opts.orderNumber} | Specslook`, heading: 'Arriving Today', sub: `Your prepaid order ${opts.orderNumber} is out for delivery.`, color: '#065F46' },
+    delivered: { subject: `Delivered: Order ${opts.orderNumber} | Specslook`, heading: 'Your Order Has Been Delivered', sub: `Enjoy your Specslook eyewear! Protected by 7-Day Free Returns.`, color: '#065F46' },
+    delayed: { subject: `Delivery Update: Order ${opts.orderNumber} | Specslook`, heading: 'Update on Your Delivery Timeline', sub: opts.note || `Order ${opts.orderNumber} is experiencing a slight delay.`, color: '#92400E' },
+    on_hold: { subject: `Order ${opts.orderNumber} Is On Hold | Specslook`, heading: 'Your Order Is On Hold', sub: opts.note || `Please contact concierge regarding order ${opts.orderNumber}.`, color: '#92400E' },
+    cancelled: { subject: `Order Cancelled: ${opts.orderNumber} | Specslook`, heading: 'Your Order Has Been Cancelled', sub: opts.note || `Order ${opts.orderNumber} has been cancelled.`, color: '#991B1B' },
+  };
+  const meta = labels[s];
+  if (!meta) return;
+  const trackUrl = opts.trackingUrl || 'https://www.specslook.com/tracking/';
+  let from = (process.env.ORDER_FROM_EMAIL || 'Specslook Orders <orders@specslook.com>').trim();
+  const fallbackFrom = 'Specslook Orders <orders@send.specslook.com>';
+  const html = `<!DOCTYPE html><html><body style="margin:0;padding:24px 12px;background:#F4F4F5;font-family:-apple-system,Segoe UI,Arial,sans-serif;"><table width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background:#FFF;border:1px solid #E5E5E5;"><tr><td style="background:#0A0A0A;padding:20px;border-bottom:3px solid #DC2626;text-align:center;"><img src="https://www.specslook.com/shop-logopng-white.png" alt="Specslook" width="140" /></td></tr><tr><td style="padding:26px;"><h1 style="margin:0 0 8px;font-size:21px;font-weight:900;color:${meta.color};">${mailEsc(meta.heading)}</h1><p style="margin:0 0 16px;font-size:14px;color:#525252;">${mailEsc(meta.sub)}</p>${opts.courier || opts.tracking ? `<div style="padding:12px;background:#FAFAFA;border:1px solid #E5E5E5;font-size:13px;margin-bottom:16px;">${opts.courier ? `<div><strong>Courier:</strong> ${mailEsc(opts.courier)}</div>` : ''}${opts.tracking ? `<div><strong>Tracking #:</strong> ${mailEsc(opts.tracking)}</div>` : ''}</div>` : ''}<a href="${mailEsc(trackUrl)}" style="display:inline-block;background:#0A0A0A;color:#FFF;text-decoration:none;font-size:12px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;padding:12px 24px;">Track Your Order</a></td></tr><tr><td style="background:#0A0A0A;color:#A3A3A3;padding:16px 24px;font-size:11px;">Specslook &bull; info@specslook.com &bull; +91 83688 53448 &bull; 7-Day Free Returns</td></tr></table></body></html>`;
+  const key = `ord-${s}:${opts.orderNumber}:${opts.tracking || 'std'}`.slice(0, 120);
+  for (let i = 0; i < 2; i++) {
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'Idempotency-Key': key },
+      body: JSON.stringify({ from, to: [opts.to.trim()], subject: meta.subject, html, text: `${meta.heading} — ${opts.orderNumber}\n${meta.sub}\nTrack: ${trackUrl}`, reply_to: 'info@specslook.com' }),
+    });
+    if (r.ok) return;
+    const d = await r.json().catch(() => ({} as any));
+    if (r.status === 403 && from !== fallbackFrom && String(d?.message || '').toLowerCase().includes('not verified')) {
+      from = fallbackFrom;
+      continue;
+    }
+    break;
+  }
+}
 
 const defaultStores = [
   {
@@ -489,35 +537,31 @@ export default async function handler(req: any, res: any) {
         };
         runtimeOrders.set(orderId, updated);
 
-        // Dispatch transactional lifecycle email (and refund email if provided)
+        // Dispatch standalone transactional lifecycle email via Resend REST
         try {
-          const fsSnapshot = await fetchOrderFromFirestore(orderId);
-          const snapshot = fsSnapshot
-            ? {
-                ...fsSnapshot,
-                orderStatus: newStatus,
-                courierName: courier || fsSnapshot.courierName,
-                trackingNumber: tracking || fsSnapshot.trackingNumber,
-                trackingUrl: updated.trackingUrl || fsSnapshot.trackingUrl,
+          const prevNorm = previousStatus.toLowerCase().replace(/[\s-]+/g, '_');
+          const nextNorm = newStatus.toLowerCase().replace(/[\s-]+/g, '_');
+          if (!prevNorm || prevNorm !== nextNorm || nextNorm === 'shipped') {
+            let custEmail = String(updated.customer?.email || '').trim();
+            let ordRef = String(updated.orderNumber || orderId);
+            if (!custEmail) {
+              const fsRes = await fetch(`https://firestore.googleapis.com/v1/projects/aqueous-reflector-ngmzr/databases/ai-studio-specslook-d858a67c-a520-49d4-9478-73ef0b8b48b9/documents/orders/${encodeURIComponent(orderId)}`).catch(() => null);
+              if (fsRes?.ok) {
+                const fsData = await fsRes.json().catch(() => null);
+                custEmail = fsData?.fields?.custEmail?.stringValue || '';
+                ordRef = fsData?.fields?.txnid?.stringValue || ordRef;
               }
-            : orderToEmailSnapshot(updated);
-
-          await notifyOrderStatusChange({
-            order: snapshot,
-            newStatus,
-            previousStatus: previousStatus || undefined,
-            note: body.note ? String(body.note).slice(0, 500) : undefined,
-            reason: body.reason ? String(body.reason).slice(0, 500) : undefined,
-          }).catch((err) => console.warn('[store-data] Order email trigger note:', err));
-
-          if (body.refund && typeof body.refund === 'object') {
-            const refundType = String(body.refund.type || '').trim().toLowerCase();
-            if (['initiated', 'processed', 'failed', 'partial', 'delay'].includes(refundType)) {
-              await notifyRefundEvent({
-                order: snapshot,
-                type: refundType as 'initiated' | 'processed' | 'failed' | 'partial' | 'delay',
-                refund: body.refund,
-              }).catch((err) => console.warn('[store-data] Refund email trigger note:', err));
+            }
+            if (custEmail) {
+              await sendOrderStatusMailStandalone({
+                to: custEmail,
+                orderNumber: ordRef,
+                status: newStatus,
+                courier: courier || updated.courierName,
+                tracking: tracking || updated.trackingNumber,
+                trackingUrl: updated.trackingUrl,
+                note: body.reason || body.note,
+              }).catch(() => {});
             }
           }
         } catch (emailErr) {

@@ -145,14 +145,29 @@ async function defaultResendTransport(
     ...(message.replyTo ? { replyTo: message.replyTo } : {}),
   };
   const requestOptions = message.idempotencyKey ? { idempotencyKey: message.idempotencyKey } : undefined;
-  const response = await client.emails.send(payload, requestOptions);
+  let response = await client.emails.send(payload, requestOptions);
   if (response.error) {
     const statusCode = (response.error as any).statusCode;
+    const msg = response.error.message || 'Resend API error';
+    if (
+      statusCode === 403 &&
+      msg.toLowerCase().includes('not verified') &&
+      !payload.from.includes('@send.specslook.com')
+    ) {
+      response = await client.emails.send(
+        { ...payload, from: 'Specslook Orders <orders@send.specslook.com>' },
+        requestOptions
+      );
+      if (!response.error) {
+        return { id: response.data?.id };
+      }
+    }
+    const finalStatus = (response.error as any)?.statusCode;
     return {
       error: {
-        message: response.error.message || 'Resend API error',
-        statusCode: typeof statusCode === 'number' ? statusCode : undefined,
-        name: response.error.name,
+        message: response.error?.message || msg,
+        statusCode: typeof finalStatus === 'number' ? finalStatus : undefined,
+        name: response.error?.name,
       },
     };
   }
