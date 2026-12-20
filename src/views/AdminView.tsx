@@ -730,10 +730,12 @@ export const AdminView: React.FC = () => {
       }
       await fetch('/api/orders', {
         method: 'PUT',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           orderId: ord.docId,
           status: nextStatus,
+          previousStatus: ord.status,
           courier: ord.courier || '',
           tracking: ord.tracking || ''
         })
@@ -777,10 +779,12 @@ export const AdminView: React.FC = () => {
       }
       await fetch('/api/orders', {
         method: 'PUT',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           orderId: ord.docId,
           status: 'shipped',
+          previousStatus: ord.status,
           courier,
           tracking
         })
@@ -831,10 +835,12 @@ export const AdminView: React.FC = () => {
       }
       await fetch('/api/orders', {
         method: 'PUT',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           orderId: fsStatusTarget.docId,
           status: fsNewStatus,
+          previousStatus: fsStatusTarget.status,
           courier,
           tracking
         })

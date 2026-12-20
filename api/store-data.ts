@@ -1,5 +1,11 @@
 import fs from 'fs';
 import path from 'path';
+import {
+  fetchOrderFromFirestore,
+  notifyOrderStatusChange,
+  notifyRefundEvent,
+  orderToEmailSnapshot,
+} from './_email/service';
 
 const defaultStores = [
   {
@@ -453,14 +459,25 @@ export default async function handler(req: any, res: any) {
       const tracking = String(body.tracking || '').trim();
 
       if (orderId) {
-        const existing = runtimeOrders.get(orderId) || (db?.orders || []).find((o: any) => o.id === orderId || o.orderNumber === orderId || o.paymentTransactionId === orderId) || {};
+        const existingLocal =
+          runtimeOrders.get(orderId) ||
+          (db?.orders || []).find(
+            (o: any) => o.id === orderId || o.orderNumber === orderId || o.paymentTransactionId === orderId
+          ) ||
+          null;
+        const previousStatus = String(body.previousStatus || existingLocal?.orderStatus || existingLocal?.status || '').trim();
+        const existing = existingLocal || {};
         const updated = {
           ...existing,
           id: orderId,
           orderStatus: newStatus,
           courierName: courier || existing.courierName,
           trackingNumber: tracking || existing.trackingNumber,
-          trackingUrl: tracking ? (courier.toLowerCase().includes('bluedart') ? `https://www.bluedart.com/tracking?trackNumber=${tracking}` : `https://www.google.com/search?q=${encodeURIComponent(courier + ' tracking ' + tracking)}`) : existing.trackingUrl,
+          trackingUrl: tracking
+            ? (courier.toLowerCase().includes('bluedart')
+                ? `https://www.bluedart.com/tracking?trackNumber=${encodeURIComponent(tracking)}`
+                : `https://www.google.com/search?q=${encodeURIComponent(courier + ' tracking ' + tracking)}`)
+            : existing.trackingUrl,
           timeline: [
             ...(existing.timeline || []),
             {
@@ -471,6 +488,41 @@ export default async function handler(req: any, res: any) {
           ]
         };
         runtimeOrders.set(orderId, updated);
+
+        // Dispatch transactional lifecycle email (and refund email if provided)
+        try {
+          const fsSnapshot = await fetchOrderFromFirestore(orderId);
+          const snapshot = fsSnapshot
+            ? {
+                ...fsSnapshot,
+                orderStatus: newStatus,
+                courierName: courier || fsSnapshot.courierName,
+                trackingNumber: tracking || fsSnapshot.trackingNumber,
+                trackingUrl: updated.trackingUrl || fsSnapshot.trackingUrl,
+              }
+            : orderToEmailSnapshot(updated);
+
+          await notifyOrderStatusChange({
+            order: snapshot,
+            newStatus,
+            previousStatus: previousStatus || undefined,
+            note: body.note ? String(body.note).slice(0, 500) : undefined,
+            reason: body.reason ? String(body.reason).slice(0, 500) : undefined,
+          }).catch((err) => console.warn('[store-data] Order email trigger note:', err));
+
+          if (body.refund && typeof body.refund === 'object') {
+            const refundType = String(body.refund.type || '').trim().toLowerCase();
+            if (['initiated', 'processed', 'failed', 'partial', 'delay'].includes(refundType)) {
+              await notifyRefundEvent({
+                order: snapshot,
+                type: refundType as 'initiated' | 'processed' | 'failed' | 'partial' | 'delay',
+                refund: body.refund,
+              }).catch((err) => console.warn('[store-data] Refund email trigger note:', err));
+            }
+          }
+        } catch (emailErr) {
+          console.warn('[store-data] Non-blocking email dispatch error:', emailErr);
+        }
       }
 
       return sendJson(res, 200, {

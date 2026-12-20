@@ -12,12 +12,40 @@ export const ContactView: React.FC = () => {
     message: ''
   });
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [referenceId, setReferenceId] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name || !formData.email || !formData.message) return;
-    setSubmitted(true);
-    showToast('Inquiry sent to Specslook Concierge team');
+    if (!formData.name.trim() || !formData.email.trim() || !formData.message.trim()) return;
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const res = await fetch('/api/email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'support_inquiry',
+          name: formData.name.trim(),
+          email: formData.email.trim(),
+          phone: formData.phone.trim(),
+          topic: formData.topic,
+          message: formData.message.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.error || 'Could not submit inquiry right now. Please try WhatsApp or email info@specslook.com.');
+      }
+      setReferenceId(data?.referenceId || null);
+      setSubmitted(true);
+      showToast('Inquiry sent to Specslook Concierge team');
+    } catch (err: any) {
+      setSubmitError(err?.message || 'Unable to send your message. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -105,10 +133,15 @@ export const ContactView: React.FC = () => {
                   <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
                   <h3 className="font-bold text-sm uppercase text-emerald-900">Message Dispatched!</h3>
                   <p className="text-xs text-emerald-800 max-w-sm mx-auto">
-                    Thank you, {formData.name}. Our eyewear concierge has received your note and will reach out to <strong>{formData.email}</strong> shortly.
+                    Thank you, {formData.name}. Our eyewear concierge has received your note
+                    {referenceId ? <> (Ref: <span className="font-mono font-bold">{referenceId}</span>)</> : null} and will reach out to <strong>{formData.email}</strong> shortly.
                   </p>
                   <button
-                    onClick={() => setSubmitted(false)}
+                    onClick={() => {
+                      setSubmitted(false);
+                      setReferenceId(null);
+                      setFormData({ ...formData, message: '' });
+                    }}
                     className="text-xs font-bold uppercase tracking-wider text-emerald-900 underline pt-2"
                   >
                     Send another message
@@ -181,12 +214,19 @@ export const ContactView: React.FC = () => {
                     />
                   </div>
 
+                  {submitError && (
+                    <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+                      {submitError}
+                    </div>
+                  )}
+
                   <button
                     type="submit"
-                    className="w-full bg-neutral-950 hover:bg-red-600 text-white text-xs font-extrabold py-3.5 px-6 uppercase tracking-widest transition-colors flex items-center justify-center gap-2 shadow-md"
+                    disabled={submitting}
+                    className="w-full bg-neutral-950 hover:bg-red-600 disabled:bg-neutral-400 text-white text-xs font-extrabold py-3.5 px-6 uppercase tracking-widest transition-colors flex items-center justify-center gap-2 shadow-md"
                   >
                     <Send className="w-4 h-4" />
-                    <span>Transmit Message</span>
+                    <span>{submitting ? 'Sending...' : 'Transmit Message'}</span>
                   </button>
                 </form>
               )}

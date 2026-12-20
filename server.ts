@@ -21,6 +21,24 @@ import {
   sanitizePayUField,
   resolvePublicBaseUrl
 } from './src/server/payu.ts';
+import { getEmailEnvConfig, isValidEmailAddress } from './api/_email/config';
+import { listEmailLogs } from './api/_email/logger';
+import {
+  fetchOrderFromFirestore,
+  notifyCancellationRequest,
+  notifyOrderStatusChange,
+  notifyOrderUpdate,
+  notifyPaymentFailed,
+  notifyPaymentPending,
+  notifyPaymentSuccess,
+  notifyPaymentVerificationIssue,
+  notifyProductReviewRequest,
+  notifyRefundEvent,
+  notifySupportInquiry,
+  orderToEmailSnapshot,
+  sendEmailWithReliability,
+} from './api/_email/service';
+import { buildAdminSystemAlertTemplate } from './api/_email/templates';
 
 const app = express();
 const PORT = 3000;
@@ -1218,18 +1236,86 @@ app.get('/api/orders/export/csv', requireAdminAuth, (req: Request, res: Response
   return res.send(csvData);
 });
 
-// Admin: Update Order Status (Pending -> Confirmed -> Processing -> Shipped -> Delivered / Cancelled)
+// Admin: Update Order Status (Pending -> Confirmed -> Processing -> Packed -> Shipped -> Out for Delivery -> Delivered / Cancelled / Delayed / On Hold)
 app.put('/api/orders/:id/status', requireAdminAuth, (req: Request, res: Response) => {
-  const { status, courierName, trackingNumber, note } = req.body;
+  const { status, courierName, trackingNumber, note, reason } = req.body;
   if (!status) {
     return res.status(400).json({ error: 'Status is required' });
   }
 
+  const existing = dbService.getOrderByIdOrNumber(req.params.id);
+  const previousStatus = existing?.orderStatus;
   const updated = dbService.updateOrderStatus(req.params.id, status, courierName, trackingNumber, note);
   if (!updated) {
     return res.status(404).json({ error: 'Order not found' });
   }
+
+  notifyOrderStatusChange({
+    order: orderToEmailSnapshot(updated),
+    newStatus: status,
+    previousStatus,
+    note,
+    reason,
+  }).catch((err) => console.warn('[server] Order status email note:', err));
+
   return res.json(updated);
+});
+
+// Express parity for Vercel /api/orders PUT updates used by AdminView
+app.put('/api/orders', requireAdminAuth, async (req: Request, res: Response) => {
+  const orderId = String(req.body?.orderId || req.body?.id || '').trim();
+  const newStatus = String(req.body?.status || req.body?.orderStatus || 'Processing').trim();
+  const courier = String(req.body?.courier || req.body?.courierName || '').trim();
+  const tracking = String(req.body?.tracking || req.body?.trackingNumber || '').trim();
+  const note = req.body?.note ? String(req.body.note).slice(0, 500) : undefined;
+  const reason = req.body?.reason ? String(req.body.reason).slice(0, 500) : undefined;
+
+  if (!orderId) {
+    return res.status(400).json({ error: 'orderId is required' });
+  }
+
+  const localOrder = dbService.getOrderByIdOrNumber(orderId);
+  const previousStatus = String(req.body?.previousStatus || localOrder?.orderStatus || '').trim();
+  const statusMap: Record<string, any> = {
+    pending: 'Pending',
+    confirmed: 'Confirmed',
+    processing: 'Processing',
+    lens_fitting: 'Processing',
+    packed: 'Processing',
+    shipped: 'Shipped',
+    out_for_delivery: 'Shipped',
+    delivered: 'Delivered',
+    cancelled: 'Cancelled',
+    canceled: 'Cancelled',
+  };
+  const mappedLocalStatus = statusMap[newStatus.toLowerCase()] || undefined;
+  const updatedLocal = localOrder && mappedLocalStatus
+    ? dbService.updateOrderStatus(localOrder.id, mappedLocalStatus, courier || undefined, tracking || undefined, note)
+    : localOrder;
+
+  const fsSnapshot = await fetchOrderFromFirestore(orderId);
+  const snapshot = fsSnapshot
+    ? {
+        ...fsSnapshot,
+        orderStatus: newStatus,
+        courierName: courier || fsSnapshot.courierName,
+        trackingNumber: tracking || fsSnapshot.trackingNumber,
+      }
+    : updatedLocal
+      ? orderToEmailSnapshot(updatedLocal)
+      : null;
+
+  if (snapshot) {
+    notifyOrderStatusChange({
+      order: snapshot,
+      newStatus,
+      previousStatus: previousStatus || undefined,
+      note,
+      reason,
+    }).catch((err) => console.warn('[server] Order PUT email note:', err));
+  }
+
+  return res.json({ success: true, orderId, status: newStatus, courier, tracking });
 });
 
 // Customer: Submit prescription details / book optometrist eye exam appointment post-checkout
@@ -1579,13 +1665,30 @@ app.post('/api/payments/payu/verify-link', async (req: Request, res: Response) =
 
     const verification = await verifyPayUPaymentLinkStatus(cfg, refInvoice);
     if (verification.paid && (!verification.amountPaid || Math.abs(verification.amountPaid - order.total) <= 0.05)) {
+      const prevPay = (order.paymentStatus || '').toLowerCase();
       const updated = dbService.updateOrderPayment(order.id, {
         paymentStatus: 'Paid',
         paymentTransactionId: verification.transactionId || refInvoice,
         orderStatus: 'Confirmed',
         note: `Online payment verified (${verification.transactionId || refInvoice}).`
       });
+      if (updated) {
+        notifyPaymentSuccess(orderToEmailSnapshot(updated), {
+          isRetry: prevPay === 'failed',
+          isDelayed: prevPay === 'pending' && Boolean(order.createdAt && Date.now() - new Date(order.createdAt).getTime() > 5 * 60 * 1000),
+        }).catch((err) => console.warn('[server] verify-link email note:', err));
+      }
       return res.json({ verified: true, order: updated });
+    }
+
+    if (verification.paid && verification.amountPaid && Math.abs(verification.amountPaid - order.total) > 0.05) {
+      notifyPaymentVerificationIssue({
+        order: orderToEmailSnapshot(order),
+        orderId: order.id,
+        transactionId: verification.transactionId || refInvoice,
+        receivedAmount: String(verification.amountPaid),
+        reason: `PayU OneAPI payment amount mismatch: received ₹${verification.amountPaid}, expected ₹${order.total}.`,
+      }).catch(() => {});
     }
 
     return res.status(402).json({
@@ -1622,12 +1725,16 @@ app.post('/api/payments/payu/simulate-result', (req: Request, res: Response) => 
   }
 
   if (outcome === 'success') {
+    const prevPay = (order.paymentStatus || '').toLowerCase();
     const updated = dbService.updateOrderPayment(order.id, {
       paymentStatus: 'Paid',
       paymentTransactionId: txnid,
       orderStatus: 'Confirmed',
       note: `PayU Test Simulator payment captured (${txnid}). Awaiting real Merchant Key & Salt for live checkout.`
     });
+    if (updated) {
+      notifyPaymentSuccess(orderToEmailSnapshot(updated), { isRetry: prevPay === 'failed' }).catch(() => {});
+    }
     return res.json({ success: true, order: updated });
   } else {
     const updated = dbService.updateOrderPayment(order.id, {
@@ -1635,6 +1742,9 @@ app.post('/api/payments/payu/simulate-result', (req: Request, res: Response) => 
       paymentTransactionId: txnid,
       note: `PayU Test Simulator payment declined/cancelled (${txnid}).`
     });
+    if (updated) {
+      notifyPaymentFailed(orderToEmailSnapshot(updated), 'Test simulator payment declined/cancelled.').catch(() => {});
+    }
     return res.json({ success: false, order: updated });
   }
 });
@@ -1671,12 +1781,14 @@ app.post(
     const hashValid = verifyPayUResponseHash(payload, cfg.merchantKey, cfg.merchantSalt);
     if (!hashValid) {
       console.warn('Payment callback signature verification failed for txnid:', txnid);
-      if (order) {
-        dbService.updateOrderPayment(order.id, {
-          paymentStatus: 'Failed',
-          note: `Payment signature verification failed (txnid: ${txnid}).`
-        });
-      }
+      notifyPaymentVerificationIssue({
+        order: order ? orderToEmailSnapshot(order) : null,
+        orderId: order?.id || orderIdHint,
+        transactionId: txnid,
+        payuStatus,
+        receivedAmount: String(payload.amount || ''),
+        reason: 'PayU callback signature verification failed (invalid hash). Order was not marked paid or failed.',
+      }).catch(() => {});
       return res.redirect(
         303,
         `/checkout/?paymentStatus=failure${order ? `&orderId=${encodeURIComponent(order.id)}` : ''}${txnid ? `&txnid=${encodeURIComponent(txnid)}` : ''}&reason=${encodeURIComponent('Payment signature verification failed')}`
@@ -1684,6 +1796,13 @@ app.post(
     }
 
     if (!order) {
+      notifyPaymentVerificationIssue({
+        orderId: orderIdHint,
+        transactionId: txnid,
+        payuStatus,
+        receivedAmount: String(payload.amount || ''),
+        reason: 'Verified PayU callback arrived for an unknown order record.',
+      }).catch(() => {});
       return res.redirect(
         303,
         `/checkout/?paymentStatus=failure${txnid ? `&txnid=${encodeURIComponent(txnid)}` : ''}&reason=Order%20record%20not%20found`
@@ -1691,36 +1810,70 @@ app.post(
     }
 
     if (!isNaN(paidAmount) && Math.abs(paidAmount - order.total) > 0.05) {
-      dbService.updateOrderPayment(order.id, {
-        paymentStatus: 'Failed',
-        note: `Payment amount mismatch: received ₹${paidAmount}, expected ₹${order.total}.`
-      });
+      notifyPaymentVerificationIssue({
+        order: orderToEmailSnapshot(order),
+        orderId: order.id,
+        transactionId: txnid,
+        payuStatus,
+        receivedAmount: String(paidAmount),
+        reason: `PayU payment amount mismatch: received ₹${paidAmount}, expected ₹${order.total}.`,
+      }).catch(() => {});
       return res.redirect(
         303,
         `/checkout/?paymentStatus=failure&orderId=${encodeURIComponent(order.id)}${txnid ? `&txnid=${encodeURIComponent(txnid)}` : ''}&reason=${encodeURIComponent('Payment amount verification mismatch')}`
       );
     }
 
+    const prevPayStatus = (order.paymentStatus || '').toLowerCase();
+
     if (payuStatus === 'success') {
       const refId = mihpayid || txnid;
-      dbService.updateOrderPayment(order.id, {
+      const updated = dbService.updateOrderPayment(order.id, {
         paymentStatus: 'Paid',
         paymentTransactionId: refId,
         orderStatus: 'Confirmed',
         note: `Online payment (${paymentMode}) verified (${refId}).`
       });
+      const snapshot = orderToEmailSnapshot(updated || order);
+      snapshot.mihpayid = mihpayid || snapshot.mihpayid;
+      snapshot.transactionId = txnid || refId;
+      snapshot.paymentMode = paymentMode || snapshot.paymentMode;
+
+      notifyPaymentSuccess(snapshot, {
+        isRetry: prevPayStatus === 'failed',
+        isDelayed:
+          prevPayStatus === 'pending' &&
+          Boolean(order.createdAt && Date.now() - new Date(order.createdAt).getTime() > 5 * 60 * 1000),
+      }).catch((err) => console.warn('[server] PayU success email note:', err));
+
       return res.redirect(
         303,
         `/order-confirmation/?paymentStatus=success&orderId=${encodeURIComponent(order.id)}&txnid=${encodeURIComponent(txnid || refId)}${mihpayid ? `&mihpayid=${encodeURIComponent(mihpayid)}` : ''}`
       );
     }
 
+    if (payuStatus === 'pending' || payuStatus.includes('progress')) {
+      const snapshot = orderToEmailSnapshot(order);
+      snapshot.mihpayid = mihpayid || snapshot.mihpayid;
+      snapshot.transactionId = txnid || snapshot.transactionId;
+      notifyPaymentPending(snapshot, 'PayU reported pending payment status. Do not retry until confirmed.').catch(() => {});
+      return res.redirect(
+        303,
+        `/checkout/?paymentStatus=pending&orderId=${encodeURIComponent(order.id)}${txnid ? `&txnid=${encodeURIComponent(txnid)}` : ''}&reason=${encodeURIComponent('Payment verification is pending. Please do not make another payment.')}`
+      );
+    }
+
     const rawReason = String(payload.error_Message || payload.field9 || 'Payment was cancelled or declined').slice(0, 120);
-    dbService.updateOrderPayment(order.id, {
+    const updated = dbService.updateOrderPayment(order.id, {
       paymentStatus: 'Failed',
       paymentTransactionId: mihpayid || txnid,
       note: `Online payment failed (${rawReason}).`
     });
+    const failedSnap = orderToEmailSnapshot(updated || order);
+    failedSnap.mihpayid = mihpayid || failedSnap.mihpayid;
+    failedSnap.transactionId = txnid || failedSnap.transactionId;
+    notifyPaymentFailed(failedSnap, rawReason).catch(() => {});
+
     return res.redirect(
       303,
       `/checkout/?paymentStatus=failure&orderId=${encodeURIComponent(order.id)}${txnid ? `&txnid=${encodeURIComponent(txnid)}` : ''}&reason=${encodeURIComponent(rawReason)}`
@@ -1738,6 +1891,164 @@ app.get('/api/payment/cod-info', (req: Request, res: Response) => {
     method: 'cod',
     status: 'DISABLED',
     message: 'Cash on Delivery has been disabled. Please pay online at checkout.'
+  });
+});
+
+// -------------------------------------------------------------
+// TRANSACTIONAL EMAIL ROUTES (RESEND) — EXPRESS PARITY
+// -------------------------------------------------------------
+const expressSupportRateMap = new Map<string, { count: number; resetAt: number }>();
+
+app.get('/api/email', requireAdminAuth, (req: Request, res: Response) => {
+  const env = getEmailEnvConfig();
+  const logs = listEmailLogs({
+    orderId: typeof req.query.orderId === 'string' ? req.query.orderId : undefined,
+    event: typeof req.query.event === 'string' ? req.query.event : undefined,
+    status: typeof req.query.status === 'string' ? req.query.status : undefined,
+    limit: Number(req.query.limit || 50),
+  });
+  return res.json({
+    configured: env.isConfigured,
+    fromEmail: env.fromEmail,
+    adminRecipientsConfigured: env.adminEmails.length,
+    logs,
+  });
+});
+
+app.post('/api/email', async (req: Request, res: Response) => {
+  const body = req.body || {};
+  const action = String(body.action || '').trim().toLowerCase();
+
+  // Public customer support inquiry route (rate limited + validated)
+  if (action === 'support_inquiry') {
+    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').split(',')[0].trim();
+    const now = Date.now();
+    const bucket = expressSupportRateMap.get(ip);
+    if (!bucket || bucket.resetAt <= now) {
+      expressSupportRateMap.set(ip, { count: 1, resetAt: now + 10 * 60 * 1000 });
+    } else if (bucket.count >= 5) {
+      return res.status(429).json({ error: 'Too many requests. Please wait a few minutes and try again.' });
+    } else {
+      bucket.count += 1;
+    }
+
+    const name = String(body.name || '').trim().slice(0, 120);
+    const email = String(body.email || '').trim().slice(0, 200);
+    const phone = String(body.phone || '').trim().slice(0, 30);
+    const topic = String(body.topic || 'General Inquiry').trim().slice(0, 120);
+    const message = String(body.message || '').trim().slice(0, 4000);
+
+    if (!name || name.length < 2) return res.status(400).json({ error: 'Please enter your full name.' });
+    if (!isValidEmailAddress(email)) return res.status(400).json({ error: 'Please enter a valid email address.' });
+    if (!message) return res.status(400).json({ error: 'Please include a message about your inquiry.' });
+
+    const result = await notifySupportInquiry({ name, email, phone: phone || undefined, topic, message });
+    return res.json({
+      success: true,
+      referenceId: result.referenceId,
+      customerEmailSent: result.customer.success,
+    });
+  }
+
+  // All remaining actions strictly require authenticated admin
+  return requireAdminAuth(req, res, async () => {
+    try {
+      if (action === 'test_email') {
+        const env = getEmailEnvConfig();
+        const target = String(body.to || env.adminEmails[0] || '').trim();
+        if (!isValidEmailAddress(target)) {
+          return res.status(400).json({ error: 'Provide a valid email address or set ADMIN_NOTIFICATION_EMAIL.' });
+        }
+        const result = await sendEmailWithReliability({
+          event: 'admin_payment_success',
+          role: 'admin',
+          recipient: target,
+          template: buildAdminSystemAlertTemplate({
+            badgeText: 'System Test',
+            heading: 'Resend Integration Verified',
+            summary: 'This test confirms Specslook transactional email automation is ready.',
+            subject: 'Specslook Resend Email Test',
+            rows: [
+              { label: 'Sender Identity', value: env.fromEmail },
+              { label: 'Recipient', value: target },
+              { label: 'Timestamp', value: new Date().toISOString(), mono: true },
+            ],
+          }),
+          scope: `test-${Date.now()}`,
+          allowRetryAfterPreviousSuccess: true,
+          suppressFailureAlert: true,
+        });
+        return res.status(result.success ? 200 : 502).json(result);
+      }
+
+      const orderId = String(body.orderId || body.id || body.txnid || '').trim();
+      const localOrder = orderId ? dbService.getOrderByIdOrNumber(orderId) : undefined;
+      const fsOrder = !localOrder && orderId ? await fetchOrderFromFirestore(orderId) : null;
+      const snapshot = localOrder
+        ? orderToEmailSnapshot(localOrder)
+        : fsOrder || (body.order ? orderToEmailSnapshot(body.order) : null);
+
+      if (!snapshot) {
+        return res.status(404).json({ error: 'Order not found.' });
+      }
+
+      if (action === 'order_event') {
+        const result = await notifyOrderStatusChange({
+          order: {
+            ...snapshot,
+            courierName: body.courier || body.courierName || snapshot.courierName,
+            trackingNumber: body.tracking || body.trackingNumber || snapshot.trackingNumber,
+          },
+          newStatus: String(body.status || snapshot.orderStatus || '').trim(),
+          previousStatus: body.previousStatus ? String(body.previousStatus) : undefined,
+          note: body.note ? String(body.note).slice(0, 500) : undefined,
+          reason: body.reason ? String(body.reason).slice(0, 500) : undefined,
+        });
+        return res.json({ success: true, result });
+      }
+
+      if (action === 'cancellation_request') {
+        const result = await notifyCancellationRequest(snapshot, body.reason ? String(body.reason).slice(0, 500) : undefined);
+        return res.json({ success: true, result });
+      }
+
+      if (action === 'refund_event') {
+        const refundType = String(body.type || '').trim().toLowerCase();
+        if (!['initiated', 'processed', 'failed', 'partial', 'delay'].includes(refundType)) {
+          return res.status(400).json({ error: 'Invalid refund type.' });
+        }
+        const result = await notifyRefundEvent({
+          order: snapshot,
+          type: refundType as 'initiated' | 'processed' | 'failed' | 'partial' | 'delay',
+          refund: {
+            refundAmount: body.refundAmount !== undefined ? Number(body.refundAmount) : undefined,
+            remainingAmount: body.remainingAmount !== undefined ? Number(body.remainingAmount) : undefined,
+            refundReference: body.refundReference ? String(body.refundReference).slice(0, 120) : undefined,
+            reason: body.reason ? String(body.reason).slice(0, 500) : undefined,
+            expectedTimeline: body.expectedTimeline ? String(body.expectedTimeline).slice(0, 160) : undefined,
+          },
+        });
+        return res.json({ success: true, result });
+      }
+
+      if (action === 'order_update') {
+        const title = String(body.title || 'Update on Your Order').trim().slice(0, 160);
+        const message = String(body.message || '').trim().slice(0, 2000);
+        if (!message) return res.status(400).json({ error: 'Message is required.' });
+        const result = await notifyOrderUpdate(snapshot, title, message);
+        return res.json({ success: true, result });
+      }
+
+      if (action === 'review_request') {
+        const result = await notifyProductReviewRequest(snapshot);
+        return res.json({ success: true, result });
+      }
+
+      return res.status(400).json({ error: `Unsupported action "${action}".` });
+    } catch (err: any) {
+      console.error('[server /api/email] Error:', err);
+      return res.status(500).json({ error: 'Internal email service error' });
+    }
   });
 });
 

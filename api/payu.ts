@@ -1,6 +1,14 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import {
+  fetchOrderFromFirestore,
+  notifyPaymentFailed,
+  notifyPaymentPending,
+  notifyPaymentSuccess,
+  notifyPaymentVerificationIssue,
+} from './_email/service';
+import type { EmailOrderSnapshot } from './_email/types';
 
 const DEFAULT_COUPONS = [
   {
@@ -384,20 +392,133 @@ export default async function handler(req: any, res: any) {
     try {
       const payuStatus = String(payload.status || '').trim().toLowerCase();
       const txnid = String(payload.txnid || payload.id || '').trim();
+      const mihpayid = String(payload.mihpayid || '').trim();
       const orderId = String(payload.udf1 || payload.orderId || '').trim();
+      const orderNumber = String(payload.udf2 || orderId || txnid).trim();
       const amount = String(payload.amount || '');
+      const numericAmount = Number(amount);
+      const paymentMode = String(payload.mode || '').trim();
       const errorMessage = String(payload.error_Message || payload.unmappedstatus || payload.field9 || '').trim();
 
       const verified = verifyPayUResponseHash(payload, merchantKey, merchantSalt);
 
-      if (payuStatus === 'success' && verified) {
+      // Lookup authoritative order record from Firestore REST if available
+      const fsOrder =
+        (orderId ? await fetchOrderFromFirestore(orderId) : null) ||
+        (txnid ? await fetchOrderFromFirestore(txnid) : null);
+
+      const snapshot: EmailOrderSnapshot = fsOrder
+        ? {
+            ...fsOrder,
+            transactionId: txnid || fsOrder.transactionId,
+            mihpayid: mihpayid || fsOrder.mihpayid,
+            paymentMode: paymentMode || fsOrder.paymentMode,
+          }
+        : {
+            id: orderId || txnid,
+            orderNumber: orderNumber || txnid,
+            createdAt: new Date().toISOString(),
+            customerName: String(payload.firstname || 'Valued Customer').trim(),
+            customerEmail: String(payload.email || '').trim(),
+            customerPhone: String(payload.phone || '').trim() || undefined,
+            items: [
+              {
+                productName: String(payload.productinfo || 'Specslook Luxury Eyewear'),
+                price: Number.isFinite(numericAmount) ? numericAmount : 0,
+                quantity: 1,
+                total: Number.isFinite(numericAmount) ? numericAmount : 0,
+              },
+            ],
+            subtotal: Number.isFinite(numericAmount) ? numericAmount : 0,
+            discount: 0,
+            shippingFee: 0,
+            total: Number.isFinite(numericAmount) ? numericAmount : 0,
+            paymentMethod: 'payu',
+            paymentStatus: 'Pending',
+            transactionId: txnid || undefined,
+            mihpayid: mihpayid || undefined,
+            paymentMode: paymentMode || undefined,
+            orderStatus: 'Pending',
+          };
+
+      // Invalid PayU hash: NEVER send paid confirmation; alert admin for verification
+      if (!verified) {
+        await notifyPaymentVerificationIssue({
+          order: fsOrder,
+          orderId,
+          transactionId: txnid,
+          payuStatus,
+          receivedAmount: amount,
+          reason: 'PayU callback signature verification failed (invalid hash). Order was not marked paid or failed.',
+        }).catch(() => {});
+
         res.statusCode = 302;
         res.setHeader(
           'Location',
-          `${baseUrl}/order-confirmation/?paymentStatus=success&orderId=${encodeURIComponent(orderId)}&txnid=${encodeURIComponent(txnid)}&amount=${encodeURIComponent(amount)}`
+          `${baseUrl}/checkout/?paymentStatus=failure&orderId=${encodeURIComponent(orderId)}&txnid=${encodeURIComponent(txnid)}&reason=${encodeURIComponent('Payment verification failed')}`
         );
         return res.end();
       }
+
+      // Amount mismatch against authoritative Firestore order record
+      if (fsOrder && Number.isFinite(numericAmount) && Math.abs(numericAmount - fsOrder.total) > 0.05) {
+        await notifyPaymentVerificationIssue({
+          order: fsOrder,
+          orderId,
+          transactionId: txnid,
+          payuStatus,
+          receivedAmount: amount,
+          reason: `PayU amount mismatch: received ₹${numericAmount}, expected ₹${fsOrder.total}.`,
+        }).catch(() => {});
+
+        res.statusCode = 302;
+        res.setHeader(
+          'Location',
+          `${baseUrl}/checkout/?paymentStatus=failure&orderId=${encodeURIComponent(orderId)}&txnid=${encodeURIComponent(txnid)}&reason=${encodeURIComponent('Payment amount verification mismatch')}`
+        );
+        return res.end();
+      }
+
+      // Verified SUCCESS (supports retry & delayed confirmation detection)
+      if (payuStatus === 'success') {
+        const prevPay = (fsOrder?.paymentStatus || '').toLowerCase();
+        const isRetry = prevPay === 'failed';
+        const isDelayed =
+          prevPay === 'pending' &&
+          Boolean(fsOrder?.createdAt && Date.now() - new Date(fsOrder.createdAt).getTime() > 5 * 60 * 1000);
+
+        await notifyPaymentSuccess(snapshot, { isRetry, isDelayed }).catch((err) => {
+          console.error('[payu] Email success dispatch error:', err);
+        });
+
+        res.statusCode = 302;
+        res.setHeader(
+          'Location',
+          `${baseUrl}/order-confirmation/?paymentStatus=success&orderId=${encodeURIComponent(orderId)}&txnid=${encodeURIComponent(txnid)}&amount=${encodeURIComponent(amount)}${mihpayid ? `&mihpayid=${encodeURIComponent(mihpayid)}` : ''}`
+        );
+        return res.end();
+      }
+
+      // Verified PENDING / IN PROGRESS — do not mark failed, tell customer not to pay again
+      if (payuStatus === 'pending' || payuStatus.includes('progress')) {
+        await notifyPaymentPending(
+          snapshot,
+          errorMessage || 'PayU reported payment is still pending verification.'
+        ).catch(() => {});
+
+        res.statusCode = 302;
+        res.setHeader(
+          'Location',
+          `${baseUrl}/checkout/?paymentStatus=pending&orderId=${encodeURIComponent(orderId)}&txnid=${encodeURIComponent(txnid)}&reason=${encodeURIComponent('Payment verification is pending. Please do not make another payment.')}`
+        );
+        return res.end();
+      }
+
+      // Verified genuine FAILURE / CANCELLED
+      await notifyPaymentFailed(
+        snapshot,
+        errorMessage || 'Payment was cancelled or declined by PayU.'
+      ).catch(() => {});
 
       res.statusCode = 302;
       res.setHeader(

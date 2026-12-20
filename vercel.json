@@ -223,6 +223,14 @@
     {
       "source": "/api/health",
       "destination": "/api/store-data"
+    },
+    {
+      "source": "/api/email/(.*)",
+      "destination": "/api/email"
+    },
+    {
+      "source": "/api/email",
+      "destination": "/api/email"
     }
   ]
 }
