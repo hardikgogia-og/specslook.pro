@@ -13,6 +13,7 @@ export interface SEOOptions {
   noIndex?: boolean;
   product?: Product;
   breadcrumbs?: Array<{ name: string; url: string }>;
+  customSchemas?: any[];
 }
 
 /**
@@ -29,7 +30,8 @@ export function updateSEO(options: SEOOptions): void {
     ogType = 'website',
     noIndex = false,
     product,
-    breadcrumbs
+    breadcrumbs,
+    customSchemas
   } = options;
 
   // 1. Page Title
@@ -53,7 +55,9 @@ export function updateSEO(options: SEOOptions): void {
 
   // 3. Canonical URL (Removed on noIndex / 404 pages to prevent soft-404 attribution)
   let canonicalEl = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
-  const canonicalUrl = `${SITE_DOMAIN}${canonicalPath.startsWith('/') ? canonicalPath : '/' + canonicalPath}`;
+  const canonicalUrl = canonicalPath.startsWith('http')
+    ? canonicalPath
+    : `${SITE_DOMAIN}${canonicalPath.startsWith('/') ? canonicalPath : '/' + canonicalPath}`;
   if (noIndex) {
     if (canonicalEl) {
       canonicalEl.remove();
@@ -86,7 +90,8 @@ export function updateSEO(options: SEOOptions): void {
   updateJsonLd({
     canonicalUrl,
     product,
-    breadcrumbs
+    breadcrumbs,
+    customSchemas
   });
 }
 
@@ -97,10 +102,11 @@ export function updateJsonLd(params: {
   canonicalUrl: string;
   product?: Product;
   breadcrumbs?: Array<{ name: string; url: string }>;
+  customSchemas?: any[];
 }): void {
   if (typeof document === 'undefined') return;
 
-  const { canonicalUrl, product, breadcrumbs } = params;
+  const { canonicalUrl, product, breadcrumbs, customSchemas } = params;
   const schemas: any[] = [];
 
   // 0. Brand Schema
@@ -326,7 +332,7 @@ export function updateJsonLd(params: {
           '@type': 'MerchantReturnPolicy',
           applicableCountry: 'IN',
           returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
-          merchantReturnDays: 14,
+          merchantReturnDays: 7,
           returnMethod: 'https://schema.org/ReturnByMail',
           returnFees: 'https://schema.org/FreeReturn'
         }
@@ -508,6 +514,10 @@ export function updateJsonLd(params: {
         }
       ]
     });
+  }
+
+  if (customSchemas && Array.isArray(customSchemas)) {
+    schemas.push(...customSchemas);
   }
 
   // Inject script element

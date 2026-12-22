@@ -23,6 +23,7 @@ import {
   Product,
   LensAddon,
   VisionType,
+  PrescriptionPower,
   SINGLE_VISION_LENS_ADDONS,
   BIFOCAL_LENS_ADDONS,
   PROGRESSIVE_LENS_ADDONS,
@@ -31,7 +32,9 @@ import {
   SUNGLASS_PROGRESSIVE_LENS_ADDONS
 } from '../types';
 import {
+  SignedPowerDropdown,
   PositiveAddDropdown,
+  AXIS_OPTIONS,
   isBifocalOrProgressiveLens
 } from './OpticalPowerControls.tsx';
 
@@ -44,7 +47,8 @@ interface LensSelectionDrawerProps {
   onConfirmAndAddToCart: (
     addon: LensAddon,
     target?: 'cart' | 'checkout',
-    nearAdd?: { odAdd: string; osAdd: string }
+    nearAdd?: { odAdd: string; osAdd: string },
+    prescription?: PrescriptionPower
   ) => void;
 }
 
@@ -75,7 +79,13 @@ export const LensSelectionDrawer: React.FC<LensSelectionDrawerProps> = ({
   // Temporary selected lens in drawer
   const [tempLens, setTempLens] = useState<LensAddon>(selectedLensAddon);
 
-  // Near Vision ADD power (only for Bifocal & Progressive; always positive '+')
+  // Distance & Near Vision Power (only for Bifocal & Progressive; Near ADD is always positive '+')
+  const [odSph, setOdSph] = useState<string>('0.00');
+  const [odCyl, setOdCyl] = useState<string>('0.00');
+  const [odAxis, setOdAxis] = useState<string>('0°');
+  const [osSph, setOsSph] = useState<string>('0.00');
+  const [osCyl, setOsCyl] = useState<string>('0.00');
+  const [osAxis, setOsAxis] = useState<string>('0°');
   const [odAdd, setOdAdd] = useState<string>('');
   const [osAdd, setOsAdd] = useState<string>('');
 
@@ -84,6 +94,12 @@ export const LensSelectionDrawer: React.FC<LensSelectionDrawerProps> = ({
     if (isOpen) {
       setTempLens(selectedLensAddon);
       setSelectedVisionType(selectedLensAddon.visionType || 'single_vision');
+      setOdSph('0.00');
+      setOdCyl('0.00');
+      setOdAxis('0°');
+      setOsSph('0.00');
+      setOsCyl('0.00');
+      setOsAxis('0°');
       setOdAdd('');
       setOsAdd('');
       // If user already had a non-demo lens selected, start on step 2, otherwise step 1
@@ -137,11 +153,31 @@ export const LensSelectionDrawer: React.FC<LensSelectionDrawerProps> = ({
 
   const handleFinalConfirm = (target: 'cart' | 'checkout' = 'cart') => {
     onSelectLensAddon(tempLens);
+    const hasDistanceEntered =
+      odSph !== '0.00' ||
+      odCyl !== '0.00' ||
+      odAxis !== '0°' ||
+      osSph !== '0.00' ||
+      osCyl !== '0.00' ||
+      osAxis !== '0°';
+    const hasAddEntered = Boolean(odAdd || osAdd);
     const chosenNearAdd =
-      isMultifocalSelected && (odAdd || osAdd)
+      isMultifocalSelected && hasAddEntered
         ? { odAdd: odAdd || osAdd, osAdd: osAdd || odAdd }
         : undefined;
-    onConfirmAndAddToCart(tempLens, target, chosenNearAdd);
+    const chosenPrescription: PrescriptionPower | undefined =
+      isMultifocalSelected && (hasDistanceEntered || hasAddEntered)
+        ? {
+            odSph,
+            odCyl,
+            odAxis,
+            osSph,
+            osCyl,
+            osAxis,
+            ...(chosenNearAdd ? { odAdd: chosenNearAdd.odAdd, osAdd: chosenNearAdd.osAdd } : {})
+          }
+        : undefined;
+    onConfirmAndAddToCart(tempLens, target, chosenNearAdd, chosenPrescription);
     onClose();
   };
 
@@ -516,13 +552,36 @@ export const LensSelectionDrawer: React.FC<LensSelectionDrawerProps> = ({
                       : 'Select your coating, blue-cut protection, or photochromic adaptation'}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setCurrentStep(1)}
-                  className="text-xs font-bold text-red-600 hover:text-red-700"
+                <div className="flex items-center gap-3">
+                  <a
+                    href="/lens-guide"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-bold text-neutral-900 hover:text-red-600 underline transition-colors inline-flex items-center gap-1"
+                  >
+                    Compare Lens Packages &rarr;
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setCurrentStep(1)}
+                    className="text-xs font-bold text-red-600 hover:text-red-700"
+                  >
+                    Change Vision
+                  </button>
+                </div>
+              </div>
+
+              {/* Informational Callout Linking to Lens Guide */}
+              <div className="flex items-center justify-between text-xs px-3 py-2 bg-neutral-50 border border-neutral-200 rounded-xs">
+                <span className="text-neutral-600">Unsure which coating fits your lifestyle?</span>
+                <a
+                  href="/lens-guide"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold text-neutral-900 hover:text-red-600 underline transition-colors"
                 >
-                  Change Vision
-                </button>
+                  Compare Lens Packages &rarr;
+                </a>
               </div>
 
               {/* Lens Package Cards */}
@@ -672,51 +731,167 @@ export const LensSelectionDrawer: React.FC<LensSelectionDrawerProps> = ({
                 </div>
               </div>
 
-              {/* Near Vision Power (ADD) — Only visible for Bi-Focal & Progressive lenses, always positive (+) */}
+              {/* Distance Power + Near Vision Power (ADD) — Only visible for Bi-Focal & Progressive lenses */}
               {isMultifocalSelected && (
-                <div className="p-4 bg-blue-50/70 border border-blue-200 rounded-xs space-y-3 text-xs">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <span className="font-black text-blue-950 uppercase tracking-wide text-[11px] block">
-                        Near Vision Power (ADD)
-                      </span>
-                      <span className="text-[11px] text-blue-800">
-                        Always positive (+) for reading zone in {tempLens.visionType === 'bifocal' ? 'Bi-Focal' : 'Progressive'} lenses
+                <div className="p-4 bg-neutral-50 border border-neutral-300 rounded-xs space-y-4 text-xs">
+                  {/* 1. DISTANCE POWER */}
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between border-b border-neutral-200 pb-2">
+                      <div>
+                        <span className="font-black text-neutral-900 uppercase tracking-wide text-[11px] block">
+                          1. Distance Power (SPH / CYL / Axis)
+                        </span>
+                        <span className="text-[11px] text-neutral-600">
+                          Choose sign (− / +) then power for far vision — or keep 0.00 to enter at checkout
+                        </span>
+                      </div>
+                      <span className="bg-neutral-900 text-white text-[10px] font-black px-2 py-0.5 rounded-xs shrink-0">
+                        DISTANCE
                       </span>
                     </div>
-                    <span className="bg-blue-900 text-white text-[10px] font-black px-2 py-0.5 rounded-xs shrink-0">
-                      + ADD ONLY
-                    </span>
+
+                    {/* Right Eye (OD) Distance */}
+                    <div className="p-3 bg-white border border-neutral-200 rounded-xs space-y-2.5">
+                      <span className="font-bold text-neutral-900 text-[11px] uppercase tracking-wider block">
+                        Right Eye (OD) — Distance
+                      </span>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                          <label className="block text-[10px] font-bold text-neutral-600 uppercase mb-1">
+                            SPH (Spherical)
+                          </label>
+                          <SignedPowerDropdown
+                            type="sph"
+                            value={odSph}
+                            onChange={setOdSph}
+                            ariaLabelPrefix="Drawer Right Eye Distance SPH"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-bold text-neutral-600 uppercase mb-1">
+                            CYL (Cylindrical)
+                          </label>
+                          <SignedPowerDropdown
+                            type="cyl"
+                            value={odCyl}
+                            onChange={setOdCyl}
+                            ariaLabelPrefix="Drawer Right Eye Distance CYL"
+                          />
+                        </div>
+                      </div>
+                      <div className="sm:w-1/2 sm:pr-1.5">
+                        <label className="block text-[10px] font-bold text-neutral-600 uppercase mb-1">
+                          Axis (°)
+                        </label>
+                        <select
+                          aria-label="Drawer Right Eye Distance Axis"
+                          value={odAxis}
+                          onChange={(e) => setOdAxis(e.target.value)}
+                          className="w-full p-2 border border-neutral-300 rounded-xs font-mono text-xs font-bold bg-white text-neutral-900 focus:outline-none focus:border-neutral-900 cursor-pointer"
+                        >
+                          {AXIS_OPTIONS.map((opt) => (
+                            <option key={`drawer-od-axis-${opt}`} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    {/* Left Eye (OS) Distance */}
+                    <div className="p-3 bg-white border border-neutral-200 rounded-xs space-y-2.5">
+                      <span className="font-bold text-neutral-900 text-[11px] uppercase tracking-wider block">
+                        Left Eye (OS) — Distance
+                      </span>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                          <label className="block text-[10px] font-bold text-neutral-600 uppercase mb-1">
+                            SPH (Spherical)
+                          </label>
+                          <SignedPowerDropdown
+                            type="sph"
+                            value={osSph}
+                            onChange={setOsSph}
+                            ariaLabelPrefix="Drawer Left Eye Distance SPH"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-bold text-neutral-600 uppercase mb-1">
+                            CYL (Cylindrical)
+                          </label>
+                          <SignedPowerDropdown
+                            type="cyl"
+                            value={osCyl}
+                            onChange={setOsCyl}
+                            ariaLabelPrefix="Drawer Left Eye Distance CYL"
+                          />
+                        </div>
+                      </div>
+                      <div className="sm:w-1/2 sm:pr-1.5">
+                        <label className="block text-[10px] font-bold text-neutral-600 uppercase mb-1">
+                          Axis (°)
+                        </label>
+                        <select
+                          aria-label="Drawer Left Eye Distance Axis"
+                          value={osAxis}
+                          onChange={(e) => setOsAxis(e.target.value)}
+                          className="w-full p-2 border border-neutral-300 rounded-xs font-mono text-xs font-bold bg-white text-neutral-900 focus:outline-none focus:border-neutral-900 cursor-pointer"
+                        >
+                          {AXIS_OPTIONS.map((opt) => (
+                            <option key={`drawer-os-axis-${opt}`} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-[10px] font-bold text-neutral-700 uppercase mb-1">
-                        Right Eye (OD) Near Add (+)
-                      </label>
-                      <PositiveAddDropdown
-                        value={odAdd}
-                        onChange={(val) => {
-                          setOdAdd(val);
-                          if (!osAdd && val) setOsAdd(val);
-                        }}
-                        allowDefer
-                        deferLabel="Select at Checkout"
-                        ariaLabelPrefix="Drawer Right Eye Near ADD"
-                      />
+                  {/* 2. NEAR VISION POWER (ADD) */}
+                  <div className="p-3.5 bg-blue-50/80 border border-blue-200 rounded-xs space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <span className="font-black text-blue-950 uppercase tracking-wide text-[11px] block">
+                          2. Near Vision Power (ADD)
+                        </span>
+                        <span className="text-[11px] text-blue-800">
+                          Always positive (+) for reading zone in {tempLens.visionType === 'bifocal' ? 'Bi-Focal' : 'Progressive'} lenses
+                        </span>
+                      </div>
+                      <span className="bg-blue-900 text-white text-[10px] font-black px-2 py-0.5 rounded-xs shrink-0">
+                        + ADD ONLY
+                      </span>
                     </div>
 
-                    <div>
-                      <label className="block text-[10px] font-bold text-neutral-700 uppercase mb-1">
-                        Left Eye (OS) Near Add (+)
-                      </label>
-                      <PositiveAddDropdown
-                        value={osAdd}
-                        onChange={setOsAdd}
-                        allowDefer
-                        deferLabel="Select at Checkout"
-                        ariaLabelPrefix="Drawer Left Eye Near ADD"
-                      />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[10px] font-bold text-neutral-700 uppercase mb-1">
+                          Right Eye (OD) Near Add (+)
+                        </label>
+                        <PositiveAddDropdown
+                          value={odAdd}
+                          onChange={(val) => {
+                            setOdAdd(val);
+                            if (!osAdd && val) setOsAdd(val);
+                          }}
+                          allowDefer
+                          deferLabel="Select at Checkout"
+                          ariaLabelPrefix="Drawer Right Eye Near ADD"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[10px] font-bold text-neutral-700 uppercase mb-1">
+                          Left Eye (OS) Near Add (+)
+                        </label>
+                        <PositiveAddDropdown
+                          value={osAdd}
+                          onChange={setOsAdd}
+                          allowDefer
+                          deferLabel="Select at Checkout"
+                          ariaLabelPrefix="Drawer Left Eye Near ADD"
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>

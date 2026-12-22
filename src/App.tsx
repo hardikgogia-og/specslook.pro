@@ -62,6 +62,7 @@ const ContactView = lazy(() => import('./views/ContactView.tsx').then(m => ({ de
 const BlogView = lazy(() => import('./views/BlogView.tsx').then(m => ({ default: m.BlogView })));
 const AdminView = lazy(() => import('./views/AdminView.tsx').then(m => ({ default: m.AdminView })));
 const HomeEyeTestView = lazy(() => import('./views/HomeEyeTestView.tsx').then(m => ({ default: m.HomeEyeTestView })));
+const LensGuideView = lazy(() => import('./views/LensGuideView.tsx').then(m => ({ default: m.LensGuideView })));
 const TermsView = lazy(() => import('./views/TermsView.tsx').then(m => ({ default: m.TermsView })));
 const PrivacyPolicyView = lazy(() => import('./views/PrivacyPolicyView.tsx').then(m => ({ default: m.PrivacyPolicyView })));
 const NotFoundView = lazy(() => import('./views/NotFoundView.tsx').then(m => ({ default: m.NotFoundView })));
@@ -71,6 +72,7 @@ const WhatsAppWidget = lazy(() => import('./components/WhatsAppWidget.tsx').then
 const RecentPurchasePopup = lazy(() => import('./components/RecentPurchasePopup.tsx').then(m => ({ default: m.RecentPurchasePopup })));
 
 import { updateSEO } from './utils/seo.ts';
+import { LENS_GUIDE_META, buildLensGuideSchemas } from './data/lensGuideFaqs.ts';
 
 const ViewLoadingFallback: React.FC = () => (
   <div className="min-h-[50vh] flex flex-col items-center justify-center p-12">
@@ -239,6 +241,18 @@ const AppContent: React.FC = () => {
           ]
         });
       }
+    } else if (currentView === 'lens-guide') {
+      updateSEO({
+        title: LENS_GUIDE_META.title,
+        description: LENS_GUIDE_META.description,
+        canonicalPath: LENS_GUIDE_META.canonicalUrl,
+        ogType: 'article',
+        breadcrumbs: [
+          { name: 'Home', url: '/' },
+          { name: 'Lens Guide', url: '/lens-guide/' }
+        ],
+        customSchemas: buildLensGuideSchemas()
+      });
     } else if (currentView === 'blog') {
       updateSEO({
         title: 'Eyewear Journal & Style Guides | Specslook',
@@ -337,6 +351,8 @@ const AppContent: React.FC = () => {
         return <FranchiseView />;
       case 'home-eyetest':
         return <HomeEyeTestView />;
+      case 'lens-guide':
+        return <LensGuideView />;
       case 'about':
         return <AboutView />;
       case 'contact':

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Calendar,
   Clock,
@@ -14,10 +14,29 @@ import {
   Check,
   Glasses,
   Loader2,
-  AlertCircle
+  AlertCircle,
+  Lock
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
 import { createEyeTestBooking } from '../lib/firestoreStore.ts';
+
+function submitPayUHostedForm(actionUrl: string, params: Record<string, string>) {
+  const form = document.createElement('form');
+  form.method = 'POST';
+  form.action = actionUrl;
+  form.style.display = 'none';
+
+  Object.entries(params).forEach(([key, value]) => {
+    const input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = key;
+    input.value = value ?? '';
+    form.appendChild(input);
+  });
+
+  document.body.appendChild(form);
+  form.submit();
+}
 
 export const HomeEyeTestView: React.FC = () => {
   const { showToast } = useStore();
@@ -35,16 +54,39 @@ export const HomeEyeTestView: React.FC = () => {
   });
 
   const [submitted, setSubmitted] = useState(false);
+  const [confirmedTxnId, setConfirmedTxnId] = useState('');
+  const [paymentFailureMsg, setPaymentFailureMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [bookingError, setBookingError] = useState('');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const status = params.get('status');
+    const txnid = params.get('txnid') || '';
+    const reason = params.get('reason') || '';
+
+    if (status === 'success') {
+      setSubmitted(true);
+      setConfirmedTxnId(txnid);
+      setPaymentFailureMsg('');
+      showToast('₹49 payment verified! Your Home Eye Test is confirmed.', 'success');
+    } else if (status === 'failure') {
+      setSubmitted(false);
+      setPaymentFailureMsg(reason || 'Payment was cancelled or declined. No booking was charged — please try again.');
+      showToast('Payment could not be completed. Please retry.', 'error');
+    }
+  }, [showToast]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBookingError('');
+    setPaymentFailureMsg('');
 
-    const cleanPhone = formData.phone.replace(/\D/g, '');
-    if (!formData.name.trim() || cleanPhone.length < 10 || !formData.address.trim() || !formData.preferredDate) {
-      const msg = 'Please enter your name, a valid 10-digit phone number, address, and preferred date.';
+    const cleanPhone = formData.phone.replace(/\D/g, '').slice(-10);
+    const emailTrimmed = formData.email.trim();
+    if (!formData.name.trim() || cleanPhone.length < 10 || !emailTrimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrimmed) || !formData.address.trim() || !formData.preferredDate) {
+      const msg = 'Please enter your name, a valid 10-digit phone number, valid email address, full address, and preferred date.';
       setBookingError(msg);
       showToast(msg, 'error');
       return;
@@ -52,22 +94,51 @@ export const HomeEyeTestView: React.FC = () => {
 
     setSubmitting(true);
     try {
+      // Best-effort save booking request in Firestore before redirecting to PayU
       await createEyeTestBooking({
-        name: formData.name,
+        name: formData.name.trim(),
         phone: cleanPhone,
-        email: formData.email,
-        address: formData.address,
+        email: emailTrimmed,
+        address: formData.address.trim(),
         city: formData.city,
         preferredDate: formData.preferredDate,
         preferredSlot: formData.preferredTime
+      }).catch((err) => console.warn('Eye test Firestore pre-save note:', err));
+
+      // Initiate locked ₹49.00 PayU checkout session (server enforces amount = 49.00)
+      const res = await fetch('/api/payu/initiate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bookingType: 'eyetest',
+          type: 'eyetest',
+          productinfo: 'Specslook Home Eye Test Booking',
+          customer: {
+            fullName: formData.name.trim(),
+            name: formData.name.trim(),
+            phone: cleanPhone,
+            email: emailTrimmed,
+            address: formData.address.trim(),
+            addressLine1: formData.address.trim(),
+            city: formData.city,
+            pinCode: formData.pincode.trim()
+          },
+          preferredDate: formData.preferredDate,
+          preferredSlot: formData.preferredTime,
+          membersCount: formData.membersCount
+        })
       });
-      setSubmitted(true);
-      showToast('Home Eye Test appointment booked! Our optometrist coordinator will call to confirm.');
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.actionUrl || !data?.params) {
+        throw new Error(data?.error || 'Could not initiate ₹49 PayU payment. Please try again.');
+      }
+
+      submitPayUHostedForm(data.actionUrl, data.params);
     } catch (err: any) {
-      const msg = err?.message || 'Unable to save your appointment right now. Please try again.';
+      const msg = err?.message || 'Unable to initiate payment right now. Please try again.';
       setBookingError(msg);
       showToast(msg, 'error');
-    } finally {
       setSubmitting(false);
     }
   };
@@ -132,16 +203,24 @@ export const HomeEyeTestView: React.FC = () => {
 
             {submitted ? (
               <div className="bg-neutral-900 text-white p-8 rounded-xs text-center space-y-4">
-                <div className="w-12 h-12 bg-red-600 text-white rounded-full flex items-center justify-center mx-auto">
+                <div className="w-12 h-12 bg-emerald-600 text-white rounded-full flex items-center justify-center mx-auto">
                   <Check className="w-6 h-6 stroke-[3]" />
                 </div>
-                <h3 className="text-xl font-black uppercase tracking-tight">Appointment Request Confirmed!</h3>
+                <span className="inline-block text-[10px] font-black uppercase tracking-widest bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-3 py-1 rounded-full">
+                  ₹49 Payment Verified via PayU
+                </span>
+                <h3 className="text-xl font-black uppercase tracking-tight">Home Eye Test Booking Confirmed!</h3>
                 <p className="text-xs text-neutral-300 max-w-md mx-auto">
-                  Thank you, <strong className="text-white">{formData.name}</strong>. Our chief optometrist coordinator will contact you at <strong className="text-white">{formData.phone}</strong> within 30 minutes to confirm your scheduled slot on <strong>{formData.preferredDate}</strong>.
+                  Thank you{formData.name ? <>, <strong className="text-white">{formData.name}</strong></> : ''}. Your ₹49 booking payment has been verified. Our chief optometrist coordinator will call you within 30 minutes to confirm your appointment.
                 </p>
+                {confirmedTxnId && (
+                  <div className="inline-block bg-neutral-800 border border-neutral-700 px-4 py-2 rounded-xs text-[11px] font-mono text-neutral-200">
+                    Transaction Ref: <strong className="text-white">{confirmedTxnId}</strong>
+                  </div>
+                )}
                 <div className="pt-4 border-t border-neutral-800 flex flex-col sm:flex-row items-center justify-center gap-3">
                   <a
-                    href={`https://wa.me/918368853448?text=Hi%20Specslook,%20I%20just%20booked%20a%20Home%20Eye%20Test%20for%20${encodeURIComponent(formData.name)}`}
+                    href={`https://wa.me/918368853448?text=${encodeURIComponent(`Hi Specslook, I just paid ₹49 and booked a Home Eye Test (Ref: ${confirmedTxnId || 'confirmed'}).`)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 bg-emerald-600 text-white px-5 py-2.5 rounded-xs text-xs font-bold uppercase tracking-wider hover:bg-emerald-700 transition-colors"
@@ -149,8 +228,15 @@ export const HomeEyeTestView: React.FC = () => {
                     <span>Instant WhatsApp Confirmation</span>
                   </a>
                   <button
-                    onClick={() => setSubmitted(false)}
-                    className="text-xs font-bold text-neutral-400 hover:text-white uppercase tracking-wider underline"
+                    type="button"
+                    onClick={() => {
+                      setSubmitted(false);
+                      setConfirmedTxnId('');
+                      if (typeof window !== 'undefined') {
+                        window.history.replaceState({}, '', '/home/home-eyetest/');
+                      }
+                    }}
+                    className="text-xs font-bold text-neutral-400 hover:text-white uppercase tracking-wider underline cursor-pointer"
                   >
                     Book Another Slot
                   </button>
@@ -158,6 +244,15 @@ export const HomeEyeTestView: React.FC = () => {
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
+                {paymentFailureMsg && (
+                  <div className="p-3.5 bg-red-50 border border-red-300 text-red-800 text-xs rounded-xs flex items-start gap-2.5">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
+                    <div>
+                      <strong className="block font-bold">Payment Not Completed</strong>
+                      <span>{paymentFailureMsg}</span>
+                    </div>
+                  </div>
+                )}
                 {bookingError && (
                   <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xs flex items-center gap-2">
                     <AlertCircle className="w-4 h-4 shrink-0" />
@@ -203,11 +298,12 @@ export const HomeEyeTestView: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-neutral-800 uppercase tracking-wider mb-1.5">
-                      Email Address
+                      Email Address *
                     </label>
                     <div className="relative">
                       <input
                         type="email"
+                        required
                         value={formData.email}
                         onChange={e => setFormData({ ...formData, email: e.target.value })}
                         placeholder="e.g. rahul@example.com"
@@ -297,26 +393,48 @@ export const HomeEyeTestView: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="pt-3">
+                {/* Pricing Offer Summary Card */}
+                <div className="mt-4 p-4 sm:p-5 bg-neutral-950 text-white rounded-xs border border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 text-xs text-neutral-400">
+                      <span>Regular Fee</span>
+                      <span className="line-through text-neutral-400 font-semibold tabular-nums">₹499</span>
+                    </div>
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                      <span className="text-xl sm:text-2xl font-black text-white tracking-tight tabular-nums">
+                        Pay only ₹49
+                      </span>
+                      <span className="inline-flex items-center bg-red-600 text-white text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full">
+                        90% OFF 😳
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-[11px] text-neutral-300 shrink-0">
+                    <Lock className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>Secured by PayU</span>
+                  </div>
+                </div>
+
+                <div className="pt-2">
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full bg-neutral-950 text-white hover:bg-red-600 disabled:bg-neutral-400 font-extrabold text-xs uppercase tracking-widest py-3.5 px-6 rounded-xs transition-colors shadow-md flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full bg-neutral-950 text-white hover:bg-red-600 disabled:bg-neutral-400 font-extrabold text-xs uppercase tracking-widest py-4 px-6 rounded-xs transition-colors shadow-md flex items-center justify-center gap-2 cursor-pointer"
                   >
                     {submitting ? (
                       <>
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Scheduling Visit...</span>
+                        <span>Redirecting to PayU...</span>
                       </>
                     ) : (
                       <>
-                        <Calendar className="w-4 h-4" />
-                        <span>Confirm Home Eye Test Booking</span>
+                        <Lock className="w-4 h-4" />
+                        <span>Pay ₹49 &amp; Book Your Home Eye Test</span>
                       </>
                     )}
                   </button>
                   <p className="text-[11px] text-neutral-500 text-center mt-2">
-                    Complimentary eye exam with any frame order. No forced purchase.
+                    Online prepaid only via PayU (UPI / Card / NetBanking). 14-point computerized eye exam &amp; 100+ frames trial at home.
                   </p>
                 </div>
               </form>

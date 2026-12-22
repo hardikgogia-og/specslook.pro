@@ -303,6 +303,18 @@ export interface Review {
   createdAt: string;
 }
 
+export interface PrescriptionPower {
+  odSph?: string;
+  odCyl?: string;
+  odAxis?: string;
+  odAdd?: string;
+  osSph?: string;
+  osCyl?: string;
+  osAxis?: string;
+  osAdd?: string;
+  pd?: string;
+}
+
 export interface CartItem {
   productId: string;
   product: Product;
@@ -312,6 +324,7 @@ export interface CartItem {
   selectedLensType?: string; // e.g. "Zero Power (Plano)", "Blue Cut Filter", "Polarized Tint"
   lensAddon?: LensAddon;
   nearAdd?: { odAdd: string; osAdd: string }; // Optional positive Near Vision ADD (+0.75 to +3.50) for Bifocal/Progressive
+  prescription?: PrescriptionPower;
 }
 
 export interface ShippingAddress {

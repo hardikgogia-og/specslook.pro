@@ -467,12 +467,91 @@ export default async function handler(req: any, res: any) {
       const mihpayid = String(payload.mihpayid || '').trim();
       const orderId = String(payload.udf1 || payload.orderId || '').trim();
       const orderNumber = String(payload.udf2 || orderId || txnid).trim();
+      const productinfoResp = String(payload.productinfo || '').trim();
       const amount = String(payload.amount || '');
       const numericAmount = Number(amount);
       const paymentMode = String(payload.mode || '').trim();
       const errorMessage = String(payload.error_Message || payload.unmappedstatus || payload.field9 || '').trim();
 
+      const isEyeTest =
+        orderId.toLowerCase() === 'eyetest' ||
+        productinfoResp.includes('Home Eye Test') ||
+        txnid.startsWith('ET');
+
       const verified = verifyPayUResponseHash(payload, merchantKey, merchantSalt);
+
+      if (isEyeTest) {
+        const custEmail = String(payload.email || '').trim();
+        const custName = String(payload.firstname || 'Valued Customer').trim();
+        const custPhone = String(payload.udf5 || payload.phone || '').trim();
+        const slotInfo = String(payload.udf2 || '').trim();
+        const cityInfo = String(payload.udf3 || '').trim();
+        const addrInfo = String(payload.udf4 || '').trim();
+        const txnRef = mihpayid || txnid;
+        const admins = getAdminMailList();
+
+        if (!verified || (Number.isFinite(numericAmount) && Math.abs(numericAmount - 49) > 0.05)) {
+          res.statusCode = 302;
+          res.setHeader(
+            'Location',
+            `${baseUrl}/home/home-eyetest/?status=failure&txnid=${encodeURIComponent(txnid)}&reason=${encodeURIComponent('Payment verification failed. Please retry.')}`
+          );
+          return res.end();
+        }
+
+        if (payuStatus === 'success') {
+          await Promise.all([
+            sendStandaloneResend(
+              custEmail,
+              `Home Eye Test Confirmed (${txnRef}) | Specslook`,
+              `Home Eye Test Confirmed, ${custName.split(/\s+/)[0]}!`,
+              'Your ₹49 online payment via PayU is verified. Our optometrist coordinator will call you shortly to confirm your visit.',
+              [
+                ['Transaction Ref', txnRef],
+                ['Amount Paid', '₹49 (90% OFF — Regular ₹499)'],
+                ['Preferred Slot', slotInfo],
+                ['Location', [addrInfo, cityInfo].filter(Boolean).join(', ')],
+                ['Phone', custPhone]
+              ],
+              `eyetest-confirm:${txnRef}:${custEmail}`,
+              { badge: 'Eye Test Confirmed', color: '#065F46' }
+            ),
+            ...admins.map((a) =>
+              sendStandaloneResend(
+                a,
+                `[ADMIN] New ₹49 Home Eye Test Booking: ${custName}`,
+                'New Home Eye Test Paid',
+                'Verified ₹49 PayU booking received.',
+                [
+                  ['Transaction Ref', txnRef],
+                  ['Customer', custName],
+                  ['Phone', custPhone],
+                  ['Email', custEmail],
+                  ['Slot', slotInfo],
+                  ['Address', [addrInfo, cityInfo].filter(Boolean).join(', ')]
+                ],
+                `eyetest-admin:${txnRef}:${a}`,
+                { badge: 'Home Eye Test', color: '#065F46', isAdmin: true }
+              )
+            )
+          ]).catch(() => {});
+
+          res.statusCode = 302;
+          res.setHeader(
+            'Location',
+            `${baseUrl}/home/home-eyetest/?status=success&txnid=${encodeURIComponent(txnRef)}&amount=49.00`
+          );
+          return res.end();
+        }
+
+        const failReason = errorMessage || 'Payment was cancelled or failed. Please try again.';
+        res.statusCode = 302;
+        res.setHeader(
+          'Location',
+          `${baseUrl}/home/home-eyetest/?status=failure&txnid=${encodeURIComponent(txnid)}&reason=${encodeURIComponent(failReason)}`
+        );
+        return res.end();
+      }
 
       // Lookup authoritative order record from Firestore REST if available
       const fsOrder =
@@ -643,6 +722,73 @@ export default async function handler(req: any, res: any) {
   // 5. INITIATE PAYMENT (DEFAULT)
   try {
     const rawBody = payload;
+    const isEyeTestBooking =
+      rawBody.type === 'eyetest' ||
+      rawBody.bookingType === 'eyetest' ||
+      String(rawBody.productinfo || '').includes('Home Eye Test');
+
+    if (isEyeTestBooking) {
+      const cust = rawBody.customer || rawBody;
+      const fullName = sanitizePayUField(String(cust.fullName || cust.name || 'Valued Customer'), 60);
+      const firstname = sanitizePayUField(fullName.split(/\s+/)[0] || fullName, 50);
+      const email = sanitizePayUField(String(cust.email || 'customer@specslook.com'), 50);
+      const cleanPhone = String(cust.phone || '').replace(/[^0-9]/g, '').slice(-10) || '9876543210';
+      const preferredDate = String(rawBody.preferredDate || cust.preferredDate || '').trim();
+      const preferredSlot = String(rawBody.preferredSlot || rawBody.preferredTime || cust.preferredSlot || '').trim();
+      const city = String(cust.city || rawBody.city || 'Delhi NCR').trim();
+      const pinCode = String(cust.pinCode || cust.pincode || rawBody.pincode || '').trim();
+      const address = String(cust.address || cust.addressLine1 || rawBody.address || '').trim();
+
+      const txnid = `ET${Date.now().toString(36).toUpperCase()}${Math.floor(1000 + Math.random() * 9000)}`.slice(0, 25);
+      const amountStr = '49.00'; // Authoritative locked server-side price
+      const productinfo = 'Specslook Home Eye Test Booking';
+      const udf1 = 'eyetest';
+      const udf2 = sanitizePayUField(`${preferredDate} ${preferredSlot}`.trim(), 80);
+      const udf3 = sanitizePayUField(`${city} ${pinCode}`.trim(), 80);
+      const udf4 = sanitizePayUField(address, 80);
+      const udf5 = cleanPhone;
+
+      const hash = generatePayURequestHash(
+        {
+          key: merchantKey,
+          txnid,
+          amount: amountStr,
+          productinfo,
+          firstname,
+          email,
+          udf1,
+          udf2,
+          udf3,
+          udf4,
+          udf5
+        },
+        merchantSalt
+      );
+
+      return sendJson(res, 201, {
+        mode: 'hosted',
+        env: 'LIVE',
+        actionUrl: 'https://secure.payu.in/_payment',
+        params: {
+          key: merchantKey,
+          txnid,
+          amount: amountStr,
+          productinfo,
+          firstname,
+          email,
+          phone: cleanPhone,
+          surl: `${baseUrl}/api/payments/payu/callback/`,
+          furl: `${baseUrl}/api/payments/payu/callback/`,
+          udf1,
+          udf2,
+          udf3,
+          udf4,
+          udf5,
+          hash
+        }
+      });
+    }
+
     const rawCustomer = rawBody.customer || rawBody;
     const rawItems = Array.isArray(rawBody.items) && rawBody.items.length > 0 ? rawBody.items : [{
       productId: 'prod-specslook',

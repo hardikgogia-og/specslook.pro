@@ -85,20 +85,21 @@ export const CheckoutView: React.FC = () => {
   const hasBifocalOrProgressive = cart.some(item =>
     isBifocalOrProgressiveLens(item.lensAddon?.name || item.selectedLensType, item.lensAddon?.visionType)
   );
+  const drawerRx = cart.find(item => item.prescription)?.prescription;
   const drawerNearAdd = cart.find(item => item.nearAdd?.odAdd || item.nearAdd?.osAdd)?.nearAdd;
 
   // Optional Optical Prescription Details (for prescription eyewear / Rx sunglasses)
   const [rxMode, setRxMode] = useState<'later' | 'manual' | 'upload'>('later');
   const [rxManual, setRxManual] = useState({
-    odSph: '0.00',
-    odCyl: '0.00',
-    odAxis: '0°',
-    odAdd: drawerNearAdd?.odAdd || '+1.00',
-    osSph: '0.00',
-    osCyl: '0.00',
-    osAxis: '0°',
-    osAdd: drawerNearAdd?.osAdd || '+1.00',
-    pd: '63 mm (Standard)'
+    odSph: drawerRx?.odSph || '0.00',
+    odCyl: drawerRx?.odCyl || '0.00',
+    odAxis: drawerRx?.odAxis || '0°',
+    odAdd: drawerRx?.odAdd || drawerNearAdd?.odAdd || '+1.00',
+    osSph: drawerRx?.osSph || '0.00',
+    osCyl: drawerRx?.osCyl || '0.00',
+    osAxis: drawerRx?.osAxis || '0°',
+    osAdd: drawerRx?.osAdd || drawerNearAdd?.osAdd || '+1.00',
+    pd: drawerRx?.pd || '63 mm (Standard)'
   });
   const [rxPhotoDataUrl, setRxPhotoDataUrl] = useState('');
   const [rxPhotoFileName, setRxPhotoFileName] = useState('');
@@ -106,14 +107,20 @@ export const CheckoutView: React.FC = () => {
   const [rxCompressing, setRxCompressing] = useState(false);
 
   useEffect(() => {
-    if (drawerNearAdd?.odAdd || drawerNearAdd?.osAdd) {
+    if (drawerRx || drawerNearAdd?.odAdd || drawerNearAdd?.osAdd) {
       setRxManual(prev => ({
         ...prev,
-        odAdd: drawerNearAdd.odAdd || prev.odAdd,
-        osAdd: drawerNearAdd.osAdd || prev.osAdd
+        odSph: drawerRx?.odSph || prev.odSph,
+        odCyl: drawerRx?.odCyl || prev.odCyl,
+        odAxis: drawerRx?.odAxis || prev.odAxis,
+        osSph: drawerRx?.osSph || prev.osSph,
+        osCyl: drawerRx?.osCyl || prev.osCyl,
+        osAxis: drawerRx?.osAxis || prev.osAxis,
+        odAdd: drawerRx?.odAdd || drawerNearAdd?.odAdd || prev.odAdd,
+        osAdd: drawerRx?.osAdd || drawerNearAdd?.osAdd || prev.osAdd
       }));
     }
-  }, [drawerNearAdd?.odAdd, drawerNearAdd?.osAdd]);
+  }, [drawerRx, drawerNearAdd?.odAdd, drawerNearAdd?.osAdd]);
 
   const hasPrescriptionFrame = cart.some(item => {
     const isPlainShades =
@@ -451,11 +458,23 @@ export const CheckoutView: React.FC = () => {
           rxPhoto: rxMode === 'upload' ? rxPhotoDataUrl : '',
           rxUrl: ''
         };
-      } else if (!isPlainShades && itemIsMultifocal && item.nearAdd && (item.nearAdd.odAdd || item.nearAdd.osAdd)) {
+      } else if (!isPlainShades && itemIsMultifocal && (item.prescription || (item.nearAdd && (item.nearAdd.odAdd || item.nearAdd.osAdd)))) {
+        const odAddVal = item.prescription?.odAdd || item.nearAdd?.odAdd;
+        const osAddVal = item.prescription?.osAdd || item.nearAdd?.osAdd;
         itemRx = {
-          od: { sph: '0.00', cyl: '0.00', axis: '0°', ...(item.nearAdd.odAdd ? { add: item.nearAdd.odAdd } : {}) },
-          os: { sph: '0.00', cyl: '0.00', axis: '0°', ...(item.nearAdd.osAdd ? { add: item.nearAdd.osAdd } : {}) },
-          pd: '63 mm (Standard)',
+          od: {
+            sph: item.prescription?.odSph || '0.00',
+            cyl: item.prescription?.odCyl || '0.00',
+            axis: item.prescription?.odAxis || '0°',
+            ...(odAddVal ? { add: odAddVal } : {})
+          },
+          os: {
+            sph: item.prescription?.osSph || '0.00',
+            cyl: item.prescription?.osCyl || '0.00',
+            axis: item.prescription?.osAxis || '0°',
+            ...(osAddVal ? { add: osAddVal } : {})
+          },
+          pd: item.prescription?.pd || '63 mm (Standard)',
           rxPhoto: '',
           rxUrl: ''
         };
@@ -1071,6 +1090,11 @@ export const CheckoutView: React.FC = () => {
                         {item.lensAddon && (
                           <div className="text-[10px] text-neutral-600 font-medium mt-0.5">
                             Lens: {item.lensAddon.name} {item.lensAddon.price > 0 ? `(+₹${item.lensAddon.price})` : ''}
+                          </div>
+                        )}
+                        {item.prescription && (item.prescription.odSph || item.prescription.osSph || item.prescription.odCyl || item.prescription.osCyl) && (
+                          <div className="text-[10px] text-neutral-800 font-mono font-bold mt-0.5">
+                            Dist: OD {item.prescription.odSph || '0.00'}{item.prescription.odCyl && item.prescription.odCyl !== '0.00' ? `/${item.prescription.odCyl}×${item.prescription.odAxis || '0°'}` : ''} · OS {item.prescription.osSph || '0.00'}{item.prescription.osCyl && item.prescription.osCyl !== '0.00' ? `/${item.prescription.osCyl}×${item.prescription.osAxis || '0°'}` : ''}
                           </div>
                         )}
                         {item.nearAdd && (item.nearAdd.odAdd || item.nearAdd.osAdd) && (

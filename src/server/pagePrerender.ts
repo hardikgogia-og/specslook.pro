@@ -1,5 +1,6 @@
 import type { Product } from '../types.ts';
 import { resolvePublicImageUrl } from './merchantFeed.ts';
+import { LENS_GUIDE_FAQS, LENS_GUIDE_META, buildLensGuideSchemas } from '../data/lensGuideFaqs.ts';
 
 const SITE_DOMAIN = 'https://www.specslook.com';
 const LOGO_URL = `${SITE_DOMAIN}/shop-logopng.png`;
@@ -771,7 +772,7 @@ export function renderCategoryHtml(baseHtml: string, config: CategoryPageConfig,
  */
 export function renderStaticPageHtml(
   baseHtml: string,
-  pageKey: 'about' | 'home-eyetest' | 'stores' | 'contact' | 'shop' | 'blog' | 'terms' | 'privacy' | 'blog-aviator' | 'blog-polarized' | 'blog-face-shape',
+  pageKey: 'about' | 'home-eyetest' | 'lens-guide' | 'stores' | 'contact' | 'shop' | 'blog' | 'terms' | 'privacy' | 'blog-aviator' | 'blog-polarized' | 'blog-face-shape',
   allProducts: Product[]
 ): string {
   let title = 'Specslook | Luxury Eyewear & Sunglasses';
@@ -780,7 +781,35 @@ export function renderStaticPageHtml(
   let h1 = 'Specslook Eyewear';
   let content = '';
 
-  if (pageKey === 'about') {
+  if (pageKey === 'lens-guide') {
+    title = LENS_GUIDE_META.title;
+    description = LENS_GUIDE_META.description;
+    canonicalPath = '/lens-guide/';
+    h1 = 'The Complete Specslook Eyeglass Lens Guide: Coatings, Blue-Light Protection & Refractive Index Explained';
+    content = `
+      <p class="text-base text-neutral-700 leading-relaxed mb-6">${LENS_GUIDE_META.description}</p>
+      <section class="my-8">
+        <h2 class="text-xl font-black uppercase mb-3">Compare All 4 Specslook Lens Packages</h2>
+        <ul class="space-y-2 text-sm text-neutral-700">
+          <li><strong>SL Anti Glare (+₹299, MRP ₹599, 50% OFF)</strong> — Dual-side multi-layer anti-reflective coating for night driving and crystal-clear vision.</li>
+          <li><strong>SL BluPro UV (+₹499, MRP ₹999, 50% OFF — SCREEN ESSENTIAL)</strong> — Precision blue-violet light filtration with 100% UV400 protection.</li>
+          <li><strong>SL BluUltra UV (+₹899, MRP ₹1,799, 50% OFF — BEST SELLER)</strong> — High-index ultra-thin profile, super-hydrophobic, oleophobic, anti-static, and scratch-resistant shield.</li>
+          <li><strong>SL PhotoUV Gen 8 (+₹1,299, MRP ₹2,599, 50% OFF — PREMIUM 2-IN-1)</strong> — Clear indoors, rapidly darkens outdoors in sunlight with full UV400 &amp; glare blocking.</li>
+        </ul>
+      </section>
+      <section class="my-8">
+        <h2 class="text-xl font-black uppercase mb-3">Refractive Index &amp; Lens Thickness Guide (1.56 vs 1.61 vs 1.67)</h2>
+        <p class="text-sm text-neutral-700">Use 1.56 index for powers ±0.25 to ±2.00, 1.61 high-index for ±2.25 to ±4.00, and 1.67 ultra-thin high-index for ±4.25 to ±6.00+.</p>
+      </section>
+      <section class="my-8">
+        <h2 class="text-xl font-black uppercase mb-3">Frequently Asked Optical Questions</h2>
+        ${LENS_GUIDE_FAQS.map(f => `<div class="mb-4"><h3 class="font-bold text-sm text-neutral-900">${f.q}</h3><p class="text-sm text-neutral-600 mt-1">${f.a}</p></div>`).join('\n')}
+      </section>
+      <div class="my-8 p-6 bg-neutral-950 text-white rounded-xs">
+        <p class="font-bold">Not sure about your eye power? <a href="/home/home-eyetest/" class="text-red-400 underline">Book an At-Home Eye Test for just ₹49 (90% OFF)</a></p>
+      </div>
+    `;
+  } else if (pageKey === 'about') {
     title = 'About Specslook | Heritage Craftsmanship & Master Optics';
     description = 'Learn about Specslook heritage, precision Japanese titanium fabrication, bespoke optical lenses, and our flagship ateliers.';
     canonicalPath = '/about/';
@@ -1062,6 +1091,13 @@ export function renderStaticPageHtml(
       }
     ]
   };
+
+  if (pageKey === 'lens-guide') {
+    for (const s of buildLensGuideSchemas()) {
+      const { '@context': _, ...rest } = s;
+      (jsonLd['@graph'] as any[]).push(rest);
+    }
+  }
 
   if (pageKey === 'stores') {
     (jsonLd['@graph'] as any[]).push({

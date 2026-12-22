@@ -50,10 +50,11 @@ export function prerenderAllPages() {
 
   // 3. Prerender Static & Service Landing Pages, Blog, and Legal
   const staticPages: Array<{
-    key: 'about' | 'home-eyetest' | 'stores' | 'contact' | 'shop' | 'blog' | 'terms' | 'privacy' | 'blog-aviator' | 'blog-polarized' | 'blog-face-shape';
+    key: 'about' | 'home-eyetest' | 'lens-guide' | 'stores' | 'contact' | 'shop' | 'blog' | 'terms' | 'privacy' | 'blog-aviator' | 'blog-polarized' | 'blog-face-shape';
     paths: string[];
   }> = [
     { key: 'about', paths: ['about'] },
+    { key: 'lens-guide', paths: ['lens-guide'] },
     { key: 'home-eyetest', paths: ['home/home-eyetest'] },
     { key: 'stores', paths: ['store'] },
     { key: 'contact', paths: ['contact-us'] },

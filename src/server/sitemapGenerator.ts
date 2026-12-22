@@ -45,6 +45,7 @@ export function getSitemapEntries(products: Product[], baseUrl = SITE_DOMAIN): {
     { loc: `${baseUrl}/`, priority: '1.0', changefreq: 'daily', lastmod: today },
     { loc: `${baseUrl}/shop/`, priority: '0.95', changefreq: 'daily', lastmod: today },
     { loc: `${baseUrl}/franchise/`, priority: '0.90', changefreq: 'weekly', lastmod: today },
+    { loc: `${baseUrl}/lens-guide/`, priority: '0.92', changefreq: 'weekly', lastmod: today },
     { loc: `${baseUrl}/home/home-eyetest/`, priority: '0.90', changefreq: 'weekly', lastmod: today },
     { loc: `${baseUrl}/store/`, priority: '0.85', changefreq: 'weekly', lastmod: today },
     { loc: `${baseUrl}/about/`, priority: '0.80', changefreq: 'weekly', lastmod: today },

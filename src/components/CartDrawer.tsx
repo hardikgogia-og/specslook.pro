@@ -170,6 +170,11 @@ export const CartDrawer: React.FC = () => {
                               {item.selectedLensType}
                             </div>
                           ) : null}
+                          {item.prescription && (item.prescription.odSph || item.prescription.osSph || item.prescription.odCyl || item.prescription.osCyl) && (
+                            <div className="text-[10px] text-neutral-800 bg-neutral-100 border border-neutral-300 inline-block px-1.5 py-0.5 rounded-xs ml-1 mt-1 font-mono font-bold">
+                              Dist: OD {item.prescription.odSph || '0.00'}{item.prescription.odCyl && item.prescription.odCyl !== '0.00' ? `/${item.prescription.odCyl}×${item.prescription.odAxis || '0°'}` : ''} · OS {item.prescription.osSph || '0.00'}{item.prescription.osCyl && item.prescription.osCyl !== '0.00' ? `/${item.prescription.osCyl}×${item.prescription.osAxis || '0°'}` : ''}
+                            </div>
+                          )}
                           {item.nearAdd && (item.nearAdd.odAdd || item.nearAdd.osAdd) && (
                             <div className="text-[10px] text-blue-800 bg-blue-50 border border-blue-200 inline-block px-1.5 py-0.5 rounded-xs ml-1 mt-1 font-mono font-bold">
                               Near ADD: OD {item.nearAdd.odAdd || '-'} / OS {item.nearAdd.osAdd || '-'}

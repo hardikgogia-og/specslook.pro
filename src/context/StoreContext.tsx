@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { Product, Category, CartItem, Order, Coupon, StoreLocation, BlogPost, Banner, ProductVariant, LensAddon } from '../types.ts';
+import { Product, Category, CartItem, Order, Coupon, StoreLocation, BlogPost, Banner, ProductVariant, LensAddon, PrescriptionPower } from '../types.ts';
 import {
   initialProducts,
   initialCategories,
@@ -35,6 +35,7 @@ export type AppView =
   | 'blog'
   | 'blog-post'
   | 'home-eyetest'
+  | 'lens-guide'
   | 'terms'
   | 'privacy'
   | 'admin'
@@ -82,7 +83,8 @@ interface StoreContextType {
     quantity?: number,
     lensTypeOrAddon?: string | LensAddon,
     lensAddon?: LensAddon,
-    nearAdd?: { odAdd: string; osAdd: string }
+    nearAdd?: { odAdd: string; osAdd: string },
+    prescription?: PrescriptionPower
   ) => void;
   updateCartQuantity: (productId: string, variantId: string | undefined, qty: number, lensAddonId?: string) => void;
   removeFromCart: (productId: string, variantId?: string, lensAddonId?: string) => void;
@@ -224,6 +226,7 @@ const getInitialRoute = (): { view: AppView; params: Record<string, any> } => {
   }
 
   if (path === '/franchise' || hash === 'franchise' || search.get('view') === 'franchise') return { view: 'franchise', params: {} };
+  if (path === '/lens-guide' || hash === 'lens-guide' || search.get('view') === 'lens-guide') return { view: 'lens-guide', params: {} };
   if (path === '/home-eyetest' || path === '/home/home-eyetest' || hash === 'home-eyetest') return { view: 'home-eyetest', params: {} };
   if (path === '/terms' || path === '/terms-and-conditions' || hash === 'terms') return { view: 'terms', params: {} };
   if (path === '/privacy' || path === '/privacy-policy' || hash === 'privacy') return { view: 'privacy', params: {} };
@@ -801,6 +804,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return;
       }
 
+      // 5.7. Lens Guide SEO Pillar Page: /lens-guide, /lens-guide/
+      if (path === '/lens-guide' || hash === 'lens-guide' || search.get('view') === 'lens-guide') {
+        setCurrentView('lens-guide');
+        setViewParams({});
+        trackPageView('/lens-guide/', 'Specslook Lens Guide (2026)');
+        return;
+      }
+
       // 6. Preserved Home Eye Test: /home/home-eyetest/, /home/home-eyetest, /home-eyetest
       if (path === '/home/home-eyetest' || path === '/home-eyetest' || hash === 'home-eyetest' || search.get('view') === 'home-eyetest') {
         setCurrentView('home-eyetest');
@@ -954,6 +965,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       targetUrl = '/store/';
     } else if (view === 'franchise') {
       targetUrl = '/franchise/';
+    } else if (view === 'lens-guide') {
+      targetUrl = '/lens-guide/';
     } else if (view === 'home-eyetest') {
       targetUrl = '/home/home-eyetest/';
     } else if (view === 'about') {
@@ -1001,7 +1014,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     quantity = 1,
     lensTypeOrAddon: string | LensAddon = 'Classic Mineral Lens',
     explicitLensAddon?: LensAddon,
-    nearAdd?: { odAdd: string; osAdd: string }
+    nearAdd?: { odAdd: string; osAdd: string },
+    prescription?: PrescriptionPower
   ) => {
     let lensType = 'Classic Mineral Lens';
     let lensAddon: LensAddon | undefined = explicitLensAddon;
@@ -1031,6 +1045,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         ? { odAdd: nearAdd.odAdd, osAdd: nearAdd.osAdd }
         : undefined;
 
+    const cleanPrescription =
+      prescription && Object.values(prescription).some(Boolean)
+        ? prescription
+        : undefined;
+    const rxKey = cleanPrescription ? JSON.stringify(cleanPrescription) : '';
+
     setCart(prev => {
       const variantId = variant?.id;
       const lensAddonId = finalAddon.id || 'none';
@@ -1040,7 +1060,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           item.variantId === variantId &&
           (item.lensAddon?.id || 'none') === lensAddonId &&
           (item.nearAdd?.odAdd || '') === (cleanNearAdd?.odAdd || '') &&
-          (item.nearAdd?.osAdd || '') === (cleanNearAdd?.osAdd || '')
+          (item.nearAdd?.osAdd || '') === (cleanNearAdd?.osAdd || '') &&
+          (item.prescription ? JSON.stringify(item.prescription) : '') === rxKey
       );
 
       if (existingIdx > -1) {
@@ -1059,7 +1080,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           quantity,
           selectedLensType: lensType,
           lensAddon: finalAddon,
-          ...(cleanNearAdd ? { nearAdd: cleanNearAdd } : {})
+          ...(cleanNearAdd ? { nearAdd: cleanNearAdd } : {}),
+          ...(cleanPrescription ? { prescription: cleanPrescription } : {})
         }
       ];
     });

@@ -202,6 +202,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
         cleanPath.startsWith('/product-category/') ||
         cleanPath === '/home-eyetest' ||
         cleanPath === '/home/home-eyetest' ||
+        cleanPath === '/lens-guide' ||
         cleanPath === '/franchise';
 
       if (!isFrontendSpaRoute) {
@@ -1444,6 +1445,79 @@ app.post([
 ], async (req: Request, res: Response) => {
   try {
     const rawBody = req.body || {};
+    const isEyeTestBooking =
+      rawBody.type === 'eyetest' ||
+      rawBody.bookingType === 'eyetest' ||
+      String(rawBody.productinfo || '').includes('Home Eye Test');
+
+    if (isEyeTestBooking) {
+      const cfg = getPayUConfig();
+      const baseUrl = resolvePublicBaseUrl(req);
+      const cust = rawBody.customer || rawBody;
+      const fullName = sanitizePayUField(String(cust.fullName || cust.name || 'Valued Customer'), 60);
+      const firstname = sanitizePayUField(fullName.split(/\s+/)[0] || fullName, 50);
+      const email = sanitizePayUField(String(cust.email || 'customer@specslook.com'), 50);
+      const cleanPhone = String(cust.phone || '').replace(/[^0-9]/g, '').slice(-10) || '9876543210';
+      const preferredDate = String(rawBody.preferredDate || cust.preferredDate || '').trim();
+      const preferredSlot = String(rawBody.preferredSlot || rawBody.preferredTime || cust.preferredSlot || '').trim();
+      const city = String(cust.city || rawBody.city || 'Delhi NCR').trim();
+      const pinCode = String(cust.pinCode || cust.pincode || rawBody.pincode || '').trim();
+      const address = String(cust.address || cust.addressLine1 || rawBody.address || '').trim();
+
+      const txnid = `ET${Date.now().toString(36).toUpperCase()}${Math.floor(1000 + Math.random() * 9000)}`.slice(0, 25);
+      const amount = '49.00';
+      const productinfo = 'Specslook Home Eye Test Booking';
+      const udf1 = 'eyetest';
+      const udf2 = sanitizePayUField(`${preferredDate} ${preferredSlot}`.trim(), 80);
+      const udf3 = sanitizePayUField(`${city} ${pinCode}`.trim(), 80);
+      const udf4 = sanitizePayUField(address, 80);
+      const udf5 = cleanPhone;
+
+      if (!cfg.hostedConfigured) {
+        return res.status(503).json({ error: 'PayU checkout is not configured on this server.' });
+      }
+
+      const hash = generatePayURequestHash(
+        {
+          key: cfg.merchantKey,
+          txnid,
+          amount,
+          productinfo,
+          firstname,
+          email,
+          udf1,
+          udf2,
+          udf3,
+          udf4,
+          udf5
+        },
+        cfg.merchantSalt
+      );
+
+      return res.status(201).json({
+        mode: 'hosted',
+        env: cfg.env,
+        actionUrl: cfg.actionUrl,
+        params: {
+          key: cfg.merchantKey,
+          txnid,
+          amount,
+          productinfo,
+          firstname,
+          email,
+          phone: cleanPhone,
+          surl: `${baseUrl}/api/payments/payu/callback`,
+          furl: `${baseUrl}/api/payments/payu/callback`,
+          udf1,
+          udf2,
+          udf3,
+          udf4,
+          udf5,
+          hash
+        }
+      });
+    }
+
     const rawCustomer = rawBody.customer || {};
     const rawItems = Array.isArray(rawBody.items) && rawBody.items.length > 0 ? rawBody.items : [{
       productId: 'prod-1',
@@ -1769,16 +1843,46 @@ app.post(
     const payuStatus = String(payload.status || '').trim().toLowerCase();
     const paidAmount = Number(payload.amount);
     const paymentMode = String(payload.mode || 'ONLINE').trim();
+    const productinfoResp = String(payload.productinfo || '').trim();
+
+    const isEyeTest =
+      orderIdHint.toLowerCase() === 'eyetest' ||
+      productinfoResp.includes('Home Eye Test') ||
+      txnid.startsWith('ET');
+
+    if (!cfg.hostedConfigured) {
+      return res.redirect(
+        303,
+        isEyeTest
+          ? '/home/home-eyetest/?status=failure&reason=Payment%20configuration%20not%20active'
+          : '/checkout/?paymentStatus=failure&reason=Payment%20configuration%20not%20active'
+      );
+    }
+
+    const hashValid = verifyPayUResponseHash(payload, cfg.merchantKey, cfg.merchantSalt);
+
+    if (isEyeTest) {
+      if (!hashValid || (!isNaN(paidAmount) && Math.abs(paidAmount - 49) > 0.05)) {
+        return res.redirect(
+          303,
+          `/home/home-eyetest/?status=failure${txnid ? `&txnid=${encodeURIComponent(txnid)}` : ''}&reason=${encodeURIComponent('Payment verification failed. Please retry.')}`
+        );
+      }
+      if (payuStatus === 'success') {
+        const refId = mihpayid || txnid;
+        return res.redirect(303, `/home/home-eyetest/?status=success&txnid=${encodeURIComponent(refId)}&amount=49.00`);
+      }
+      const failReason = String(payload.error_Message || payload.field9 || 'Payment was cancelled or declined').slice(0, 120);
+      return res.redirect(
+        303,
+        `/home/home-eyetest/?status=failure${txnid ? `&txnid=${encodeURIComponent(txnid)}` : ''}&reason=${encodeURIComponent(failReason)}`
+      );
+    }
 
     const order =
       (orderIdHint ? dbService.getOrderByIdOrNumber(orderIdHint) : undefined) ||
       (txnid ? dbService.getOrderByTransactionId(txnid) : undefined);
 
-    if (!cfg.hostedConfigured) {
-      return res.redirect(303, '/checkout/?paymentStatus=failure&reason=Payment%20configuration%20not%20active');
-    }
-
-    const hashValid = verifyPayUResponseHash(payload, cfg.merchantKey, cfg.merchantSalt);
     if (!hashValid) {
       console.warn('Payment callback signature verification failed for txnid:', txnid);
       notifyPaymentVerificationIssue({
@@ -2353,7 +2457,7 @@ export function isValidFrontendRoute(rawPath: string): boolean {
   ]);
 
   if (validExact.has(path)) return true;
-  if (path === '/home/home-eyetest') return true;
+  if (path === '/home/home-eyetest' || path === '/lens-guide') return true;
 
   if (path.startsWith('/product/')) {
     const slug = path.replace(/^\/product\//, '').replace(/\/+$/, '');
@@ -2470,9 +2574,10 @@ async function startServer() {
         next();
       });
 
-      // 5. Dedicated Static Content Pages (About, Home Eye Test, Stores, Contact, Shop)
-      const staticDevPages: Array<{ key: 'about' | 'home-eyetest' | 'stores' | 'contact' | 'shop'; routes: string[] }> = [
+      // 5. Dedicated Static Content Pages (About, Lens Guide, Home Eye Test, Stores, Contact, Shop)
+      const staticDevPages: Array<{ key: 'about' | 'lens-guide' | 'home-eyetest' | 'stores' | 'contact' | 'shop'; routes: string[] }> = [
         { key: 'about', routes: ['/about', '/about/'] },
+        { key: 'lens-guide', routes: ['/lens-guide', '/lens-guide/'] },
         { key: 'home-eyetest', routes: ['/home/home-eyetest', '/home/home-eyetest/'] },
         { key: 'stores', routes: ['/store', '/store/'] },
         { key: 'contact', routes: ['/contact-us', '/contact-us/'] },
