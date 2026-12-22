@@ -393,44 +393,44 @@ export const HomeEyeTestView: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Pricing Offer Summary Card */}
-                <div className="mt-4 p-4 sm:p-5 bg-neutral-950 text-white rounded-xs border border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2 text-xs text-neutral-400">
-                      <span>Regular Fee</span>
-                      <span className="line-through text-neutral-400 font-semibold tabular-nums">₹499</span>
-                    </div>
-                    <div className="flex items-center gap-2.5 flex-wrap">
-                      <span className="text-xl sm:text-2xl font-black text-white tracking-tight tabular-nums">
-                        Pay only ₹49
-                      </span>
-                      <span className="inline-flex items-center bg-red-600 text-white text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full">
-                        90% OFF 😳
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1.5 text-[11px] text-neutral-300 shrink-0">
-                    <Lock className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Secured by PayU</span>
-                  </div>
-                </div>
-
-                <div className="pt-2">
+                <div className="pt-3">
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full bg-neutral-950 text-white hover:bg-red-600 disabled:bg-neutral-400 font-extrabold text-xs uppercase tracking-widest py-4 px-6 rounded-xs transition-colors shadow-md flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full bg-neutral-950 text-white hover:bg-red-600 disabled:bg-neutral-400 rounded-xs border border-neutral-800 p-4 sm:p-5 transition-colors shadow-md cursor-pointer text-left group"
                   >
                     {submitting ? (
-                      <>
+                      <div className="flex items-center justify-center gap-2 py-3 text-xs font-extrabold uppercase tracking-widest">
                         <Loader2 className="w-4 h-4 animate-spin" />
                         <span>Redirecting to PayU...</span>
-                      </>
+                      </div>
                     ) : (
-                      <>
-                        <Lock className="w-4 h-4" />
-                        <span>Pay ₹49 &amp; Book Your Home Eye Test</span>
-                      </>
+                      <div className="space-y-3">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-white/15">
+                          <div className="space-y-0.5">
+                            <div className="flex items-center gap-2 text-xs text-neutral-300">
+                              <span>Regular Fee</span>
+                              <span className="line-through font-semibold tabular-nums">₹499</span>
+                            </div>
+                            <div className="flex items-center gap-2.5 flex-wrap">
+                              <span className="text-xl sm:text-2xl font-black text-white tracking-tight tabular-nums">
+                                Pay only ₹49
+                              </span>
+                              <span className="inline-flex items-center bg-red-600 group-hover:bg-neutral-950 text-white text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full transition-colors">
+                                90% OFF 😳
+                              </span>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5 text-[11px] text-neutral-200 shrink-0">
+                            <Lock className="w-3.5 h-3.5 text-emerald-400 group-hover:text-white transition-colors" />
+                            <span>Secured by PayU</span>
+                          </div>
+                        </div>
+
+                        <div className="text-center font-extrabold text-xs sm:text-sm uppercase tracking-widest">
+                          Book Your Home Eye Test
+                        </div>
+                      </div>
                     )}
                   </button>
                   <p className="text-[11px] text-neutral-500 text-center mt-2">
