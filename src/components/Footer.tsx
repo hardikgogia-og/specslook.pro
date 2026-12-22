@@ -1,10 +1,47 @@
-import React from 'react';
-import { ShieldCheck, Truck, RotateCcw, Award, Mail, Phone, MapPin, Instagram, Linkedin } from 'lucide-react';
+import React, { useState } from 'react';
+import { ShieldCheck, Truck, RotateCcw, Award, Mail, Phone, MapPin, Instagram, Linkedin, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { SpecslookLogo } from './SpecslookLogo.tsx';
 import { useStore } from '../context/StoreContext.tsx';
 
 export const Footer: React.FC = () => {
   const { navigateTo } = useStore();
+  const [priveEmail, setPriveEmail] = useState('');
+  const [priveStatus, setPriveStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
+  const [priveMessage, setPriveMessage] = useState('');
+
+  const handlePriveSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = priveEmail.trim();
+    if (!cleaned || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) {
+      setPriveStatus('error');
+      setPriveMessage('Please enter a valid email address.');
+      return;
+    }
+
+    setPriveStatus('submitting');
+    setPriveMessage('');
+    try {
+      const res = await fetch('/api/email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'prive_signup', email: cleaned }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || 'Could not complete signup. Please try again.');
+      }
+      setPriveStatus('success');
+      setPriveMessage(
+        data.customerEmailSent
+          ? 'Welcome to Specslook Privé! Check your inbox for your ₹500 code: WELCOME500.'
+          : 'Welcome to Specslook Privé! Use code WELCOME500 for ₹500 off your first pair.'
+      );
+      setPriveEmail('');
+    } catch (err: any) {
+      setPriveStatus('error');
+      setPriveMessage(err?.message || 'Unable to join right now. Please try again.');
+    }
+  };
 
   return (
     <footer className="bg-neutral-950 text-neutral-300 pt-16 pb-12 border-t border-neutral-900">
@@ -363,19 +400,48 @@ export const Footer: React.FC = () => {
             <p className="text-xs text-neutral-400 mb-3">
               Subscribe to receive exclusive access to private vault drops and ₹500 off your first pair.
             </p>
-            <form onSubmit={(e) => { e.preventDefault(); alert('Thank you for subscribing to Specslook VIP Society! Use code WELCOME500 for ₹500 off.'); }} className="space-y-2">
+            <form onSubmit={handlePriveSubmit} className="space-y-2">
               <input
                 type="email"
                 required
+                value={priveEmail}
+                onChange={(e) => {
+                  setPriveEmail(e.target.value);
+                  if (priveStatus !== 'idle') {
+                    setPriveStatus('idle');
+                    setPriveMessage('');
+                  }
+                }}
+                disabled={priveStatus === 'submitting'}
                 placeholder="Your email address"
-                className="w-full bg-neutral-900 border border-neutral-800 text-xs px-3 py-2 text-white focus:outline-none focus:border-red-600 font-medium"
+                className="w-full bg-neutral-900 border border-neutral-800 text-xs px-3 py-2 text-white focus:outline-none focus:border-red-600 font-medium disabled:opacity-60"
               />
               <button
                 type="submit"
-                className="w-full bg-red-600 hover:bg-red-700 text-white text-xs font-bold py-2 tracking-wider uppercase transition-colors"
+                disabled={priveStatus === 'submitting'}
+                className="w-full bg-red-600 hover:bg-red-700 disabled:bg-neutral-700 text-white text-xs font-bold py-2 tracking-wider uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                Join Privé
+                {priveStatus === 'submitting' ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Joining...</span>
+                  </>
+                ) : (
+                  'Join Privé'
+                )}
               </button>
+              {priveStatus === 'success' && (
+                <p className="text-[11px] text-emerald-400 flex items-start gap-1.5 pt-1 leading-snug">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                  <span>{priveMessage}</span>
+                </p>
+              )}
+              {priveStatus === 'error' && (
+                <p className="text-[11px] text-red-400 flex items-start gap-1.5 pt-1 leading-snug">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                  <span>{priveMessage}</span>
+                </p>
+              )}
             </form>
           </div>
         </div>

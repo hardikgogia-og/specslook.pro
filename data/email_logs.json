@@ -1,0 +1,14 @@
+[
+  {
+    "idempotencyKey": "prive_welcome:prive-31a91693:4ed1134cbd",
+    "event": "prive_welcome",
+    "role": "customer",
+    "recipient": "prive-check@specslook.com",
+    "subject": "Welcome to Specslook Privé — Your ₹500 Code: WELCOME500",
+    "status": "skipped",
+    "attempts": 0,
+    "createdAt": "2026-12-22T12:17:52.940Z",
+    "updatedAt": "2026-12-22T12:17:52.941Z",
+    "error": "RESEND_API_KEY is not configured in server environment"
+  }
+]

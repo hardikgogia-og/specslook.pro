@@ -609,6 +609,74 @@ export default async function handler(req: any, res: any) {
     return sendJson(res, 200, { success: true, referenceId: refId, customerEmailSent: custRes.success });
   }
 
+  // PUBLIC: Specslook Privé / VIP Newsletter Welcome Email (rate-limited, validated)
+  if (action === 'prive_signup') {
+    const ip = String(req.headers?.['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
+    const now = Date.now();
+    const bucket = supportRateWindow.get(`prive:${ip}`);
+    if (!bucket || bucket.resetAt <= now) {
+      supportRateWindow.set(`prive:${ip}`, { count: 1, resetAt: now + 10 * 60 * 1000 });
+    } else if (bucket.count >= 5) {
+      return sendJson(res, 429, { error: 'Too many requests. Please wait a few minutes and try again.' });
+    } else {
+      bucket.count += 1;
+    }
+
+    const email = String(body.email || '').trim().toLowerCase().slice(0, 200);
+    if (!isValidEmail(email)) {
+      return sendJson(res, 400, { error: 'Please enter a valid email address.' });
+    }
+
+    const refId = `PRIVE-${crypto.createHash('sha256').update(email).digest('hex').slice(0, 8).toUpperCase()}`;
+    const memberHtml = renderLayout({
+      badge: 'Specslook Privé Welcome',
+      badgeColor: 'amber',
+      heading: 'Welcome to Specslook Privé',
+      subheading: 'Thank you for joining our private circle. Enjoy priority access to limited vault drops, bespoke lens launches, and an exclusive ₹500 welcome privilege.',
+      bodyHtml: `${renderMeta([
+        { label: 'Membership ID', value: refId, mono: true },
+        { label: 'Welcome Code', value: 'WELCOME500', mono: true },
+        { label: 'Privilege', value: '₹500 OFF on orders ₹2,499+' },
+        { label: 'Member Email', value: email },
+      ])}<p style="margin:14px 0 0;font-size:13px;color:#525252;line-height:1.6;">Apply code <strong style="color:#0A0A0A;">WELCOME500</strong> at checkout to redeem your ₹500 welcome savings. You will also receive early previews of new handcrafted frames and private seasonal offers.</p>`,
+      ctaLabel: 'Explore Collection',
+      ctaUrl: `${BRAND.websiteUrl}/shop/`,
+    });
+
+    const custRes = await sendViaResendRest({
+      event: 'prive_welcome',
+      role: 'customer',
+      to: email,
+      subject: 'Welcome to Specslook Privé — Your ₹500 Code: WELCOME500',
+      html: memberHtml,
+      text: `Welcome to Specslook Privé!\n\nMembership ID: ${refId}\nWelcome Code: WELCOME500 (₹500 OFF on orders ₹2,499+)\n\nExplore our collection: ${BRAND.websiteUrl}/shop/\n\nSpecslook Concierge: ${BRAND.supportEmail} | ${BRAND.supportPhone}`,
+      scope: refId,
+      allowRepeat: true,
+    });
+
+    await sendAdminAlert(
+      'admin_prive_signup',
+      `New Specslook Privé Member: ${email}`,
+      'New Privé Member Joined',
+      'A customer subscribed to Specslook Privé via the footer VIP Newsletter form.',
+      [
+        { label: 'Membership ID', value: refId, mono: true },
+        { label: 'Member Email', value: email },
+        { label: 'Welcome Code Issued', value: 'WELCOME500', mono: true },
+        { label: 'Joined At', value: new Date().toISOString(), mono: true },
+      ],
+      refId,
+      email
+    );
+
+    return sendJson(res, 200, {
+      success: true,
+      membershipId: refId,
+      couponCode: 'WELCOME500',
+      customerEmailSent: custRes.success,
+    });
+  }
+
   // PROTECTED ADMIN ACTIONS
   if (!(await isAdminAuthorized(req))) {
     return sendJson(res, 401, { error: 'Unauthorized: Admin authentication required.' });

@@ -180,9 +180,22 @@ export const LensGuideView: React.FC = () => {
       {/* Hero Header Section */}
       <header className="bg-neutral-950 text-white py-16 sm:py-20 px-4 sm:px-6 lg:px-8 border-b border-neutral-800">
         <div className="max-w-4xl mx-auto text-center space-y-4">
-          <div className="inline-flex items-center gap-2 bg-red-600/20 text-red-500 border border-red-500/30 px-3 py-1 rounded-xs text-[11px] font-black tracking-widest uppercase">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>OFFICIAL 2026 OPTICAL AUTHORITY GUIDE</span>
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <div className="inline-flex items-center gap-2 bg-red-600/20 text-red-500 border border-red-500/30 px-3 py-1 rounded-xs text-[11px] font-black tracking-widest uppercase">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>OPTICAL INNOVATION &amp; TECHNOLOGY</span>
+            </div>
+
+            <div className="inline-flex items-center gap-2 bg-neutral-900 text-neutral-100 border border-neutral-700 px-3 py-1 rounded-xs text-[11px] font-black tracking-widest uppercase">
+              <span className="inline-flex flex-col w-4 h-3 rounded-[1px] overflow-hidden border border-neutral-600 shrink-0" aria-hidden="true">
+                <span className="h-1 bg-[#FF9933] block" />
+                <span className="h-1 bg-white flex items-center justify-center">
+                  <span className="w-[3px] h-[3px] rounded-full bg-[#000080] block" />
+                </span>
+                <span className="h-1 bg-[#138808] block" />
+              </span>
+              <span>PROUDLY MADE IN INDIA</span>
+            </div>
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-black uppercase tracking-tight text-white leading-tight">

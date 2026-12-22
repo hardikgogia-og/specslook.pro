@@ -2054,6 +2054,74 @@ app.post('/api/email', async (req: Request, res: Response) => {
     });
   }
 
+  // Public Specslook Privé / VIP Newsletter Welcome Email (rate limited + validated)
+  if (action === 'prive_signup') {
+    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').split(',')[0].trim();
+    const now = Date.now();
+    const bucket = expressSupportRateMap.get(`prive:${ip}`);
+    if (!bucket || bucket.resetAt <= now) {
+      expressSupportRateMap.set(`prive:${ip}`, { count: 1, resetAt: now + 10 * 60 * 1000 });
+    } else if (bucket.count >= 5) {
+      return res.status(429).json({ error: 'Too many requests. Please wait a few minutes and try again.' });
+    } else {
+      bucket.count += 1;
+    }
+
+    const email = String(body.email || '').trim().toLowerCase().slice(0, 200);
+    if (!isValidEmailAddress(email)) {
+      return res.status(400).json({ error: 'Please enter a valid email address.' });
+    }
+
+    const membershipId = `PRIVE-${crypto.createHash('sha256').update(email).digest('hex').slice(0, 8).toUpperCase()}`;
+    const env = getEmailEnvConfig();
+
+    const customerRes = await sendEmailWithReliability({
+      event: 'prive_welcome',
+      role: 'customer',
+      recipient: email,
+      template: {
+        subject: 'Welcome to Specslook Privé — Your ₹500 Code: WELCOME500',
+        html: `<!DOCTYPE html><html><body style="margin:0;padding:24px 12px;background:#F4F4F5;font-family:-apple-system,Segoe UI,Arial,sans-serif;"><table width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background:#FFF;border:1px solid #E5E5E5;"><tr><td style="background:#0A0A0A;padding:20px;border-bottom:3px solid #DC2626;text-align:center;"><img src="https://www.specslook.com/shop-logopng-white.png" alt="Specslook" width="140" /></td></tr><tr><td style="padding:26px;"><div style="display:inline-block;padding:4px 10px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.1em;background:#FEF3C7;color:#92400E;border:1px solid #FDE68A;">Specslook Privé Welcome</div><h1 style="margin:12px 0 6px;font-size:21px;font-weight:900;color:#0A0A0A;">Welcome to Specslook Privé</h1><p style="margin:0 0 16px;font-size:14px;color:#525252;line-height:1.6;">Thank you for joining our private circle. Enjoy priority access to limited vault drops, bespoke lens launches, and ₹500 off your first pair.</p><table width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #E5E5E5;background:#FAFAFA;"><tr><td style="padding:7px 12px;border-bottom:1px solid #EFEFEF;font-size:11px;font-weight:700;text-transform:uppercase;color:#737373;">Membership ID</td><td style="padding:7px 12px;border-bottom:1px solid #EFEFEF;font-size:13px;color:#0A0A0A;font-family:monospace;">${membershipId}</td></tr><tr><td style="padding:7px 12px;border-bottom:1px solid #EFEFEF;font-size:11px;font-weight:700;text-transform:uppercase;color:#737373;">Welcome Code</td><td style="padding:7px 12px;border-bottom:1px solid #EFEFEF;font-size:13px;color:#0A0A0A;font-family:monospace;font-weight:700;">WELCOME500</td></tr><tr><td style="padding:7px 12px;font-size:11px;font-weight:700;text-transform:uppercase;color:#737373;">Privilege</td><td style="padding:7px 12px;font-size:13px;color:#0A0A0A;">₹500 OFF on orders ₹2,499+</td></tr></table><div style="margin-top:20px;"><a href="https://www.specslook.com/shop/" style="display:inline-block;background:#0A0A0A;color:#FFF;text-decoration:none;font-size:12px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;padding:12px 24px;">Explore Collection</a></div></td></tr><tr><td style="background:#0A0A0A;color:#A3A3A3;padding:16px 24px;font-size:11px;">Specslook &bull; Online Prepaid Only (PayU) &bull; Support: info@specslook.com &bull; +91 83688 53448 &bull; 7-Day Free Returns</td></tr></table></body></html>`,
+        text: `Welcome to Specslook Privé!\n\nMembership ID: ${membershipId}\nWelcome Code: WELCOME500 (₹500 OFF on orders ₹2,499+)\n\nExplore our collection: https://www.specslook.com/shop/`,
+      },
+      scope: membershipId,
+      allowRetryAfterPreviousSuccess: true,
+      suppressFailureAlert: true,
+    });
+
+    await Promise.all(
+      env.adminEmails.map((adminEmail) =>
+        sendEmailWithReliability({
+          event: 'admin_support_inquiry',
+          role: 'admin',
+          recipient: adminEmail,
+          template: buildAdminSystemAlertTemplate({
+            badgeText: 'New Privé Member',
+            heading: 'New Specslook Privé Member Joined',
+            summary: `${email} joined Specslook Privé via the footer VIP Newsletter form.`,
+            subject: `[ADMIN] New Specslook Privé Member: ${email}`,
+            rows: [
+              { label: 'Membership ID', value: membershipId, mono: true },
+              { label: 'Member Email', value: email },
+              { label: 'Welcome Code Issued', value: 'WELCOME500', mono: true },
+              { label: 'Joined At', value: new Date().toISOString(), mono: true },
+            ],
+          }),
+          scope: `${membershipId}-${adminEmail}`,
+          allowRetryAfterPreviousSuccess: true,
+          suppressFailureAlert: true,
+        })
+      )
+    ).catch(() => {});
+
+    return res.json({
+      success: true,
+      membershipId,
+      couponCode: 'WELCOME500',
+      customerEmailSent: customerRes.success,
+    });
+  }
+
   // All remaining actions strictly require authenticated admin
   return requireAdminAuth(req, res, async () => {
     try {

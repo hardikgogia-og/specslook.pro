@@ -23,6 +23,7 @@ export type EmailEventKey =
   | 'partial_refund'
   | 'refund_delay'
   // Customer — Other
+  | 'prive_welcome'
   | 'support_acknowledgement'
   | 'order_update'
   | 'product_review_request'
