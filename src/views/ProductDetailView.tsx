@@ -23,6 +23,7 @@ import { ProductCard } from '../components/ProductCard.tsx';
 import { LensSelectionDrawer } from '../components/LensSelectionDrawer.tsx';
 import { updateSEO } from '../utils/seo.ts';
 import { trackViewContent } from '../utils/analytics.ts';
+import { SPECSLOOK_6IN1_PRODUCT_ID, SPECSLOOK_6IN1_REVIEWS } from '../data/specslook6in1Reviews.ts';
 
 export const ProductDetailView: React.FC = () => {
   const { products, viewParams, navigateTo, addToCart, toggleWishlist, isInWishlist, showToast, setIsCartOpen } = useStore();
@@ -120,6 +121,11 @@ export const ProductDetailView: React.FC = () => {
       setProduct(found);
       setActiveImageIndex(0);
       setSelectedLensAddon(getInitialAddon(found.category));
+      if (found.id === SPECSLOOK_6IN1_PRODUCT_ID) {
+        setReviews(SPECSLOOK_6IN1_REVIEWS);
+      } else {
+        setReviews([]);
+      }
       setRelated(products.filter(p => p.id !== found!.id && (p.category === found!.category || p.brand === found!.brand)).slice(0, 4));
       setLoading(false);
 
@@ -428,7 +434,9 @@ export const ProductDetailView: React.FC = () => {
                   ))}
                 </div>
                 <span className="text-xs font-bold text-neutral-900">{product.rating}</span>
-                <span className="text-xs text-neutral-400">({reviews.length} reviews)</span>
+                <span className="text-xs text-neutral-500 font-medium">
+                  ({Math.max(Number(product.reviewsCount) || 0, reviews.length).toLocaleString('en-US')} reviews)
+                </span>
               </div>
             </div>
 
@@ -452,9 +460,17 @@ export const ProductDetailView: React.FC = () => {
 
               <div className="text-right">
                 <span className={`text-[11px] font-bold uppercase px-2 py-0.5 rounded-xs ${
-                  product.stock > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'
+                  product.stock <= 0
+                    ? 'bg-red-100 text-red-800'
+                    : product.stock <= 5
+                    ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                    : 'bg-emerald-100 text-emerald-800'
                 }`}>
-                  {product.stock > 0 ? `In Stock (${product.stock})` : 'Sold Out'}
+                  {product.stock <= 0
+                    ? 'Sold Out'
+                    : product.stock <= 5
+                    ? `Only ${product.stock} left in stock`
+                    : `In Stock (${product.stock})`}
                 </span>
               </div>
             </div>
@@ -766,7 +782,7 @@ export const ProductDetailView: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
             <div>
               <h2 className="text-xl font-black uppercase tracking-tight text-neutral-900">
-                Customer Reviews ({reviews.length})
+                Customer Reviews ({Math.max(Number(product.reviewsCount) || 0, reviews.length).toLocaleString('en-US')})
               </h2>
               <div className="flex items-center gap-2 mt-1">
                 <div className="flex text-amber-500">
@@ -775,6 +791,9 @@ export const ProductDetailView: React.FC = () => {
                   ))}
                 </div>
                 <span className="text-xs font-bold text-neutral-800">{product.rating} out of 5 stars</span>
+                {Math.max(Number(product.reviewsCount) || 0, reviews.length) > reviews.length && reviews.length > 0 && (
+                  <span className="text-[11px] text-neutral-400">&bull; Showing {reviews.length} verified reviews</span>
+                )}
               </div>
             </div>
 

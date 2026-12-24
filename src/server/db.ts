@@ -20,6 +20,7 @@ import {
   type OptometristAppointment
 } from '../types.ts';
 import { initialProducts, initialCategories } from '../data/seedData.ts';
+import { SPECSLOOK_6IN1_REVIEWS } from '../data/specslook6in1Reviews.ts';
 
 export interface GitSyncOptions {
   gitToken?: string;
@@ -84,26 +85,14 @@ function getInitialSeedData(): DatabaseSchema {
 
   const coupons: Coupon[] = [
     {
-      id: 'coup-01',
-      code: 'SPECS10',
+      id: 'coup-xmas',
+      code: 'XMAS',
       discountType: 'percentage',
       discountValue: 10,
-      minOrderValue: 1999,
-      maxDiscount: 1500,
+      minOrderValue: 2499,
       isActive: true,
       expiryDate: '2026-12-31',
-      usageCount: 84
-    },
-    {
-      id: 'coup-02',
-      code: 'LOOK20',
-      discountType: 'percentage',
-      discountValue: 20,
-      minOrderValue: 4999,
-      maxDiscount: 2500,
-      isActive: true,
-      expiryDate: '2026-12-31',
-      usageCount: 41
+      usageCount: 0
     },
     {
       id: 'coup-03',
@@ -591,7 +580,8 @@ Whether you're navigating highway asphalt on bright afternoons or relaxing near 
       comment: 'You can immediately tell this is real Mazzucchelli acetate, not cheap injection plastic. The hinges are 7-barrel solid metal. 10/10.',
       verifiedPurchase: true,
       createdAt: '2026-09-01'
-    }
+    },
+    ...SPECSLOOK_6IN1_REVIEWS
   ];
 
   const admin: AdminUser = {
@@ -712,6 +702,16 @@ class DatabaseService {
           });
         } else {
           parsed.coupons = [...seedData.coupons];
+        }
+
+        if (Array.isArray(parsed.reviews)) {
+          SPECSLOOK_6IN1_REVIEWS.forEach(sr => {
+            if (!parsed.reviews.some((r: Review) => r.id === sr.id)) {
+              parsed.reviews.push(sr);
+            }
+          });
+        } else {
+          parsed.reviews = [...seedData.reviews];
         }
 
         return parsed;
@@ -1716,7 +1716,7 @@ class DatabaseService {
     if (prod) {
       const avg = prodReviews.reduce((sum, r) => sum + r.rating, 0) / prodReviews.length;
       prod.rating = Math.round(avg * 10) / 10;
-      prod.reviewsCount = prodReviews.length;
+      prod.reviewsCount = Math.max((prod.reviewsCount || 0) + 1, prodReviews.length);
     }
 
     this.saveData();

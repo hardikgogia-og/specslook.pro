@@ -1353,7 +1353,7 @@ export const initialProducts: Product[] = [
   {
     "id": "prod-009",
     "slug": "specslook-6in1-magnetic-clip-on-eyeglasses",
-    "name": "Specslook 6-in-1 Magnetic Clip-On Eyeglasses",
+    "name": "Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL",
     "sku": "SL-MAG-6IN1-BLK",
     "brand": "SPECSLOOK",
     "price": 4999,
@@ -1365,7 +1365,7 @@ export const initialProducts: Product[] = [
     "featured": true,
     "bestSeller": true,
     "newArrival": true,
-    "stock": 50,
+    "stock": 4,
     "images": [
       "https://images.unsplash.com/photo-1591076482161-42ce6da69f67?auto=format&fit=crop&w=1000&q=80",
       "https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=1000&q=80",
@@ -1391,7 +1391,7 @@ export const initialProducts: Product[] = [
         "frameColor": "Matte Black",
         "lensColor": "Clear Base + 5 Sun/Driving Clips",
         "sku": "SL-MAG-6IN1-BLK",
-        "stock": 30,
+        "stock": 2,
         "size": "Medium (53mm)",
         "images": [
           "https://images.unsplash.com/photo-1591076482161-42ce6da69f67?auto=format&fit=crop&w=1000&q=80",
@@ -1406,7 +1406,7 @@ export const initialProducts: Product[] = [
         "frameColor": "Dark Tortoise Shell",
         "lensColor": "Clear Base + 5 Sun/Driving Clips",
         "sku": "SL-MAG-6IN1-TOR",
-        "stock": 20,
+        "stock": 2,
         "size": "Medium (53mm)",
         "images": [
           "https://images.unsplash.com/photo-1572635196237-14b3f281503f?auto=format&fit=crop&w=1000&q=80"
@@ -1414,7 +1414,7 @@ export const initialProducts: Product[] = [
       }
     ],
     "rating": 4.9,
-    "reviewsCount": 84,
+    "reviewsCount": 342897,
     "createdAt": "2026-09-01T08:00:00.000Z"
   },
   {
@@ -1772,26 +1772,14 @@ export const initialBanners: Banner[] = [
 
 export const initialCoupons: Coupon[] = [
   {
-    "id": "coup-01",
-    "code": "SPECS10",
+    "id": "coup-xmas",
+    "code": "XMAS",
     "discountType": "percentage",
     "discountValue": 10,
-    "minOrderValue": 1999,
-    "maxDiscount": 1500,
+    "minOrderValue": 2499,
     "isActive": true,
     "expiryDate": "2026-12-31",
-    "usageCount": 85
-  },
-  {
-    "id": "coup-02",
-    "code": "LOOK20",
-    "discountType": "percentage",
-    "discountValue": 20,
-    "minOrderValue": 4999,
-    "maxDiscount": 2500,
-    "isActive": true,
-    "expiryDate": "2026-12-31",
-    "usageCount": 41
+    "usageCount": 0
   },
   {
     "id": "coup-03",

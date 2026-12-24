@@ -83,11 +83,11 @@ export const CartDrawer: React.FC = () => {
                 {freeShippingLeft === 0 ? (
                   <span className="text-emerald-700 flex items-center gap-1">
                     <Check className="w-3.5 h-3.5" />
-                    Unlocked Free Express Delivery!
+                    Complimentary Shipping Unlocked!
                   </span>
                 ) : (
                   <span>
-                    Add <strong className="text-red-600">₹{freeShippingLeft.toLocaleString('en-IN')}</strong> more for Free Shipping
+                    Add <strong className="text-red-600">₹{freeShippingLeft.toLocaleString('en-IN')}</strong> more for Complimentary Shipping
                   </span>
                 )}
               </span>
@@ -249,7 +249,7 @@ export const CartDrawer: React.FC = () => {
                         type="text"
                         value={couponInput}
                         onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                        placeholder="Discount Code (e.g. SPECS10)"
+                        placeholder="Discount Code (e.g. XMAS)"
                         className="flex-1 bg-white border border-neutral-300 text-xs px-3 py-2 uppercase font-medium focus:outline-none focus:border-neutral-900"
                       />
                       <button
@@ -262,22 +262,15 @@ export const CartDrawer: React.FC = () => {
                     </div>
                     {couponError && <p className="text-[11px] text-red-600 font-medium">{couponError}</p>}
                     <div className="flex items-center gap-2 pt-1 text-[10px] text-neutral-500">
-                      <span>Popular codes:</span>
+                      <span>Available code:</span>
                       <button
                         type="button"
-                        onClick={() => applyCouponCode('SPECS10')}
-                        className="font-bold text-neutral-800 underline hover:text-red-600"
+                        onClick={() => applyCouponCode('XMAS')}
+                        className="font-bold text-neutral-800 underline hover:text-red-600 cursor-pointer"
                       >
-                        SPECS10
+                        XMAS
                       </button>
-                      <span>•</span>
-                      <button
-                        type="button"
-                        onClick={() => applyCouponCode('WELCOME500')}
-                        className="font-bold text-neutral-800 underline hover:text-red-600"
-                      >
-                        WELCOME500
-                      </button>
+                      <span className="text-neutral-400">(10% off on ₹2,499+)</span>
                     </div>
                   </form>
                 )}

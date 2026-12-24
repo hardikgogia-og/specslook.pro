@@ -490,7 +490,7 @@ export const VirtualTryOnModal: React.FC<VirtualTryOnModalProps> = ({
 
         ctx.fillStyle = '#10b981';
         ctx.font = 'bold 24px sans-serif';
-        ctx.fillText('FREE EXPRESS DELIVERY • 14-DAY DOORSTEP RETURNS', 580, exportHeight - 75);
+        ctx.fillText('FREE EXPRESS DELIVERY • 7-DAY DOORSTEP RETURNS', 580, exportHeight - 75);
 
         const dataUrl = exportCanvas.toDataURL('image/png');
         setCapturedSnapshot(dataUrl);

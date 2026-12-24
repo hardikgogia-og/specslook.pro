@@ -80,26 +80,14 @@ const defaultCategories = [
 
 const defaultCoupons = [
   {
-    id: 'coup-01',
-    code: 'SPECS10',
+    id: 'coup-xmas',
+    code: 'XMAS',
     discountType: 'percentage',
     discountValue: 10,
-    minOrderValue: 1999,
-    maxDiscount: 1500,
+    minOrderValue: 2499,
     isActive: true,
     expiryDate: '2026-12-31',
-    usageCount: 85
-  },
-  {
-    id: 'coup-02',
-    code: 'LOOK20',
-    discountType: 'percentage',
-    discountValue: 20,
-    minOrderValue: 4999,
-    maxDiscount: 2500,
-    isActive: true,
-    expiryDate: '2026-12-31',
-    usageCount: 41
+    usageCount: 0
   },
   {
     id: 'coup-03',
@@ -390,7 +378,7 @@ export default async function handler(req: any, res: any) {
 
       const coupon = mergedCoupons.find(c => String(c?.code || '').trim().toUpperCase() === code);
       if (!coupon) {
-        return sendJson(res, 404, { error: 'Invalid coupon code. Try SPECS10 or WELCOME500' });
+        return sendJson(res, 404, { error: 'Invalid coupon code. Try XMAS for 10% off on orders ₹2,499+' });
       }
 
       if (coupon.isActive === false) {
@@ -431,7 +419,7 @@ export default async function handler(req: any, res: any) {
       });
     }
 
-    return sendJson(res, 200, mergedCoupons);
+    return sendJson(res, 200, mergedCoupons.filter(c => String(c?.code || '').trim().toUpperCase() !== 'WELCOME500'));
   }
 
   // 5. ORDER TRACKING: /api/orders/track/:query

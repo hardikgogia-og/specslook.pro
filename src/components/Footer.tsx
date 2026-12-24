@@ -33,8 +33,8 @@ export const Footer: React.FC = () => {
       setPriveStatus('success');
       setPriveMessage(
         data.customerEmailSent
-          ? 'Welcome to Specslook Privé! Check your inbox for your ₹500 code: WELCOME500.'
-          : 'Welcome to Specslook Privé! Use code WELCOME500 for ₹500 off your first pair.'
+          ? 'Welcome to Specslook Privé! Check your inbox for your exclusive ₹500 welcome code.'
+          : 'Welcome to Specslook Privé! Your membership is confirmed — watch your inbox for exclusive offers.'
       );
       setPriveEmail('');
     } catch (err: any) {
@@ -53,8 +53,8 @@ export const Footer: React.FC = () => {
               <Truck className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="text-white font-bold text-xs uppercase tracking-wider">Free Air Shipping</h4>
-              <p className="text-xs text-neutral-400 mt-1">Complimentary insured delivery on orders across India.</p>
+              <h4 className="text-white font-bold text-xs uppercase tracking-wider">Complimentary Shipping</h4>
+              <p className="text-xs text-neutral-400 mt-1">Complimentary insured delivery on every order above ₹999 across India.</p>
             </div>
           </div>
 
@@ -398,7 +398,7 @@ export const Footer: React.FC = () => {
           <div>
             <h5 className="text-white font-bold text-xs tracking-widest uppercase mb-4">VIP Newsletter</h5>
             <p className="text-xs text-neutral-400 mb-3">
-              Subscribe to receive exclusive access to private vault drops and ₹500 off your first pair.
+              Subscribe to receive exclusive access to private vault drops and an invitation-only welcome privilege sent straight to your inbox.
             </p>
             <form onSubmit={handlePriveSubmit} className="space-y-2">
               <input

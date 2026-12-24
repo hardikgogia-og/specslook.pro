@@ -1237,7 +1237,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       return { success: true, message: msg };
     }
 
-    return { success: false, message: 'Invalid coupon code. Try SPECS10 or WELCOME500' };
+    return { success: false, message: 'Invalid coupon code. Try XMAS for 10% off on orders ₹2,499+' };
   };
 
   // Keep applied coupon discount in sync whenever cartSubtotal changes

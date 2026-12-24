@@ -77,42 +77,46 @@ export const Navbar: React.FC = () => {
           <div className="inline-flex items-center gap-6 px-4">
             <span className="inline-flex items-center gap-1.5 text-emerald-400 font-bold">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              ACTIVE OFFERS:
+              ACTIVE OFFER:
             </span>
-            <span className="text-white">USE CODE: <strong className="text-emerald-400 font-extrabold tracking-wider">WELCOME500</strong> (FLAT ₹500 OFF)</span>
-            <span className="text-neutral-700">|</span>
-            <span className="text-white">USE CODE: <strong className="text-emerald-400 font-extrabold tracking-wider">SPECS10</strong> (10% OFF ON ₹1,999+)</span>
-            <span className="text-neutral-700">|</span>
-            <span className="text-white">USE CODE: <strong className="text-emerald-400 font-extrabold tracking-wider">LOOK20</strong> (20% OFF ON ₹4,999+)</span>
+            <span className="text-white">
+              USE CODE: <strong className="text-emerald-400 font-extrabold tracking-wider">XMAS</strong> (10% OFF ON ORDERS ₹2,499+)
+            </span>
+            <span className="text-neutral-600">•</span>
+            <span className="text-neutral-300">
+              COMPLIMENTARY SHIPPING ON EVERY ORDER ABOVE ₹999
+            </span>
             <span className="text-neutral-600">•</span>
             <span className="text-[#00DF1D] font-extrabold tracking-wider bg-[#00DF1D]/15 px-2.5 py-0.5 rounded-xs border border-[#00DF1D]/40">
               256-BIT ENCRYPTED SECURE CHECKOUT
             </span>
             <span className="text-neutral-600">•</span>
-            <span className="text-neutral-300">FREE DELIVERY ON ₹999+ & 14-DAY DOORSTEP TRIAL</span>
+            <span className="text-neutral-300">7-DAY FREE RETURNS &bull; ONLINE PREPAID</span>
             <span className="text-neutral-600">•</span>
-            <span className="text-white">EYEGLASSES & SUNGLASSES FOR MEN, WOMEN & KIDS</span>
+            <span className="text-white">EYEGLASSES &amp; SUNGLASSES FOR MEN, WOMEN &amp; KIDS</span>
           </div>
 
           {/* Ticker Block 2 (Duplicate for seamless continuous moving loop) */}
           <div className="inline-flex items-center gap-6 px-4">
             <span className="inline-flex items-center gap-1.5 text-emerald-400 font-bold">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              ACTIVE OFFERS:
+              ACTIVE OFFER:
             </span>
-            <span className="text-white">USE CODE: <strong className="text-emerald-400 font-extrabold tracking-wider">WELCOME500</strong> (FLAT ₹500 OFF)</span>
-            <span className="text-neutral-700">|</span>
-            <span className="text-white">USE CODE: <strong className="text-emerald-400 font-extrabold tracking-wider">SPECS10</strong> (10% OFF ON ₹1,999+)</span>
-            <span className="text-neutral-700">|</span>
-            <span className="text-white">USE CODE: <strong className="text-emerald-400 font-extrabold tracking-wider">LOOK20</strong> (20% OFF ON ₹4,999+)</span>
+            <span className="text-white">
+              USE CODE: <strong className="text-emerald-400 font-extrabold tracking-wider">XMAS</strong> (10% OFF ON ORDERS ₹2,499+)
+            </span>
+            <span className="text-neutral-600">•</span>
+            <span className="text-neutral-300">
+              COMPLIMENTARY SHIPPING ON EVERY ORDER ABOVE ₹999
+            </span>
             <span className="text-neutral-600">•</span>
             <span className="text-[#00DF1D] font-extrabold tracking-wider bg-[#00DF1D]/15 px-2.5 py-0.5 rounded-xs border border-[#00DF1D]/40">
               256-BIT ENCRYPTED SECURE CHECKOUT
             </span>
             <span className="text-neutral-600">•</span>
-            <span className="text-neutral-300">FREE DELIVERY ON ₹999+ & 14-DAY DOORSTEP TRIAL</span>
+            <span className="text-neutral-300">7-DAY FREE RETURNS &bull; ONLINE PREPAID</span>
             <span className="text-neutral-600">•</span>
-            <span className="text-white">EYEGLASSES & SUNGLASSES FOR MEN, WOMEN & KIDS</span>
+            <span className="text-white">EYEGLASSES &amp; SUNGLASSES FOR MEN, WOMEN &amp; KIDS</span>
           </div>
         </div>
 
