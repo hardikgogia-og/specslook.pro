@@ -15,15 +15,17 @@ import {
   Lock,
   Eye,
   FileText,
-  Calendar
+  Calendar,
+  Bell
 } from 'lucide-react';
 import { Product, Review, LensAddon, EYEGLASS_LENS_ADDONS, SUNGLASS_LENS_ADDONS, ATTACHMENT_LENS_ADDONS, SINGLE_VISION_LENS_ADDONS } from '../types.ts';
 import { useStore } from '../context/StoreContext.tsx';
 import { ProductCard } from '../components/ProductCard.tsx';
 import { LensSelectionDrawer } from '../components/LensSelectionDrawer.tsx';
+import { PreBookModal } from '../components/PreBookModal.tsx';
 import { updateSEO } from '../utils/seo.ts';
 import { trackViewContent } from '../utils/analytics.ts';
-import { SPECSLOOK_6IN1_PRODUCT_ID, SPECSLOOK_6IN1_REVIEWS } from '../data/specslook6in1Reviews.ts';
+import { SPECSLOOK_6IN1_PRODUCT_ID, SPECSLOOK_6IN1_REVIEWS, SPECSLOOK_6IN1_PREBOOK_RESTOCK } from '../data/specslook6in1Reviews.ts';
 
 export const ProductDetailView: React.FC = () => {
   const { products, viewParams, navigateTo, addToCart, toggleWishlist, isInWishlist, showToast, setIsCartOpen } = useStore();
@@ -38,6 +40,7 @@ export const ProductDetailView: React.FC = () => {
   const [selectedLensAddon, setSelectedLensAddon] = useState<LensAddon>(EYEGLASS_LENS_ADDONS[0]);
   const [quantity, setQuantity] = useState(1);
   const [isLensDrawerOpen, setIsLensDrawerOpen] = useState(false);
+  const [isPreBookOpen, setIsPreBookOpen] = useState(false);
 
   // Review Form
   const [showReviewForm, setShowReviewForm] = useState(false);
@@ -245,12 +248,23 @@ export const ProductDetailView: React.FC = () => {
   const discountPercent = Math.round(((product.price - product.salePrice) / product.price) * 100);
 
   const effectiveUnitPrice = product.salePrice + selectedLensAddon.price;
+  const isSoldOut = product.stock <= 0;
+  const isPreBookEnabled = isSoldOut && Boolean(product.preBook?.enabled || product.id === SPECSLOOK_6IN1_PRODUCT_ID);
+  const restockLabel = product.preBook?.restockLabel || SPECSLOOK_6IN1_PREBOOK_RESTOCK;
 
   const handleAddToCart = () => {
+    if (isSoldOut) {
+      if (isPreBookEnabled) setIsPreBookOpen(true);
+      return;
+    }
     addToCart(product, undefined, quantity, selectedLensAddon.name, selectedLensAddon);
   };
 
   const handleBuyNow = () => {
+    if (isSoldOut) {
+      if (isPreBookEnabled) setIsPreBookOpen(true);
+      return;
+    }
     addToCart(product, undefined, quantity, selectedLensAddon.name, selectedLensAddon);
     setIsCartOpen(false);
     navigateTo('checkout');
@@ -458,10 +472,10 @@ export const ProductDetailView: React.FC = () => {
                 </span>
               </div>
 
-              <div className="text-right">
-                <span className={`text-[11px] font-bold uppercase px-2 py-0.5 rounded-xs ${
+              <div className="text-right shrink-0">
+                <span className={`text-[11px] font-black uppercase px-2.5 py-0.5 rounded-xs inline-block ${
                   product.stock <= 0
-                    ? 'bg-red-100 text-red-800'
+                    ? 'bg-neutral-950 text-white'
                     : product.stock <= 5
                     ? 'bg-amber-100 text-amber-900 border border-amber-300'
                     : 'bg-emerald-100 text-emerald-800'
@@ -472,6 +486,11 @@ export const ProductDetailView: React.FC = () => {
                     ? `Only ${product.stock} left in stock`
                     : `In Stock (${product.stock})`}
                 </span>
+                {isPreBookEnabled && (
+                  <span className="block text-[10px] font-bold text-red-600 mt-1">
+                    Restock on {restockLabel}
+                  </span>
+                )}
               </div>
             </div>
 
@@ -626,76 +645,135 @@ export const ProductDetailView: React.FC = () => {
               </span>
             </div>
 
-            {/* Action Buttons: Select Lenses, Add to Bag & Buy Now */}
+            {/* Action Buttons: Pre-Book Now (if Sold Out) OR Select Lenses / Add to Bag / Buy Now */}
             <div className="space-y-2.5 pt-2">
-              {/* Primary "Select Lenses" button */}
-              {availableLensAddons.length > 0 && (
-                <button
-                  id="detail-select-lenses-cta"
-                  type="button"
-                  onClick={() => setIsLensDrawerOpen(true)}
-                  className="w-full bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-black py-3.5 px-4 uppercase tracking-widest transition-colors flex items-center justify-center gap-2 shadow-md cursor-pointer rounded-xs"
-                >
-                  <Sparkles className="w-4 h-4 text-white" />
-                  <span>
-                    {selectedLensAddon.price > 0
-                      ? `Change Lenses (${selectedLensAddon.name})`
-                      : 'Select Lenses'}
-                  </span>
-                </button>
+              {isSoldOut ? (
+                <>
+                  <div className="bg-neutral-50 border border-neutral-900 p-4 rounded-xs space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-black uppercase tracking-widest text-neutral-950">
+                        Currently Sold Out
+                      </span>
+                      <span className="bg-red-600 text-white text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-xs">
+                        High Demand
+                      </span>
+                    </div>
+                    {isPreBookEnabled && (
+                      <p className="text-xs font-bold text-red-600 flex items-center gap-1.5">
+                        <Calendar className="w-3.5 h-3.5 shrink-0" />
+                        <span>Restock on {restockLabel}</span>
+                      </p>
+                    )}
+                    <p className="text-[11px] text-neutral-600 leading-relaxed">
+                      Reserve your pair today with zero upfront charge and get priority access before the public restock.
+                    </p>
+                  </div>
+
+                  <div className="flex gap-3">
+                    {isPreBookEnabled ? (
+                      <button
+                        id="detail-prebook-cta"
+                        type="button"
+                        onClick={() => setIsPreBookOpen(true)}
+                        className="flex-1 bg-red-600 hover:bg-neutral-950 text-white text-xs sm:text-sm font-black py-3.5 px-4 uppercase tracking-widest transition-colors flex items-center justify-center gap-2 shadow-md cursor-pointer rounded-xs"
+                      >
+                        <Bell className="w-4 h-4" />
+                        <span>Pre-Book Now</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled
+                        className="flex-1 bg-neutral-300 text-neutral-600 text-xs sm:text-sm font-black py-3.5 px-4 uppercase tracking-widest rounded-xs cursor-not-allowed"
+                      >
+                        Sold Out
+                      </button>
+                    )}
+
+                    {/* Wishlist */}
+                    <button
+                      onClick={() => toggleWishlist(product)}
+                      aria-label="Wishlist"
+                      className={`p-3.5 border rounded-xs transition-colors ${
+                        inWishlist ? 'border-red-600 text-red-600 bg-red-50' : 'border-neutral-300 text-neutral-700 hover:border-neutral-900'
+                      }`}
+                    >
+                      <Heart className={`w-5 h-5 ${inWishlist ? 'fill-red-600' : ''}`} />
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  {/* Primary "Select Lenses" button */}
+                  {availableLensAddons.length > 0 && (
+                    <button
+                      id="detail-select-lenses-cta"
+                      type="button"
+                      onClick={() => setIsLensDrawerOpen(true)}
+                      className="w-full bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-black py-3.5 px-4 uppercase tracking-widest transition-colors flex items-center justify-center gap-2 shadow-md cursor-pointer rounded-xs"
+                    >
+                      <Sparkles className="w-4 h-4 text-white" />
+                      <span>
+                        {selectedLensAddon.price > 0
+                          ? `Change Lenses (${selectedLensAddon.name})`
+                          : 'Select Lenses'}
+                      </span>
+                    </button>
+                  )}
+
+                  <div className="flex gap-3">
+                    {/* Quantity */}
+                    <div className="flex items-center border border-neutral-300 rounded-xs bg-white">
+                      <button
+                        onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                        className="px-3 py-3 text-neutral-600 hover:bg-neutral-100 font-bold"
+                      >
+                        -
+                      </button>
+                      <span className="w-8 text-center text-xs font-bold text-neutral-900">{quantity}</span>
+                      <button
+                        onClick={() => setQuantity(quantity + 1)}
+                        className="px-3 py-3 text-neutral-600 hover:bg-neutral-100 font-bold"
+                      >
+                        +
+                      </button>
+                    </div>
+
+                    {/* Add to Bag */}
+                    <button
+                      id="detail-add-to-bag"
+                      onClick={handleAddToCart}
+                      className="flex-1 bg-neutral-900 hover:bg-neutral-950 text-white text-xs sm:text-sm font-extrabold py-3.5 px-4 uppercase tracking-widest transition-colors flex items-center justify-center gap-2 shadow-md rounded-xs"
+                    >
+                      <ShoppingBag className="w-4 h-4" />
+                      <span>
+                        Add to Bag • ₹{(effectiveUnitPrice * quantity).toLocaleString('en-IN')}
+                      </span>
+                    </button>
+
+                    {/* Wishlist */}
+                    <button
+                      onClick={() => toggleWishlist(product)}
+                      aria-label="Wishlist"
+                      className={`p-3.5 border rounded-xs transition-colors ${
+                        inWishlist ? 'border-red-600 text-red-600 bg-red-50' : 'border-neutral-300 text-neutral-700 hover:border-neutral-900'
+                      }`}
+                    >
+                      <Heart className={`w-5 h-5 ${inWishlist ? 'fill-red-600' : ''}`} />
+                    </button>
+                  </div>
+
+                  {/* Instant Buy */}
+                  <button
+                    id="detail-buy-now"
+                    onClick={handleBuyNow}
+                    className="w-full bg-neutral-800 hover:bg-neutral-900 text-white text-xs sm:text-sm font-extrabold py-3.5 px-4 uppercase tracking-widest transition-colors flex items-center justify-center gap-2 shadow-xs cursor-pointer rounded-xs"
+                  >
+                    <Truck className="w-4 h-4 text-white" />
+                    <span>Buy Now • Instant Checkout</span>
+                  </button>
+                </>
               )}
-
-              <div className="flex gap-3">
-                {/* Quantity */}
-                <div className="flex items-center border border-neutral-300 rounded-xs bg-white">
-                  <button
-                    onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                    className="px-3 py-3 text-neutral-600 hover:bg-neutral-100 font-bold"
-                  >
-                    -
-                  </button>
-                  <span className="w-8 text-center text-xs font-bold text-neutral-900">{quantity}</span>
-                  <button
-                    onClick={() => setQuantity(quantity + 1)}
-                    className="px-3 py-3 text-neutral-600 hover:bg-neutral-100 font-bold"
-                  >
-                    +
-                  </button>
-                </div>
-
-                {/* Add to Bag */}
-                <button
-                  id="detail-add-to-bag"
-                  onClick={handleAddToCart}
-                  className="flex-1 bg-neutral-900 hover:bg-neutral-950 text-white text-xs sm:text-sm font-extrabold py-3.5 px-4 uppercase tracking-widest transition-colors flex items-center justify-center gap-2 shadow-md rounded-xs"
-                >
-                  <ShoppingBag className="w-4 h-4" />
-                  <span>
-                    Add to Bag • ₹{(effectiveUnitPrice * quantity).toLocaleString('en-IN')}
-                  </span>
-                </button>
-
-                {/* Wishlist */}
-                <button
-                  onClick={() => toggleWishlist(product)}
-                  aria-label="Wishlist"
-                  className={`p-3.5 border rounded-xs transition-colors ${
-                    inWishlist ? 'border-red-600 text-red-600 bg-red-50' : 'border-neutral-300 text-neutral-700 hover:border-neutral-900'
-                  }`}
-                >
-                  <Heart className={`w-5 h-5 ${inWishlist ? 'fill-red-600' : ''}`} />
-                </button>
-              </div>
-
-              {/* Instant Buy */}
-              <button
-                id="detail-buy-now"
-                onClick={handleBuyNow}
-                className="w-full bg-neutral-800 hover:bg-neutral-900 text-white text-xs sm:text-sm font-extrabold py-3.5 px-4 uppercase tracking-widest transition-colors flex items-center justify-center gap-2 shadow-xs cursor-pointer rounded-xs"
-              >
-                <Truck className="w-4 h-4 text-white" />
-                <span>Buy Now • Instant Checkout</span>
-              </button>
 
               {/* Assurance Badge */}
               <div className="bg-emerald-50 border border-emerald-300/80 p-3 rounded-xs flex items-center gap-3">
@@ -941,6 +1019,17 @@ export const ProductDetailView: React.FC = () => {
             }
             showToast(`Added ${product.name} with ${addon.name} to bag!`, 'success');
           }}
+        />
+      )}
+      {/* Pre-Book Modal for Sold-Out Products */}
+      {product && isPreBookEnabled && (
+        <PreBookModal
+          isOpen={isPreBookOpen}
+          onClose={() => setIsPreBookOpen(false)}
+          product={product}
+          initialLensName={selectedLensAddon.name}
+          initialQuantity={quantity}
+          restockLabel={restockLabel}
         />
       )}
     </div>

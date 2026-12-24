@@ -2121,6 +2121,125 @@ app.post('/api/email', async (req: Request, res: Response) => {
     });
   }
 
+  // Public Product Pre-Booking Request (sold-out restock reservation)
+  if (action === 'prebook') {
+    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').split(',')[0].trim();
+    const now = Date.now();
+    const bucket = expressSupportRateMap.get(`prebook:${ip}`);
+    if (!bucket || bucket.resetAt <= now) {
+      expressSupportRateMap.set(`prebook:${ip}`, { count: 1, resetAt: now + 10 * 60 * 1000 });
+    } else if (bucket.count >= 5) {
+      return res.status(429).json({ error: 'Too many requests. Please wait a few minutes and try again.' });
+    } else {
+      bucket.count += 1;
+    }
+
+    const escHtml = (v: unknown) =>
+      String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    const name = String(body.name || '').trim().slice(0, 120);
+    const email = String(body.email || '').trim().toLowerCase().slice(0, 200);
+    const phoneRaw = String(body.phone || '').trim().slice(0, 30);
+    const phoneDigits = phoneRaw.replace(/\D/g, '');
+    const productName = String(body.productName || 'Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL').trim().slice(0, 180);
+    const productId = String(body.productId || 'prod-009').trim().slice(0, 60);
+    const lensOption = String(body.lensOption || 'Standard Frame / Demo Lenses').trim().slice(0, 120);
+    const restockLabel = String(body.restockLabel || '1/1/27 - New Year Fest').trim().slice(0, 100);
+    const quantity = Math.min(5, Math.max(1, Math.floor(Number(body.quantity) || 1)));
+
+    if (!name || name.length < 2) {
+      return res.status(400).json({ error: 'Please enter your full name.' });
+    }
+    if (phoneDigits.length < 10) {
+      return res.status(400).json({ error: 'Please enter a valid 10-digit phone or WhatsApp number.' });
+    }
+    if (!isValidEmailAddress(email)) {
+      return res.status(400).json({ error: 'Please enter a valid email address.' });
+    }
+
+    const referenceId = `PB-${crypto.createHash('sha256').update(`${productId}:${email}:${phoneDigits}:${Date.now()}`).digest('hex').slice(0, 8).toUpperCase()}`;
+
+    // Persist pre-booking record locally
+    try {
+      const prebooksFile = path.join(process.cwd(), 'data', 'prebooks.json');
+      const dir = path.dirname(prebooksFile);
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+      const existing = fs.existsSync(prebooksFile) ? JSON.parse(fs.readFileSync(prebooksFile, 'utf-8')) : [];
+      const list = Array.isArray(existing) ? existing : [];
+      list.unshift({
+        referenceId,
+        productId,
+        productName,
+        name,
+        email,
+        phone: phoneRaw,
+        lensOption,
+        quantity,
+        restockLabel,
+        createdAt: new Date().toISOString(),
+      });
+      fs.writeFileSync(prebooksFile, JSON.stringify(list, null, 2) + '\n', 'utf-8');
+    } catch (pbErr) {
+      console.warn('Could not persist prebook record to disk:', pbErr);
+    }
+
+    const env = getEmailEnvConfig();
+    const customerRes = await sendEmailWithReliability({
+      event: 'prebook_confirmation',
+      role: 'customer',
+      recipient: email,
+      template: {
+        subject: `Pre-Booking Confirmed (${referenceId}) — ${productName}`,
+        html: `<!DOCTYPE html><html><body style="margin:0;padding:24px 12px;background:#F4F4F5;font-family:-apple-system,Segoe UI,Arial,sans-serif;"><table width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background:#FFF;border:1px solid #E5E5E5;"><tr><td style="background:#0A0A0A;padding:20px;border-bottom:3px solid #DC2626;text-align:center;"><img src="https://www.specslook.com/shop-logopng-white.png" alt="Specslook" width="140" /></td></tr><tr><td style="padding:26px;"><div style="display:inline-block;padding:4px 10px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.1em;background:#FEF3C7;color:#92400E;border:1px solid #FDE68A;">Pre-Booking Reserved</div><h1 style="margin:12px 0 6px;font-size:21px;font-weight:900;color:#0A0A0A;">Your Pre-Booking Is Confirmed</h1><p style="margin:0 0 16px;font-size:14px;color:#525252;line-height:1.6;">Hi ${escHtml(name)}, we have reserved your priority slot for the upcoming restock (<strong>${escHtml(restockLabel)}</strong>). Our optical concierge will notify you the moment stock arrives.</p><table width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #E5E5E5;background:#FAFAFA;"><tr><td style="padding:7px 12px;border-bottom:1px solid #EFEFEF;font-size:11px;font-weight:700;text-transform:uppercase;color:#737373;">Pre-Book ID</td><td style="padding:7px 12px;border-bottom:1px solid #EFEFEF;font-size:13px;color:#0A0A0A;font-family:monospace;font-weight:700;">${escHtml(referenceId)}</td></tr><tr><td style="padding:7px 12px;border-bottom:1px solid #EFEFEF;font-size:11px;font-weight:700;text-transform:uppercase;color:#737373;">Product</td><td style="padding:7px 12px;border-bottom:1px solid #EFEFEF;font-size:13px;color:#0A0A0A;">${escHtml(productName)}</td></tr><tr><td style="padding:7px 12px;border-bottom:1px solid #EFEFEF;font-size:11px;font-weight:700;text-transform:uppercase;color:#737373;">Lens Preference</td><td style="padding:7px 12px;border-bottom:1px solid #EFEFEF;font-size:13px;color:#0A0A0A;">${escHtml(lensOption)}</td></tr><tr><td style="padding:7px 12px;border-bottom:1px solid #EFEFEF;font-size:11px;font-weight:700;text-transform:uppercase;color:#737373;">Quantity</td><td style="padding:7px 12px;border-bottom:1px solid #EFEFEF;font-size:13px;color:#0A0A0A;">${quantity}</td></tr><tr><td style="padding:7px 12px;border-bottom:1px solid #EFEFEF;font-size:11px;font-weight:700;text-transform:uppercase;color:#737373;">Expected Restock</td><td style="padding:7px 12px;border-bottom:1px solid #EFEFEF;font-size:13px;color:#0A0A0A;font-weight:700;">${escHtml(restockLabel)}</td></tr><tr><td style="padding:7px 12px;font-size:11px;font-weight:700;text-transform:uppercase;color:#737373;">Phone / WhatsApp</td><td style="padding:7px 12px;font-size:13px;color:#0A0A0A;">${escHtml(phoneRaw)}</td></tr></table><p style="margin:14px 0 0;font-size:12px;color:#525252;line-height:1.5;">No payment has been charged today. You will receive priority checkout access before the public restock on <strong>${escHtml(restockLabel)}</strong>.</p><div style="margin-top:20px;"><a href="https://www.specslook.com/shop/" style="display:inline-block;background:#0A0A0A;color:#FFF;text-decoration:none;font-size:12px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;padding:12px 24px;">Explore In-Stock Eyewear</a></div></td></tr><tr><td style="background:#0A0A0A;color:#A3A3A3;padding:16px 24px;font-size:11px;">Specslook &bull; Online Prepaid Only (PayU) &bull; Support: info@specslook.com &bull; +91 83688 53448 &bull; 7-Day Free Returns</td></tr></table></body></html>`,
+        text: `Your Pre-Booking Is Confirmed!\n\nPre-Book ID: ${referenceId}\nProduct: ${productName}\nLens Preference: ${lensOption}\nQuantity: ${quantity}\nExpected Restock: ${restockLabel}\nPhone: ${phoneRaw}\n\nNo payment charged today. We will notify you first when stock arrives.`,
+      },
+      scope: referenceId,
+      allowRetryAfterPreviousSuccess: true,
+      suppressFailureAlert: true,
+    });
+
+    await Promise.all(
+      env.adminEmails.map((adminEmail) =>
+        sendEmailWithReliability({
+          event: 'admin_support_inquiry',
+          role: 'admin',
+          recipient: adminEmail,
+          template: buildAdminSystemAlertTemplate({
+            badgeText: 'New Pre-Booking',
+            heading: 'New Sold-Out Pre-Booking Received',
+            summary: `${name} pre-booked ${quantity}× ${productName} for ${restockLabel}.`,
+            subject: `[ADMIN] New Pre-Booking (${referenceId}): ${productName}`,
+            rows: [
+              { label: 'Pre-Book ID', value: referenceId, mono: true },
+              { label: 'Customer Name', value: name },
+              { label: 'Email', value: email },
+              { label: 'Phone / WhatsApp', value: phoneRaw },
+              { label: 'Product', value: `${productName} (${productId})` },
+              { label: 'Lens Preference', value: lensOption },
+              { label: 'Quantity', value: String(quantity) },
+              { label: 'Expected Restock', value: restockLabel },
+            ],
+          }),
+          scope: `${referenceId}-${adminEmail}`,
+          allowRetryAfterPreviousSuccess: true,
+          suppressFailureAlert: true,
+        })
+      )
+    ).catch(() => {});
+
+    return res.json({
+      success: true,
+      referenceId,
+      restockLabel,
+      customerEmailSent: customerRes.success,
+    });
+  }
+
   // All remaining actions strictly require authenticated admin
   return requireAdminAuth(req, res, async () => {
     try {

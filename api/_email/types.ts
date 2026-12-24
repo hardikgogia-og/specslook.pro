@@ -24,6 +24,7 @@ export type EmailEventKey =
   | 'refund_delay'
   // Customer — Other
   | 'prive_welcome'
+  | 'prebook_confirmation'
   | 'support_acknowledgement'
   | 'order_update'
   | 'product_review_request'

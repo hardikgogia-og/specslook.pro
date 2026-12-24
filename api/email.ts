@@ -677,6 +677,95 @@ export default async function handler(req: any, res: any) {
     });
   }
 
+  // PUBLIC PRODUCT PRE-BOOKING REQUEST (e.g. Sold-out restock reservation)
+  if (action === 'prebook') {
+    const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
+    const now = Date.now();
+    const bucket = supportRateWindow.get(`prebook:${ip}`);
+    if (!bucket || bucket.resetAt <= now) {
+      supportRateWindow.set(`prebook:${ip}`, { count: 1, resetAt: now + 10 * 60 * 1000 });
+    } else if (bucket.count >= 5) {
+      return sendJson(res, 429, { error: 'Too many requests. Please wait a few minutes and try again.' });
+    } else {
+      bucket.count += 1;
+    }
+
+    const name = String(body.name || '').trim().slice(0, 120);
+    const email = String(body.email || '').trim().toLowerCase().slice(0, 200);
+    const phoneRaw = String(body.phone || '').trim().slice(0, 30);
+    const phoneDigits = phoneRaw.replace(/\D/g, '');
+    const productName = String(body.productName || 'Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL').trim().slice(0, 180);
+    const productId = String(body.productId || 'prod-009').trim().slice(0, 60);
+    const lensOption = String(body.lensOption || 'Standard Frame / Demo Lenses').trim().slice(0, 120);
+    const restockLabel = String(body.restockLabel || '1/1/27 - New Year Fest').trim().slice(0, 100);
+    const quantity = Math.min(5, Math.max(1, Math.floor(Number(body.quantity) || 1)));
+
+    if (!name || name.length < 2) {
+      return sendJson(res, 400, { error: 'Please enter your full name.' });
+    }
+    if (phoneDigits.length < 10) {
+      return sendJson(res, 400, { error: 'Please enter a valid 10-digit phone or WhatsApp number.' });
+    }
+    if (!isValidEmail(email)) {
+      return sendJson(res, 400, { error: 'Please enter a valid email address.' });
+    }
+
+    const refId = `PB-${crypto.createHash('sha256').update(`${productId}:${email}:${phoneDigits}:${Date.now()}`).digest('hex').slice(0, 8).toUpperCase()}`;
+    const customerHtml = renderLayout({
+      badge: 'Pre-Booking Reserved',
+      badgeColor: 'amber',
+      heading: 'Your Pre-Booking Is Confirmed',
+      subheading: `Hi ${name}, we have reserved your priority slot for the upcoming restock (${restockLabel}). Our optical concierge will notify you the moment stock arrives.`,
+      bodyHtml: `${renderMeta([
+        { label: 'Pre-Book ID', value: refId, mono: true },
+        { label: 'Product', value: productName },
+        { label: 'Lens Preference', value: lensOption },
+        { label: 'Quantity', value: String(quantity) },
+        { label: 'Expected Restock', value: restockLabel },
+        { label: 'Phone / WhatsApp', value: phoneRaw },
+      ])}<p style="margin:14px 0 0;font-size:13px;color:#525252;line-height:1.6;">No payment has been charged today. Pre-booked members receive priority checkout access before public restock on <strong>${esc(restockLabel)}</strong>.</p>`,
+      ctaLabel: 'Explore In-Stock Eyewear',
+      ctaUrl: `${BRAND.websiteUrl}/shop/`,
+    });
+
+    const custRes = await sendViaResendRest({
+      event: 'prebook_confirmation',
+      role: 'customer',
+      to: email,
+      subject: `Pre-Booking Confirmed (${refId}) — ${productName}`,
+      html: customerHtml,
+      text: `Your Pre-Booking Is Confirmed!\n\nPre-Book ID: ${refId}\nProduct: ${productName}\nLens Preference: ${lensOption}\nQuantity: ${quantity}\nExpected Restock: ${restockLabel}\nPhone: ${phoneRaw}\n\nWe will notify you first as soon as stock arrives. Support: ${BRAND.supportEmail} | ${BRAND.supportPhone}`,
+      scope: refId,
+      allowRepeat: true,
+    });
+
+    await sendAdminAlert(
+      'admin_support_inquiry',
+      `New Pre-Booking (${refId}): ${productName}`,
+      'New Sold-Out Pre-Booking Received',
+      `${name} pre-booked ${quantity}× ${productName} for the ${restockLabel} restock.`,
+      [
+        { label: 'Pre-Book ID', value: refId, mono: true },
+        { label: 'Customer Name', value: name },
+        { label: 'Email', value: email },
+        { label: 'Phone / WhatsApp', value: phoneRaw },
+        { label: 'Product', value: `${productName} (${productId})` },
+        { label: 'Lens Preference', value: lensOption },
+        { label: 'Quantity', value: String(quantity) },
+        { label: 'Restock Target', value: restockLabel },
+      ],
+      refId,
+      email
+    );
+
+    return sendJson(res, 200, {
+      success: true,
+      referenceId: refId,
+      restockLabel,
+      customerEmailSent: custRes.success,
+    });
+  }
+
   // PROTECTED ADMIN ACTIONS
   if (!(await isAdminAuthorized(req))) {
     return sendJson(res, 401, { error: 'Unauthorized: Admin authentication required.' });

@@ -288,6 +288,10 @@ export interface Product {
   variants?: ProductVariant[];
   rating: number;
   reviewsCount: number;
+  preBook?: {
+    enabled: boolean;
+    restockLabel: string;
+  };
   createdAt: string;
   updatedAt?: string;
 }

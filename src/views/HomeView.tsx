@@ -8,7 +8,12 @@ import {
   ChevronRight,
   Star,
   Compass,
-  CheckCircle
+  CheckCircle,
+  Snowflake,
+  Copy,
+  Check,
+  Gift,
+  Truck
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
 import { HeroBannerSlider } from '../components/HeroBannerSlider.tsx';
@@ -27,7 +32,19 @@ import { getBlogImage } from '../data/blogImages.ts';
 import { getStoreImage } from '../data/storeImages.ts';
 
 export const HomeView: React.FC = () => {
-  const { products, categories, stores, blogs, navigateTo } = useStore();
+  const { products, categories, stores, blogs, navigateTo, showToast } = useStore();
+  const [xmasCopied, setXmasCopied] = useState(false);
+
+  const handleCopyXmas = async () => {
+    try {
+      await navigator.clipboard.writeText('XMAS');
+    } catch {
+      // Clipboard API fallback ignored silently
+    }
+    setXmasCopied(true);
+    showToast('Code XMAS copied — 10% OFF on orders ₹2,499+');
+    setTimeout(() => setXmasCopied(false), 2500);
+  };
 
   // Eyeglasses sorted with bestsellers first
   const bestSellingEyeglasses = [...products]
@@ -43,6 +60,42 @@ export const HomeView: React.FC = () => {
     <div className="bg-white min-h-screen">
       {/* 1. HERO BANNER SLIDER (Interactive High-Fashion Specslook Showcase) */}
       <HeroBannerSlider />
+
+      {/* 1.25. CHRISTMAS EDIT PROMO STRIP */}
+      <section className="bg-gradient-to-r from-[#0B2E22] via-[#103A2B] to-[#6E161C] text-white border-y border-[#D4AF37]/45">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-3 text-center md:text-left">
+            <div className="w-10 h-10 rounded-full bg-white/10 border border-[#F5D08A]/40 flex items-center justify-center shrink-0">
+              <Gift className="w-5 h-5 text-[#F5D08A]" />
+            </div>
+            <div>
+              <div className="flex items-center justify-center md:justify-start gap-1.5 text-[10px] font-black uppercase tracking-widest text-[#F5D08A]">
+                <Snowflake className="w-3 h-3" />
+                <span>The Specslook Christmas Edit</span>
+              </div>
+              <p className="text-sm sm:text-base font-extrabold tracking-tight text-white">
+                Enjoy <span className="text-[#F5D08A]">10% OFF</span> on orders ₹2,499+ &amp; Complimentary Shipping above ₹999
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={handleCopyXmas}
+              className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-[#F5D08A]/60 text-white px-4 py-2 rounded-xs text-xs font-black tracking-widest uppercase transition-colors cursor-pointer"
+              aria-label="Copy coupon code XMAS"
+            >
+              <span className="text-[#F5D08A]">CODE: XMAS</span>
+              {xmasCopied ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5 text-[#F5D08A]" />}
+            </button>
+            <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-semibold text-neutral-100">
+              <Truck className="w-4 h-4 text-[#F5D08A]" />
+              <span>Free Shipping Above ₹999</span>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* 1.5. DEDICATED GENDER & OPTICAL CATEGORIES */}
       <section className="py-12 bg-white border-b border-neutral-200">

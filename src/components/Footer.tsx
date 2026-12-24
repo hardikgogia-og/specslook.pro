@@ -44,12 +44,14 @@ export const Footer: React.FC = () => {
   };
 
   return (
-    <footer className="bg-neutral-950 text-neutral-300 pt-16 pb-12 border-t border-neutral-900">
+    <footer className="bg-[#071812] text-neutral-300 pt-16 pb-12 border-t-2 border-[#B45309]/70 relative overflow-hidden">
+      {/* Subtle festive top shimmer hairline */}
+      <div className="pointer-events-none absolute top-0 inset-x-0 h-[1px] bg-gradient-to-r from-[#7F1D1D] via-[#F5D08A] to-[#7F1D1D]" />
       {/* Brand Trust Feature Strip */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 border-b border-neutral-900">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 border-b border-emerald-950/80">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
           <div className="flex items-start gap-3.5">
-            <div className="w-10 h-10 rounded-full bg-neutral-900 border border-neutral-800 flex items-center justify-center text-red-500 shrink-0">
+            <div className="w-10 h-10 rounded-full bg-[#0C2A20] border border-amber-500/30 flex items-center justify-center text-amber-300 shrink-0">
               <Truck className="w-5 h-5" />
             </div>
             <div>
@@ -414,12 +416,12 @@ export const Footer: React.FC = () => {
                 }}
                 disabled={priveStatus === 'submitting'}
                 placeholder="Your email address"
-                className="w-full bg-neutral-900 border border-neutral-800 text-xs px-3 py-2 text-white focus:outline-none focus:border-red-600 font-medium disabled:opacity-60"
+                className="w-full bg-[#0C241B] border border-emerald-900 text-xs px-3 py-2 text-white placeholder:text-neutral-500 focus:outline-none focus:border-amber-400 font-medium disabled:opacity-60"
               />
               <button
                 type="submit"
                 disabled={priveStatus === 'submitting'}
-                className="w-full bg-red-600 hover:bg-red-700 disabled:bg-neutral-700 text-white text-xs font-bold py-2 tracking-wider uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full bg-[#8B1E24] hover:bg-[#73181D] disabled:bg-neutral-700 text-white text-xs font-bold py-2 tracking-wider uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer border border-amber-400/25"
               >
                 {priveStatus === 'submitting' ? (
                   <>

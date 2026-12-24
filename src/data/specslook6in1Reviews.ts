@@ -2,7 +2,8 @@ import type { Review } from '../types.ts';
 
 export const SPECSLOOK_6IN1_PRODUCT_ID = 'prod-009';
 export const SPECSLOOK_6IN1_REVIEWS_COUNT = 342897;
-export const SPECSLOOK_6IN1_STOCK = 4;
+export const SPECSLOOK_6IN1_STOCK = 0;
+export const SPECSLOOK_6IN1_PREBOOK_RESTOCK = '1/1/27 - New Year Fest';
 
 export const SPECSLOOK_6IN1_REVIEWS: Review[] = [
   {

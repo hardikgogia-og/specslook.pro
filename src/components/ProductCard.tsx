@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Heart, ShoppingBag, Eye, ShieldCheck, Sparkles } from 'lucide-react';
+import { Heart, ShoppingBag, Eye, ShieldCheck, Sparkles, Calendar } from 'lucide-react';
 import { Product } from '../types.ts';
 import { useStore } from '../context/StoreContext.tsx';
 
@@ -21,6 +21,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const price = Number(product.price) || 4990;
   const salePrice = Number(product.salePrice) || price;
   const discountPercent = price > salePrice ? Math.round(((price - salePrice) / price) * 100) : 0;
+  const isSoldOut = product.stock <= 0;
+  const canPreBook = isSoldOut && Boolean(product.preBook?.enabled);
 
   return (
     <div
@@ -31,9 +33,20 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
     >
       {/* Badges Bar */}
       <div className="absolute top-2.5 left-2.5 z-10 flex flex-col gap-1 items-start">
-        {discountPercent > 0 && (
-          <span className="bg-red-600 text-white font-bold text-[10px] tracking-wider px-2 py-0.5 uppercase shadow-xs">
-            {discountPercent}% OFF
+        {isSoldOut ? (
+          <span className="bg-neutral-950 text-white font-black text-[10px] tracking-widest px-2 py-0.5 uppercase shadow-xs">
+            SOLD OUT
+          </span>
+        ) : (
+          discountPercent > 0 && (
+            <span className="bg-red-600 text-white font-bold text-[10px] tracking-wider px-2 py-0.5 uppercase shadow-xs">
+              {discountPercent}% OFF
+            </span>
+          )
+        )}
+        {canPreBook && (
+          <span className="bg-red-600 text-white font-bold text-[9px] tracking-wider px-1.5 py-0.5 uppercase shadow-xs">
+            PRE-BOOK • 1/1/27
           </span>
         )}
         {product.specifications?.isPolarized && (
@@ -153,20 +166,43 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
                 </span>
               )}
             </div>
-            <span className="text-[10px] text-emerald-700 font-medium">Free Express Delivery</span>
+            {canPreBook ? (
+              <span className="text-[10px] text-red-600 font-bold">
+                Restock: {product.preBook?.restockLabel || '1/1/27 - New Year Fest'}
+              </span>
+            ) : isSoldOut ? (
+              <span className="text-[10px] text-neutral-500 font-semibold">Currently Sold Out</span>
+            ) : (
+              <span className="text-[10px] text-emerald-700 font-medium">Free Express Delivery</span>
+            )}
           </div>
 
-          <button
-            id={`add-to-cart-${product.id}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              addToCart(product);
-            }}
-            aria-label="Add to Bag"
-            className="bg-neutral-900 hover:bg-red-600 text-white w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center transition-colors shadow-xs group/btn active:scale-95"
-          >
-            <ShoppingBag className="w-4 h-4 transition-transform group-hover/btn:scale-110" />
-          </button>
+          {isSoldOut ? (
+            <button
+              id={`prebook-card-${product.id}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                navigateTo('product', { slug: product.slug, id: product.id });
+              }}
+              aria-label={canPreBook ? 'Pre-Book Now' : 'View Product'}
+              className="bg-red-600 hover:bg-neutral-950 text-white px-2.5 h-9 sm:h-10 text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-1 transition-colors shadow-xs cursor-pointer shrink-0"
+            >
+              <Calendar className="w-3.5 h-3.5" />
+              <span>{canPreBook ? 'Pre-Book' : 'Sold Out'}</span>
+            </button>
+          ) : (
+            <button
+              id={`add-to-cart-${product.id}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                addToCart(product);
+              }}
+              aria-label="Add to Bag"
+              className="bg-neutral-900 hover:bg-red-600 text-white w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center transition-colors shadow-xs group/btn active:scale-95"
+            >
+              <ShoppingBag className="w-4 h-4 transition-transform group-hover/btn:scale-110" />
+            </button>
+          )}
         </div>
       </div>
     </div>

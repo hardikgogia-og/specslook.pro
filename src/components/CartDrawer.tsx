@@ -87,7 +87,7 @@ export const CartDrawer: React.FC = () => {
                   </span>
                 ) : (
                   <span>
-                    Add <strong className="text-red-600">₹{freeShippingLeft.toLocaleString('en-IN')}</strong> more for Complimentary Shipping
+                    Add <strong className="text-red-700">₹{freeShippingLeft.toLocaleString('en-IN')}</strong> more for Complimentary Shipping
                   </span>
                 )}
               </span>
@@ -261,12 +261,12 @@ export const CartDrawer: React.FC = () => {
                       </button>
                     </div>
                     {couponError && <p className="text-[11px] text-red-600 font-medium">{couponError}</p>}
-                    <div className="flex items-center gap-2 pt-1 text-[10px] text-neutral-500">
-                      <span>Available code:</span>
+                    <div className="flex items-center gap-2 pt-1 text-[10px] text-neutral-600">
+                      <span>Holiday offer:</span>
                       <button
                         type="button"
                         onClick={() => applyCouponCode('XMAS')}
-                        className="font-bold text-neutral-800 underline hover:text-red-600 cursor-pointer"
+                        className="font-extrabold text-[#7F1D1D] underline hover:text-[#0B2E22] cursor-pointer"
                       >
                         XMAS
                       </button>

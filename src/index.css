@@ -48,4 +48,30 @@
   animation-play-state: paused;
 }
 
+/* Luxury Christmas snowfall (GPU-composited translate3d) */
+@keyframes snowfall-fall {
+  0% {
+    transform: translate3d(0, -5vh, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(var(--snow-drift, 24px), 50vh, 0) rotate(180deg);
+  }
+  100% {
+    transform: translate3d(calc(var(--snow-drift, 24px) * -0.4), 108vh, 0) rotate(360deg);
+  }
+}
 
+.snowfall-flake {
+  animation-name: snowfall-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowfall-layer {
+    display: none;
+  }
+  .animate-ticker {
+    animation: none;
+  }
+}

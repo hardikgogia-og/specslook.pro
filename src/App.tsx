@@ -3,6 +3,7 @@ import { StoreProvider, useStore } from './context/StoreContext.tsx';
 import { Navbar } from './components/Navbar.tsx';
 import { Footer } from './components/Footer.tsx';
 import { CartDrawer } from './components/CartDrawer.tsx';
+import { SnowfallOverlay } from './components/SnowfallOverlay.tsx';
 
 class AppErrorBoundary extends Component<
   { children: ReactNode },
@@ -377,7 +378,10 @@ const AppContent: React.FC = () => {
   const isProductPage = currentView === 'product';
 
   return (
-    <div className="min-h-screen flex flex-col bg-white selection:bg-red-600 selection:text-white">
+    <div className="min-h-screen flex flex-col bg-white selection:bg-[#8B1E24] selection:text-white">
+      {/* Subtle Luxury Christmas Snowfall Overlay */}
+      {!isAdmin && <SnowfallOverlay />}
+
       {/* Toast Notification Banner */}
       {latestToast && (
         <div className="fixed bottom-6 right-6 z-50 bg-neutral-900 text-white text-xs font-semibold px-4 py-3 rounded-xs shadow-2xl border border-neutral-700 flex items-center gap-2 animate-in fade-in slide-in-from-bottom-2 duration-200">

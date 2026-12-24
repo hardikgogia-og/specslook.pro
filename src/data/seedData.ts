@@ -1357,7 +1357,7 @@ export const initialProducts: Product[] = [
     "sku": "SL-MAG-6IN1-BLK",
     "brand": "SPECSLOOK",
     "price": 4999,
-    "salePrice": 2499,
+    "salePrice": 1999,
     "description": "The ultimate all-in-one convertible eyewear system. Crafted around an ultra-lightweight Swiss TR90 optical base frame engineered for clear everyday prescription or computer lenses, this system includes 5 magnetic snap-on front clips: Polarized Dark Grey Sunglasses, Amber Night Driving (anti-glare & blue-blocking), Ice Blue Mirrored, Golden Yellow High-Contrast & Warm Havana Brown. Neodymium magnetic locks snap securely into place with zero wobble.",
     "shortDescription": "Optical base frame + 5 magnetic snap-on sunglasses & night driving clip lenses with premium carry pouch.",
     "category": "Attachments",
@@ -1365,7 +1365,7 @@ export const initialProducts: Product[] = [
     "featured": true,
     "bestSeller": true,
     "newArrival": true,
-    "stock": 4,
+    "stock": 0,
     "images": [
       "https://images.unsplash.com/photo-1591076482161-42ce6da69f67?auto=format&fit=crop&w=1000&q=80",
       "https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=1000&q=80",
@@ -1391,7 +1391,7 @@ export const initialProducts: Product[] = [
         "frameColor": "Matte Black",
         "lensColor": "Clear Base + 5 Sun/Driving Clips",
         "sku": "SL-MAG-6IN1-BLK",
-        "stock": 2,
+        "stock": 0,
         "size": "Medium (53mm)",
         "images": [
           "https://images.unsplash.com/photo-1591076482161-42ce6da69f67?auto=format&fit=crop&w=1000&q=80",
@@ -1406,7 +1406,7 @@ export const initialProducts: Product[] = [
         "frameColor": "Dark Tortoise Shell",
         "lensColor": "Clear Base + 5 Sun/Driving Clips",
         "sku": "SL-MAG-6IN1-TOR",
-        "stock": 2,
+        "stock": 0,
         "size": "Medium (53mm)",
         "images": [
           "https://images.unsplash.com/photo-1572635196237-14b3f281503f?auto=format&fit=crop&w=1000&q=80"
@@ -1415,6 +1415,10 @@ export const initialProducts: Product[] = [
     ],
     "rating": 4.9,
     "reviewsCount": 342897,
+    "preBook": {
+      "enabled": true,
+      "restockLabel": "1/1/27 - New Year Fest"
+    },
     "createdAt": "2026-09-01T08:00:00.000Z"
   },
   {
@@ -1424,7 +1428,7 @@ export const initialProducts: Product[] = [
     "sku": "SL-MAG-2IN1-BLK",
     "brand": "SPECSLOOK",
     "price": 3499,
-    "salePrice": 1799,
+    "salePrice": 1999,
     "description": "Featherweight, minimalist optical eyeglasses with an integrated magnetic polarized sunglasses clip. Built with aerospace-grade Ultem polymer for incredible flexibility, extreme lightness, and seamless magnetic latching. Instant conversion from crisp optical eyeglasses to dark polarized sunglasses.",
     "shortDescription": "Ultra-flexible optical eyeglasses with seamless magnetic polarized sunglass clip-on.",
     "category": "Attachments",
