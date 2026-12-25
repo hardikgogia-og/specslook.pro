@@ -170,7 +170,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
             </div>
             {canPreBook ? (
               <span className="text-[10px] text-red-600 font-bold">
-                Restock: {restockInfo.restockLabel} (in {restockInfo.restockDays} days)
+                Restock: {restockInfo.restockLabel}
               </span>
             ) : isSoldOut ? (
               <span className="text-[10px] text-neutral-500 font-semibold">Currently Sold Out</span>

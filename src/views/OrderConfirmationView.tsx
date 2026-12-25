@@ -9,6 +9,7 @@ import { PostCheckoutPrescription } from '../components/PostCheckoutPrescription
 import { Order, OrderStatus, OrderItem } from '../types.ts';
 import { trackPurchase } from '../utils/analytics.ts';
 import { playTactileClickSound } from '../utils/audio.ts';
+import { formatEstimatedDeliveryDate } from '../utils/preBook.ts';
 
 function formatFirestoreDocToOrder(docId: string, fsData: any): Order {
   const statusStr = String(fsData.status || 'processing').toLowerCase();
@@ -32,11 +33,7 @@ function formatFirestoreDocToOrder(docId: string, fsData: any): Order {
     }
   }
 
-  const estDate = new Date(new Date(createdIso).getTime() + 4 * 86400000).toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric'
-  });
+  const estDate = formatEstimatedDeliveryDate(createdIso);
 
   const courierName = fsData.courier || undefined;
   const trackingNumber = fsData.tracking || undefined;
@@ -153,8 +150,11 @@ export const OrderConfirmationView: React.FC = () => {
             const res = await fetch(`/api/orders/track/${encodeURIComponent(lookupKey)}`);
             if (res.ok) {
               const data = await res.json().catch(() => null);
-              if (data && (data.id || data.orderNumber) && !Array.isArray(data)) {
-                loadedOrder = data as Order;
+              const candidate = Array.isArray(data)
+                ? data[0]
+                : (data && Array.isArray(data.orders) ? data.orders[0] : data);
+              if (candidate && (candidate.id || candidate.orderNumber)) {
+                loadedOrder = candidate as Order;
               }
             }
           } catch (apiErr) {
@@ -194,11 +194,7 @@ export const OrderConfirmationView: React.FC = () => {
             paymentStatus: 'Paid',
             paymentTransactionId: targetTxnid || lookupKey,
             orderStatus: 'Confirmed',
-            estimatedDeliveryDate: new Date(Date.now() + 4 * 86400000).toLocaleDateString('en-IN', {
-              day: 'numeric',
-              month: 'short',
-              year: 'numeric'
-            }),
+            estimatedDeliveryDate: formatEstimatedDeliveryDate(new Date()),
             timeline: [
               { status: 'Pending', timestamp: new Date().toISOString(), note: 'Order placed securely' },
               { status: 'Confirmed', timestamp: new Date().toISOString(), note: 'Payment verified successfully via PayU' }

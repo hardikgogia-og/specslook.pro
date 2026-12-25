@@ -1289,7 +1289,13 @@
       "variants": [],
       "rating": 4.9,
       "reviewsCount": 342897,
-      "createdAt": "2026-09-01T08:00:00.000Z"
+      "createdAt": "2026-09-01T08:00:00.000Z",
+      "soldOutAt": "2026-12-25",
+      "restockDate": "2027-01-01",
+      "preBook": {
+        "enabled": true,
+        "restockLabel": "1/1/27"
+      }
     },
     {
       "id": "prod-010",

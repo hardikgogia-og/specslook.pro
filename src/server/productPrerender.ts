@@ -1,20 +1,33 @@
-import type { Product } from '../types.ts';
+import type { Product, Review } from '../types.ts';
 import { resolvePublicImageUrl } from './merchantFeed.ts';
 import { replaceRootContainer } from './pagePrerender.ts';
+import { SPECSLOOK_6IN1_PRODUCT_ID, SPECSLOOK_6IN1_REVIEWS } from '../data/specslook6in1Reviews.ts';
+import { getProductRestockInfo } from '../utils/preBook.ts';
 
 const SITE_DOMAIN = 'https://www.specslook.com';
 
 /**
  * Server-side HTML prerenderer for Specslook Product Detail Pages
- * Injects SEO metadata, OpenGraph cards, Twitter cards, Schema.org JSON-LD (Product + Offer),
- * and crawler-friendly semantic HTML so Googlebot, Google Shopping, Bing, and AI crawlers
- * can index product details immediately without relying on client-side JavaScript execution.
+ * Injects SEO metadata, OpenGraph cards, Twitter cards, Schema.org JSON-LD (Product + Offer + Reviews),
+ * and crawler-friendly semantic HTML so Googlebot, Google Shopping, Bing, Gemini, and AI crawlers
+ * can index product details and all customer reviews immediately without executing JavaScript.
  */
-export function renderProductHtml(baseHtml: string, product: Product): string {
+export function renderProductHtml(baseHtml: string, product: Product, providedReviews: Review[] = []): string {
   const canonicalUrl = `${SITE_DOMAIN}/product/${encodeURIComponent(product.slug)}/`;
   const pageTitle = `${product.name} | Specslook Eyewear`;
-  const rawDescription = product.shortDescription || product.description || `Shop ${product.name} handcrafted with Japanese titanium and Italian acetate. Complimentary home eye tests and cash on delivery across India.`;
+  const rawDescription = product.shortDescription || product.description || `Shop ${product.name} handcrafted with Japanese titanium and Italian acetate. Complimentary shipping above ₹999 and 7-day doorstep returns across India.`;
   const metaDescription = rawDescription.replace(/"/g, '&quot;').replace(/\n+/g, ' ').substring(0, 160);
+
+  // Merge product reviews (ensuring all 6-in-1 verified reviews are always available for crawlers)
+  const mergedReviews: Review[] = [...providedReviews];
+  if (product.id === SPECSLOOK_6IN1_PRODUCT_ID) {
+    const existingIds = new Set(mergedReviews.map(r => r.id));
+    for (const r of SPECSLOOK_6IN1_REVIEWS) {
+      if (!existingIds.has(r.id)) {
+        mergedReviews.push(r);
+      }
+    }
+  }
 
   const primaryImage = resolvePublicImageUrl(product.images && product.images.length > 0 ? product.images[0] : null);
   const allImages = (product.images && product.images.length > 0)
@@ -28,7 +41,7 @@ export function renderProductHtml(baseHtml: string, product: Product): string {
   const isAvailable = (typeof product.stock === 'number' ? product.stock : 0) > 0;
   const availabilitySchema = isAvailable
     ? 'https://schema.org/InStock'
-    : 'https://schema.org/OutOfStock';
+    : 'https://schema.org/PreOrder';
 
   const categoryCanonicalPath = product.category?.toLowerCase() === 'sunglasses'
     ? '/product-category/sunglasses/'
@@ -36,7 +49,110 @@ export function renderProductHtml(baseHtml: string, product: Product): string {
     ? '/product-category/attachments/'
     : '/product-category/eyeglasses/';
 
-  // Build complete Schema.org Product + Offer graph
+  const ratingValue = product.rating ? product.rating.toString() : '4.9';
+  const reviewCountValue = (product.reviewsCount && product.reviewsCount > 0)
+    ? product.reviewsCount
+    : (mergedReviews.length > 0 ? mergedReviews.length : 48);
+
+  const reviewSchemaItems = mergedReviews.map(rev => ({
+    '@type': 'Review',
+    author: {
+      '@type': 'Person',
+      name: rev.customerName || 'Verified Buyer'
+    },
+    datePublished: rev.createdAt || '2026-01-01',
+    name: rev.title || `${product.name} Review`,
+    reviewBody: rev.comment || '',
+    reviewRating: {
+      '@type': 'Rating',
+      ratingValue: String(rev.rating || 5),
+      bestRating: '5',
+      worstRating: '1'
+    }
+  }));
+
+  const shippingValue = currentPrice >= 999 ? '0' : '99';
+
+  // Build complete Schema.org Product + Offer + Review graph
+  const productSchema: Record<string, any> = {
+    '@type': 'Product',
+    '@id': `${canonicalUrl}#product`,
+    name: product.name,
+    url: canonicalUrl,
+    image: allImages,
+    description: product.shortDescription || product.description || `Specslook ${product.name}`,
+    sku: product.sku || `SL-${product.id}`,
+    mpn: product.sku || `SL-${product.id}`,
+    brand: {
+      '@type': 'Brand',
+      '@id': `${SITE_DOMAIN}/#brand`,
+      name: 'Specslook'
+    },
+    category: product.category || 'Eyewear',
+    itemCondition: 'https://schema.org/NewCondition',
+    offers: {
+      '@type': 'Offer',
+      '@id': `${canonicalUrl}#offer`,
+      url: canonicalUrl,
+      priceCurrency: 'INR',
+      price: currentPrice.toFixed(2),
+      priceValidUntil: '2027-12-31',
+      itemCondition: 'https://schema.org/NewCondition',
+      availability: availabilitySchema,
+      seller: {
+        '@type': 'Organization',
+        '@id': `${SITE_DOMAIN}/#organization`,
+        name: 'Specslook'
+      },
+      shippingDetails: {
+        '@type': 'OfferShippingDetails',
+        shippingRate: {
+          '@type': 'MonetaryAmount',
+          value: shippingValue,
+          currency: 'INR'
+        },
+        shippingDestination: {
+          '@type': 'DefinedRegion',
+          addressCountry: 'IN'
+        },
+        deliveryTime: {
+          '@type': 'ShippingDeliveryTime',
+          handlingTime: {
+            '@type': 'QuantitativeValue',
+            minValue: isAvailable ? 1 : 7,
+            maxValue: isAvailable ? 2 : 8,
+            unitCode: 'DAY'
+          },
+          transitTime: {
+            '@type': 'QuantitativeValue',
+            minValue: 2,
+            maxValue: 4,
+            unitCode: 'DAY'
+          }
+        }
+      },
+      hasMerchantReturnPolicy: {
+        '@type': 'MerchantReturnPolicy',
+        applicableCountry: 'IN',
+        returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+        merchantReturnDays: 7,
+        returnMethod: 'https://schema.org/ReturnByMail',
+        returnFees: 'https://schema.org/FreeReturn'
+      }
+    },
+    aggregateRating: {
+      '@type': 'AggregateRating',
+      ratingValue,
+      reviewCount: reviewCountValue.toString(),
+      bestRating: '5',
+      worstRating: '1'
+    }
+  };
+
+  if (reviewSchemaItems.length > 0) {
+    productSchema.review = reviewSchemaItems;
+  }
+
   const productJsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -48,7 +164,7 @@ export function renderProductHtml(baseHtml: string, product: Product): string {
         url: `${SITE_DOMAIN}/`,
         logo: `${SITE_DOMAIN}/shop-logopng.png`,
         slogan: 'Handcrafted Luxury Eyewear & Master Optics',
-        description: 'Specslook is an authentic Indian luxury eyewear brand offering handcrafted titanium spectacles, polarized sunglasses, and doorstep home eye tests.'
+        description: 'Specslook is an authentic Indian luxury eyewear brand offering handcrafted titanium spectacles, SpecPolar™ polarized sunglasses, and doorstep home eye tests.'
       },
       {
         '@type': 'Organization',
@@ -61,8 +177,8 @@ export function renderProductHtml(baseHtml: string, product: Product): string {
         telephone: '+91-8368853448',
         email: 'info@specslook.com',
         slogan: 'Handcrafted Luxury Eyewear & Master Optics',
-        description: 'Specslook is an Indian direct-to-consumer luxury eyewear and optics brand founded in Gurugram, India, specializing in handcrafted titanium eyeglasses, polarized sunglasses, and doorstep home eye tests.',
-        knowsAbout: ['Eyewear', 'Eyeglasses', 'Sunglasses', 'Optics', 'Prescription Glasses', 'Blue Light Lenses', 'Polarized Shades'],
+        description: 'Specslook is an Indian direct-to-consumer luxury eyewear and optics brand founded in Gurugram, India, specializing in handcrafted titanium eyeglasses, SpecPolar™ polarized sunglasses, and doorstep home eye tests.',
+        knowsAbout: ['Eyewear', 'Eyeglasses', 'Sunglasses', 'Optics', 'Prescription Glasses', 'Blue Light Lenses', 'SpecPolar Polarized Shades'],
         brand: {
           '@id': `${SITE_DOMAIN}/#brand`
         },
@@ -94,80 +210,7 @@ export function renderProductHtml(baseHtml: string, product: Product): string {
           '@id': `${SITE_DOMAIN}/#organization`
         }
       },
-      {
-        '@type': 'Product',
-        '@id': `${canonicalUrl}#product`,
-        name: product.name,
-        url: canonicalUrl,
-        image: allImages,
-        description: product.shortDescription || product.description || `Specslook ${product.name}`,
-        sku: product.sku || `SL-${product.id}`,
-        mpn: product.sku || `SL-${product.id}`,
-        brand: {
-          '@type': 'Brand',
-          '@id': `${SITE_DOMAIN}/#brand`,
-          name: 'Specslook'
-        },
-        category: product.category || 'Eyewear',
-        itemCondition: 'https://schema.org/NewCondition',
-        offers: {
-          '@type': 'Offer',
-          '@id': `${canonicalUrl}#offer`,
-          url: canonicalUrl,
-          priceCurrency: 'INR',
-          price: currentPrice.toFixed(2),
-          priceValidUntil: '2027-12-31',
-          itemCondition: 'https://schema.org/NewCondition',
-          availability: availabilitySchema,
-          seller: {
-            '@type': 'Organization',
-            '@id': `${SITE_DOMAIN}/#organization`,
-            name: 'Specslook'
-          },
-          shippingDetails: {
-            '@type': 'OfferShippingDetails',
-            shippingRate: {
-              '@type': 'MonetaryAmount',
-              value: '0',
-              currency: 'INR'
-            },
-            shippingDestination: {
-              '@type': 'DefinedRegion',
-              addressCountry: 'IN'
-            },
-            deliveryTime: {
-              '@type': 'ShippingDeliveryTime',
-              handlingTime: {
-                '@type': 'QuantitativeValue',
-                minValue: 1,
-                maxValue: 2,
-                unitCode: 'DAY'
-              },
-              transitTime: {
-                '@type': 'QuantitativeValue',
-                minValue: 2,
-                maxValue: 4,
-                unitCode: 'DAY'
-              }
-            }
-          },
-          hasMerchantReturnPolicy: {
-            '@type': 'MerchantReturnPolicy',
-            applicableCountry: 'IN',
-            returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
-            merchantReturnDays: 14,
-            returnMethod: 'https://schema.org/ReturnByMail',
-            returnFees: 'https://schema.org/FreeReturn'
-          }
-        },
-        aggregateRating: {
-          '@type': 'AggregateRating',
-          ratingValue: product.rating ? product.rating.toString() : '4.9',
-          reviewCount: product.reviewsCount ? product.reviewsCount.toString() : '48',
-          bestRating: '5',
-          worstRating: '1'
-        }
-      },
+      productSchema,
       {
         '@type': 'BreadcrumbList',
         '@id': `${canonicalUrl}#breadcrumbs`,
@@ -195,7 +238,36 @@ export function renderProductHtml(baseHtml: string, product: Product): string {
     ]
   };
 
-  // Semantic crawler-friendly product fallback for initial paint
+  const reviewsHtml = mergedReviews.length > 0
+    ? `
+      <section class="mt-12 pt-8 border-t border-neutral-200" aria-label="Verified Customer Reviews">
+        <h2 class="text-xl font-black uppercase tracking-tight text-neutral-950 mb-1">
+          Customer Reviews (${reviewCountValue.toLocaleString('en-IN')})
+        </h2>
+        <p class="text-xs text-neutral-600 mb-6">${escapeHtml(ratingValue)} out of 5 stars &bull; Showing verified reviews</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${mergedReviews.map(rev => `
+            <article class="border border-neutral-200 rounded-xs p-4 bg-white" itemscope itemtype="https://schema.org/Review">
+              <div class="flex items-center justify-between mb-1">
+                <strong class="text-xs font-bold text-neutral-900" itemprop="author" itemscope itemtype="https://schema.org/Person">
+                  <span itemprop="name">${escapeHtml(rev.customerName || 'Verified Buyer')}</span>
+                </strong>
+                <span class="text-xs font-bold text-amber-600" itemprop="reviewRating" itemscope itemtype="https://schema.org/Rating">
+                  <meta itemprop="worstRating" content="1" />
+                  <span itemprop="ratingValue">${rev.rating || 5}</span>/<span itemprop="bestRating">5</span>
+                </span>
+              </div>
+              ${rev.title ? `<h3 class="text-xs font-bold text-neutral-900 mb-1" itemprop="name">${escapeHtml(rev.title)}</h3>` : ''}
+              <p class="text-xs text-neutral-600 leading-relaxed" itemprop="reviewBody">${escapeHtml(rev.comment || '')}</p>
+              ${rev.createdAt ? `<meta itemprop="datePublished" content="${escapeHtml(rev.createdAt)}" />` : ''}
+            </article>
+          `).join('')}
+        </div>
+      </section>
+    `
+    : '';
+
+  // Semantic crawler-friendly product fallback for initial paint & AI/search indexing
   const semanticProductHtml = `
     <div id="specslook-product-prerender" class="max-w-7xl mx-auto px-4 py-8 text-neutral-900 font-sans" data-product-id="${product.id}">
       <nav class="text-xs text-neutral-500 mb-6 flex items-center gap-2">
@@ -225,8 +297,8 @@ export function renderProductHtml(baseHtml: string, product: Product): string {
           <div class="flex items-baseline gap-3">
             <span class="text-3xl font-black text-neutral-950">&#8377;${currentPrice.toLocaleString('en-IN')}</span>
             ${product.salePrice && product.salePrice < product.price ? `<span class="text-base text-neutral-400 line-through">&#8377;${product.price.toLocaleString('en-IN')}</span>` : ''}
-            <span class="text-xs font-bold uppercase px-2 py-0.5 rounded-xs ${isAvailable ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">
-              ${isAvailable ? 'In Stock &amp; Ready to Ship' : 'Out of Stock'}
+            <span class="text-xs font-bold uppercase px-2 py-0.5 rounded-xs ${isAvailable ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+              ${isAvailable ? 'In Stock &amp; Ready to Ship' : `Pre-Book Open (Restock: ${escapeHtml(getProductRestockInfo(product).restockLabel)})`}
             </span>
           </div>
 
@@ -241,11 +313,14 @@ export function renderProductHtml(baseHtml: string, product: Product): string {
             ${product.specifications?.frameMaterial ? `<p><strong>Frame Material:</strong> ${escapeHtml(product.specifications.frameMaterial)}</p>` : ''}
             ${product.specifications?.lensMaterial ? `<p><strong>Lens Material:</strong> ${escapeHtml(product.specifications.lensMaterial)}</p>` : ''}
             ${product.specifications?.uvProtection ? `<p><strong>UV Protection:</strong> ${escapeHtml(product.specifications.uvProtection)}</p>` : ''}
-            <p><strong>Shipping:</strong> Free Express Delivery Across India (2-4 Days)</p>
+            <p><strong>Shipping:</strong> Complimentary Express Delivery Above &#8377;999 Across India (2-4 Days)</p>
+            <p><strong>Returns:</strong> 7-Day Free Doorstep Returns</p>
             <p><strong>Warranty:</strong> 1-Year Comprehensive Manufacturer Warranty</p>
           </div>
         </div>
       </div>
+
+      ${reviewsHtml}
     </div>
   `;
 

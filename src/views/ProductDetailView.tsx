@@ -212,15 +212,12 @@ export const ProductDetailView: React.FC = () => {
       setProduct(found);
       setActiveImageIndex(0);
       setSelectedLensAddon(getInitialAddon(found.category));
-      if (found.id === SPECSLOOK_6IN1_PRODUCT_ID) {
-        setReviews(SPECSLOOK_6IN1_REVIEWS);
-      } else {
-        setReviews([]);
-      }
+      const initialReviews = found.id === SPECSLOOK_6IN1_PRODUCT_ID ? SPECSLOOK_6IN1_REVIEWS : [];
+      setReviews(initialReviews);
       setRelated(products.filter(p => p.id !== found!.id && (p.category === found!.category || p.brand === found!.brand)).slice(0, 4));
       setLoading(false);
 
-      // Update dynamic SEO & Schema.org JSON-LD for this product
+      // Update dynamic SEO & Schema.org JSON-LD for this product (including reviews)
       try {
         const catLower = (found.category || '').toLowerCase();
         const categoryCanonical = catLower === 'sunglasses'
@@ -231,11 +228,12 @@ export const ProductDetailView: React.FC = () => {
 
         updateSEO({
           title: `${found.name} | Specslook Eyewear`,
-          description: found.shortDescription || found.description || `Shop ${found.name} handcrafted with Japanese titanium & Italian acetate. Express insured shipping & 7-day doorstep returns.`,
+          description: found.shortDescription || found.description || `Shop ${found.name} handcrafted with Japanese titanium & Italian acetate. Complimentary shipping above ₹999 & 7-day doorstep returns.`,
           canonicalPath: `/product/${found.slug}/`,
           ogImage: found.images?.[0],
           ogType: 'product',
           product: found,
+          reviews: initialReviews,
           breadcrumbs: [
             { name: 'Home', url: '/' },
             { name: found.category || 'Shop', url: categoryCanonical },
@@ -285,6 +283,36 @@ export const ProductDetailView: React.FC = () => {
       setLoading(false);
     }
   }, [viewParams.id, viewParams.slug, products]);
+
+  // Keep Schema.org JSON-LD reviews synchronized when reviews load from API or after submission
+  useEffect(() => {
+    if (!product || reviews.length === 0) return;
+    try {
+      const catLower = (product.category || '').toLowerCase();
+      const categoryCanonical = catLower === 'sunglasses'
+        ? '/product-category/sunglasses/'
+        : catLower === 'attachments'
+        ? '/product-category/attachments/'
+        : '/product-category/eyeglasses/';
+
+      updateSEO({
+        title: `${product.name} | Specslook Eyewear`,
+        description: product.shortDescription || product.description || `Shop ${product.name} handcrafted with Japanese titanium & Italian acetate. Complimentary shipping above ₹999 & 7-day doorstep returns.`,
+        canonicalPath: `/product/${product.slug}/`,
+        ogImage: product.images?.[0],
+        ogType: 'product',
+        product,
+        reviews,
+        breadcrumbs: [
+          { name: 'Home', url: '/' },
+          { name: product.category || 'Shop', url: categoryCanonical },
+          { name: product.name, url: `/product/${product.slug}/` }
+        ]
+      });
+    } catch {
+      // Ignore non-critical SEO sync errors
+    }
+  }, [product, reviews]);
 
   if (loading) {
     return (
@@ -666,7 +694,7 @@ export const ProductDetailView: React.FC = () => {
                 </span>
                 {isPreBookEnabled && (
                   <span className="block text-[10px] font-bold text-red-600 mt-1">
-                    Restock: {restockLabel} (in {restockInfo.restockDays} days)
+                    Restock: {restockLabel}
                   </span>
                 )}
               </div>
@@ -833,12 +861,12 @@ export const ProductDetailView: React.FC = () => {
                         Sold Out &bull; Pre-Book Open
                       </span>
                       <span className="bg-red-600 text-white text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-xs">
-                        Restock in {restockInfo.restockDays} Days
+                        Restock: {restockInfo.restockNumeric}
                       </span>
                     </div>
                     <p className="text-xs font-bold text-red-700 flex items-center gap-1.5">
                       <Calendar className="w-3.5 h-3.5 shrink-0" />
-                      <span>Automatic Restock &amp; Dispatch Date: {restockLabel}</span>
+                      <span>Restock &amp; Dispatch Date: {restockLabel}</span>
                     </p>
                     <p className="text-[11px] text-neutral-700 leading-relaxed">
                       Complete full payment &amp; shipping details at checkout to reserve your pair. Your order will be dispatched on <strong>{restockLabel}</strong>.

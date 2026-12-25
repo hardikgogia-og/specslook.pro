@@ -283,6 +283,8 @@ export interface Product {
   bestSeller: boolean;
   newArrival: boolean;
   stock: number;
+  soldOutAt?: string; // ISO date YYYY-MM-DD when product went out of stock
+  restockDate?: string; // Locked ISO date YYYY-MM-DD for restock & dispatch (does not shift daily)
   images: string[];
   specifications: ProductSpecification;
   variants?: ProductVariant[];

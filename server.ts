@@ -12,6 +12,7 @@ import { generateMerchantFeedXml, getMerchantDiagnostics } from './src/server/me
 import { renderProductHtml } from './src/server/productPrerender.ts';
 import { renderHomeHtml, renderCategoryHtml, renderStaticPageHtml, render404Html, isSpamOrHackedPath, CATEGORY_CONFIGS } from './src/server/pagePrerender.ts';
 import { generateSitemapXml, saveSitemapFiles, SITE_DOMAIN } from './src/server/sitemapGenerator.ts';
+import { generateLlmsTxt, generateLlmsFullTxt } from './src/server/llmsGenerator.ts';
 import {
   getPayUConfig,
   generatePayURequestHash,
@@ -347,43 +348,94 @@ app.get(['/sitemap.xml', '/api/sitemap.xml', '/api/sitemap'], (req: Request, res
   }
 });
 
-// 4. Robots.txt (Unblocked for Googlebot, Googlebot-Image, and all crawlers)
+// 4. Robots.txt (Unblocked for Googlebot, Google-Extended/Gemini, and AI search crawlers)
 app.get('/robots.txt', (_req: Request, res: Response) => {
   const robotsPath = path.join(process.cwd(), 'public', 'robots.txt');
   if (fs.existsSync(robotsPath)) {
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('X-Robots-Tag', 'all');
     return res.sendFile(robotsPath);
   }
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  res.setHeader('X-Robots-Tag', 'all');
   return res.send(`User-agent: *
 Allow: /
 Allow: /uploads/
 Allow: /assets/
 Allow: /merchant-feed.xml
 Allow: /sitemap.xml
+Allow: /llms.txt
+Allow: /llms-full.txt
 Disallow: /admin
 Disallow: /api/
 Disallow: /checkout/
 Disallow: /account/
 
-User-agent: Googlebot
+User-agent: Google-Extended
 Allow: /
-Allow: /uploads/
-Allow: /assets/
-Allow: /merchant-feed.xml
-Allow: /sitemap.xml
+Allow: /llms.txt
+Allow: /llms-full.txt
 Disallow: /admin
 Disallow: /api/
 Disallow: /checkout/
 Disallow: /account/
 
-User-agent: Googlebot-Image
+User-agent: GPTBot
 Allow: /
-Allow: /uploads/
-Allow: /assets/
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /admin
+Disallow: /api/
+Disallow: /checkout/
+Disallow: /account/
+
+User-agent: PerplexityBot
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /admin
+Disallow: /api/
+Disallow: /checkout/
+Disallow: /account/
+
+User-agent: ClaudeBot
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /admin
+Disallow: /api/
+Disallow: /checkout/
+Disallow: /account/
 
 Sitemap: https://www.specslook.com/sitemap.xml
 `);
+});
+
+// 4.5 AI & Gemini Crawler Feeds (llms.txt & llms-full.txt with all products & verified reviews)
+app.get('/llms.txt', (_req: Request, res: Response) => {
+  try {
+    const txt = generateLlmsTxt(dbService.getProducts(), dbService.getAllReviews());
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=1800, stale-while-revalidate=3600');
+    res.setHeader('X-Robots-Tag', 'all');
+    return res.send(txt);
+  } catch (err) {
+    console.error('Error generating llms.txt:', err);
+    return res.status(500).send('Error generating llms.txt');
+  }
+});
+
+app.get('/llms-full.txt', (_req: Request, res: Response) => {
+  try {
+    const txt = generateLlmsFullTxt(dbService.getProducts(), dbService.getAllReviews());
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=1800, stale-while-revalidate=3600');
+    res.setHeader('X-Robots-Tag', 'all');
+    return res.send(txt);
+  } catch (err) {
+    console.error('Error generating llms-full.txt:', err);
+    return res.status(500).send('Error generating llms-full.txt');
+  }
 });
 
 // Serve uploaded photos statically with high-performance caching
@@ -1198,19 +1250,49 @@ app.post('/api/orders', (req: Request, res: Response) => {
   }
 });
 
-// Customer: Track Order by Order ID or Phone
+// Customer: Track Order(s) by Order ID, Transaction ID, or Phone Number
 app.get('/api/orders/track/:query', (req: Request, res: Response) => {
-  const q = req.params.query.trim().toLowerCase();
-  const order = dbService.getOrders().find(o =>
-    o.orderNumber.toLowerCase() === q ||
-    o.id.toLowerCase() === q ||
-    o.customer.phone.replace(/[^0-9]/g, '').includes(q.replace(/[^0-9]/g, ''))
-  );
+  const rawQuery = String(req.params.query || '').trim();
+  const q = rawQuery.toLowerCase();
+  const queryDigits = q.replace(/\D/g, '');
+  const qLast10 = queryDigits.length >= 10 ? queryDigits.slice(-10) : '';
 
-  if (!order) {
+  if (!rawQuery) {
+    return res.status(400).json({ error: 'Please enter an Order Number, Transaction ID, or phone number.' });
+  }
+
+  const matched = dbService.getOrders().filter(o => {
+    const numMatch = o.orderNumber?.toLowerCase() === q;
+    const idMatch = o.id?.toLowerCase() === q;
+    const txnMatch = o.paymentTransactionId?.toLowerCase() === q;
+    const orderPhoneDigits = String(o.customer?.phone || '').replace(/\D/g, '');
+    const phoneMatch = Boolean(
+      qLast10 &&
+      orderPhoneDigits.length >= 10 &&
+      (orderPhoneDigits.slice(-10) === qLast10 || orderPhoneDigits.includes(queryDigits))
+    );
+    return numMatch || idMatch || txnMatch || phoneMatch;
+  });
+
+  if (matched.length === 0) {
     return res.status(404).json({ error: 'No order found with the provided details' });
   }
-  return res.json(order);
+
+  matched.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+
+  // Normalize estimatedDeliveryDate to createdAt + 7 days (e.g. 23rd -> 30th) unless pre-book dispatch note
+  const normalized = matched.map(o => {
+    const hasPreBook = (o.items || []).some(it => it.isPreBook || String(o.estimatedDeliveryDate || '').toLowerCase().includes('dispatches on'));
+    if (hasPreBook || !o.createdAt) return o;
+    const base = new Date(o.createdAt);
+    if (Number.isNaN(base.getTime())) return o;
+    base.setHours(0, 0, 0, 0);
+    base.setDate(base.getDate() + 7);
+    const estLabel = base.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    return { ...o, estimatedDeliveryDate: estLabel };
+  });
+
+  return res.json(normalized);
 });
 
 // Customer: View past orders by email
@@ -2755,7 +2837,7 @@ async function startServer() {
             if (fs.existsSync(rootHtmlPath)) {
               let template = fs.readFileSync(rootHtmlPath, 'utf8');
               template = await vite.transformIndexHtml(req.originalUrl || `/product/${product.slug}/`, template);
-              const html = renderProductHtml(template, product);
+              const html = renderProductHtml(template, product, dbService.getProductReviews(product.id));
               res.setHeader('Content-Type', 'text/html; charset=utf-8');
               return res.send(html);
             }
@@ -2905,7 +2987,7 @@ async function startServer() {
           const distHtmlPath = path.join(distPath, 'index.html');
           if (fs.existsSync(distHtmlPath)) {
             const template = fs.readFileSync(distHtmlPath, 'utf8');
-            const html = renderProductHtml(template, product);
+            const html = renderProductHtml(template, product, dbService.getProductReviews(product.id));
             res.setHeader('Content-Type', 'text/html; charset=utf-8');
             return res.send(html);
           }

@@ -4,10 +4,15 @@ Allow: /uploads/
 Allow: /assets/
 Allow: /merchant-feed.xml
 Allow: /sitemap.xml
+Allow: /llms.txt
+Allow: /llms-full.txt
 Disallow: /admin
 Disallow: /api/
 Disallow: /checkout/
 Disallow: /account/
+Disallow: /tracking/
+Disallow: /order-confirmation/
+Disallow: /confirmation/
 
 User-agent: Googlebot
 Allow: /
@@ -15,6 +20,8 @@ Allow: /uploads/
 Allow: /assets/
 Allow: /merchant-feed.xml
 Allow: /sitemap.xml
+Allow: /llms.txt
+Allow: /llms-full.txt
 Disallow: /admin
 Disallow: /api/
 Disallow: /checkout/
@@ -25,4 +32,111 @@ Allow: /
 Allow: /uploads/
 Allow: /assets/
 
+User-agent: Google-Extended
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Allow: /sitemap.xml
+Allow: /merchant-feed.xml
+Disallow: /admin
+Disallow: /api/
+Disallow: /checkout/
+Disallow: /account/
+
+User-agent: Bingbot
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Allow: /sitemap.xml
+Disallow: /admin
+Disallow: /api/
+Disallow: /checkout/
+Disallow: /account/
+
+User-agent: GPTBot
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Allow: /sitemap.xml
+Disallow: /admin
+Disallow: /api/
+Disallow: /checkout/
+Disallow: /account/
+
+User-agent: OAI-SearchBot
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Allow: /sitemap.xml
+Disallow: /admin
+Disallow: /api/
+Disallow: /checkout/
+Disallow: /account/
+
+User-agent: ChatGPT-User
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /admin
+Disallow: /api/
+Disallow: /checkout/
+Disallow: /account/
+
+User-agent: PerplexityBot
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Allow: /sitemap.xml
+Disallow: /admin
+Disallow: /api/
+Disallow: /checkout/
+Disallow: /account/
+
+User-agent: ClaudeBot
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Allow: /sitemap.xml
+Disallow: /admin
+Disallow: /api/
+Disallow: /checkout/
+Disallow: /account/
+
+User-agent: Claude-Web
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /admin
+Disallow: /api/
+Disallow: /checkout/
+Disallow: /account/
+
+User-agent: anthropic-ai
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /admin
+Disallow: /api/
+Disallow: /checkout/
+Disallow: /account/
+
+User-agent: Applebot-Extended
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /admin
+Disallow: /api/
+Disallow: /checkout/
+Disallow: /account/
+
+User-agent: meta-externalagent
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /admin
+Disallow: /api/
+Disallow: /checkout/
+Disallow: /account/
+
 Sitemap: https://www.specslook.com/sitemap.xml
+

@@ -267,11 +267,14 @@ function formatFsOrderToOrder(docId: string, fields: any): any {
   }
 
   const createdAt = fields.createdAt?.timestampValue || new Date().toISOString();
-  const estDate = new Date(new Date(createdAt).getTime() + 4 * 86400000).toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric'
-  });
+  const estObj = new Date(createdAt);
+  if (!Number.isNaN(estObj.getTime())) {
+    estObj.setHours(0, 0, 0, 0);
+    estObj.setDate(estObj.getDate() + 7);
+  }
+  const estDate = Number.isNaN(estObj.getTime())
+    ? ''
+    : estObj.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
   const itemsSubtotal = items.reduce((sum, it) => sum + (Number(it.total) || 0), 0);
   const inferredDiscount = itemsSubtotal > total ? itemsSubtotal - total : 0;
@@ -422,43 +425,71 @@ export default async function handler(req: any, res: any) {
     return sendJson(res, 200, mergedCoupons.filter(c => String(c?.code || '').trim().toUpperCase() !== 'WELCOME500'));
   }
 
-  // 5. ORDER TRACKING: /api/orders/track/:query
+  // 5. ORDER TRACKING: /api/orders/track/:query (returns all matching orders sorted newest first)
   if (urlPath.includes('/orders/track') || urlPath.includes('/track/')) {
     const rawMatch = fullUrl.match(/\/track\/([^/?#]+)/i);
     const rawQuery = rawMatch ? decodeURIComponent(rawMatch[1]).trim() : '';
     const query = rawQuery.toLowerCase();
     const cleanDigits = query.replace(/\D/g, '');
+    const qLast10 = cleanDigits.length >= 10 ? cleanDigits.slice(-10) : '';
 
     if (!rawQuery) {
       return sendJson(res, 400, { error: 'Please enter an Order Number or phone number.' });
     }
 
+    const matchesOrder = (o: any, extraId?: string) => {
+      const numMatch = o.orderNumber && String(o.orderNumber).toLowerCase() === query;
+      const idMatch = (extraId && extraId.toLowerCase() === query) || (o.id && String(o.id).toLowerCase() === query);
+      const txnMatch = o.paymentTransactionId && String(o.paymentTransactionId).toLowerCase() === query;
+      const phoneDigits = o.customer?.phone ? String(o.customer.phone).replace(/\D/g, '') : '';
+      const phoneMatch = Boolean(
+        qLast10 &&
+        phoneDigits.length >= 10 &&
+        (phoneDigits.slice(-10) === qLast10 || phoneDigits.includes(cleanDigits))
+      );
+      return numMatch || idMatch || txnMatch || phoneMatch;
+    };
+
+    const normalizeDeliveryDate = (o: any) => {
+      const hasPreBook = Array.isArray(o.items) && o.items.some((it: any) => it?.isPreBook);
+      const estStr = String(o.estimatedDeliveryDate || '');
+      if (hasPreBook || estStr.toLowerCase().includes('dispatches on') || !o.createdAt) return o;
+      const base = new Date(o.createdAt);
+      if (Number.isNaN(base.getTime())) return o;
+      base.setHours(0, 0, 0, 0);
+      base.setDate(base.getDate() + 7);
+      return {
+        ...o,
+        estimatedDeliveryDate: base.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+      };
+    };
+
+    const foundByKey = new Map<string, any>();
+
     // A. Check runtime orders in memory first
     for (const [id, ro] of runtimeOrders.entries()) {
-      const numMatch = ro.orderNumber && ro.orderNumber.toLowerCase() === query;
-      const idMatch = (id && id.toLowerCase() === query) || (ro.id && ro.id.toLowerCase() === query);
-      const txnMatch = ro.paymentTransactionId && ro.paymentTransactionId.toLowerCase() === query;
-      const phoneDigits = ro.customer?.phone ? String(ro.customer.phone).replace(/\D/g, '') : '';
-      const phoneMatch = cleanDigits.length >= 10 && phoneDigits.includes(cleanDigits);
-
-      if (numMatch || idMatch || txnMatch || phoneMatch) {
-        return sendJson(res, 200, ro);
+      if (matchesOrder(ro, id)) {
+        const key = String(ro.orderNumber || ro.id || id).toLowerCase();
+        foundByKey.set(key, normalizeDeliveryDate(ro));
       }
     }
 
     // B. Check static database orders
     const allDbOrders: any[] = db?.orders || [];
-    const matchedDb = allDbOrders.find((o: any) => {
-      const numMatch = o.orderNumber && o.orderNumber.toLowerCase() === query;
-      const idMatch = o.id && o.id.toLowerCase() === query;
-      const txnMatch = o.paymentTransactionId && o.paymentTransactionId.toLowerCase() === query;
-      const phoneDigits = o.customer?.phone ? String(o.customer.phone).replace(/\D/g, '') : '';
-      const phoneMatch = cleanDigits.length >= 10 && phoneDigits.includes(cleanDigits);
-      return numMatch || idMatch || txnMatch || phoneMatch;
-    });
+    for (const o of allDbOrders) {
+      if (matchesOrder(o)) {
+        const key = String(o.orderNumber || o.id).toLowerCase();
+        if (!foundByKey.has(key)) {
+          foundByKey.set(key, normalizeDeliveryDate(o));
+        }
+      }
+    }
 
-    if (matchedDb) {
-      return sendJson(res, 200, matchedDb);
+    if (foundByKey.size > 0) {
+      const sorted = Array.from(foundByKey.values()).sort(
+        (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+      );
+      return sendJson(res, 200, sorted);
     }
 
     // C. Check Firestore REST API directly if query looks like a transaction ID or document ID
@@ -472,7 +503,7 @@ export default async function handler(req: any, res: any) {
           if (docData && docData.fields) {
             const formatted = formatFsOrderToOrder(cleanTxn, docData.fields);
             runtimeOrders.set(cleanTxn, formatted);
-            return sendJson(res, 200, formatted);
+            return sendJson(res, 200, [formatted]);
           }
         }
       } catch (err) {

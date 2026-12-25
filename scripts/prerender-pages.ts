@@ -95,11 +95,12 @@ export function prerenderAllPages() {
   let productCount = 0;
   for (const product of products) {
     if (!product.slug) continue;
-    const prodHtml = renderProductHtml(baseHtml, product);
+    const productReviews = dbService.getProductReviews(product.id);
+    const prodHtml = renderProductHtml(baseHtml, product, productReviews);
     writeHtml(path.join(distDir, 'product', product.slug, 'index.html'), prodHtml);
     productCount++;
   }
-  console.log(`  ✅ Prerendered ${productCount} Product Pages with Schema.org Product + Offer`);
+  console.log(`  ✅ Prerendered ${productCount} Product Pages with Schema.org Product + Offer + Reviews`);
 
   console.log('✨ All pages successfully pre-rendered for Google Search & Sitelinks!');
 }

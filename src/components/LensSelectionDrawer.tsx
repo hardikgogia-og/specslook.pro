@@ -968,7 +968,7 @@ export const LensSelectionDrawer: React.FC<LensSelectionDrawerProps> = ({
                 {restockInfo.isPreBook && (
                   <div className="bg-amber-50 border border-amber-300 px-3 py-2 rounded-xs flex items-center gap-2 text-[11px] font-bold text-amber-950">
                     <Calendar className="w-3.5 h-3.5 text-red-600 shrink-0" />
-                    <span>Pre-Book: Dispatches on {restockInfo.restockLabel} (in {restockInfo.restockDays} days)</span>
+                    <span>Pre-Book: Dispatches on {restockInfo.restockLabel}</span>
                   </div>
                 )}
                 <button

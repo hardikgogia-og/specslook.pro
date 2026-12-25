@@ -572,6 +572,12 @@ export function renderHomeHtml(baseHtml: string, products: Product[]): string {
               Yes, Specslook provides certified 14-point computerized eye examinations right at your doorstep. Licensed optometrists arrive with portable digital refractometers and over 100 designer frames for in-person home try-on across Delhi NCR.
             </p>
           </article>
+          <article class="pb-1">
+            <h4 class="font-bold text-sm text-neutral-900 mb-1">What are Specslook's shipping, returns, and pre-booking policies?</h4>
+            <p class="text-neutral-600 leading-relaxed">
+              Specslook offers complimentary express insured shipping on every order above &#8377;999 across India (2-4 days delivery) and 7-day free doorstep returns. Sold-out frames can be pre-booked online at full payment with a fixed restock and dispatch date. Active public offer: code <strong>XMAS</strong> gives 10% off on orders of &#8377;2,499 and above.
+            </p>
+          </article>
         </div>
       </section>
 
@@ -597,12 +603,14 @@ export function renderHomeHtml(baseHtml: string, products: Product[]): string {
             </ul>
           </div>
           <div>
-            <h4 class="font-bold uppercase text-neutral-900 mb-2">Services</h4>
+            <h4 class="font-bold uppercase text-neutral-900 mb-2">Services &amp; Index</h4>
             <ul class="space-y-1">
               <li><a href="/home/home-eyetest/" class="hover:text-red-600">Home Eye Test</a></li>
               <li><a href="/store/" class="hover:text-red-600">Flagship Boutiques</a></li>
               <li><a href="/franchise/" class="hover:text-red-600">Franchise Program</a></li>
               <li><a href="/blog/" class="hover:text-red-600">Eyewear Journal</a></li>
+              <li><a href="/llms.txt" class="hover:text-red-600">AI Summary (llms.txt)</a></li>
+              <li><a href="/llms-full.txt" class="hover:text-red-600">Full Catalog &amp; Reviews</a></li>
             </ul>
           </div>
           <div>

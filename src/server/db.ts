@@ -21,6 +21,14 @@ import {
 } from '../types.ts';
 import { initialProducts, initialCategories } from '../data/seedData.ts';
 import { SPECSLOOK_6IN1_REVIEWS } from '../data/specslook6in1Reviews.ts';
+import {
+  AUTO_RESTOCK_DAYS,
+  addDaysToIso,
+  formatEstimatedDeliveryDate,
+  getEstimatedDeliveryIso,
+  getProductRestockInfo,
+  toIsoDateString
+} from '../utils/preBook.ts';
 
 export interface GitSyncOptions {
   gitToken?: string;
@@ -668,11 +676,20 @@ class DatabaseService {
           email: 'honeygogia@specslook.com'
         };
 
-        // Ensure products have valid variants array
+        // Ensure products have valid variants array and locked restockDate when out of stock
         if (Array.isArray(parsed.products)) {
+          const todayIso = toIsoDateString(new Date());
           parsed.products.forEach((p: Product) => {
             if (!Array.isArray(p.variants)) {
               p.variants = [];
+            }
+            if (Number(p.stock) <= 0) {
+              if (!p.soldOutAt) {
+                p.soldOutAt = todayIso;
+              }
+              if (!p.restockDate) {
+                p.restockDate = addDaysToIso(p.soldOutAt, AUTO_RESTOCK_DAYS);
+              }
             }
           });
         }
@@ -1145,9 +1162,37 @@ class DatabaseService {
       ...(updates.specifications || {})
     };
 
+    const prevProduct = this.data.products[index];
+    const nextStock = updates.stock !== undefined ? Number(updates.stock) : Number(prevProduct.stock);
+    const todayIso = toIsoDateString(new Date());
+
+    // Lock restockDate once when product goes out of stock; preserve it while still sold out; clear when restocked
+    let soldOutAt = updates.soldOutAt !== undefined ? updates.soldOutAt : prevProduct.soldOutAt;
+    let restockDate = updates.restockDate !== undefined ? updates.restockDate : prevProduct.restockDate;
+    let preBook = updates.preBook !== undefined ? updates.preBook : prevProduct.preBook;
+
+    if (nextStock <= 0) {
+      if (!soldOutAt) {
+        soldOutAt = todayIso;
+      }
+      if (!restockDate) {
+        restockDate = addDaysToIso(soldOutAt, AUTO_RESTOCK_DAYS);
+      }
+      const info = getProductRestockInfo({ ...prevProduct, ...updates, stock: nextStock, soldOutAt, restockDate });
+      preBook = { enabled: true, restockLabel: info.restockNumeric };
+    } else if (nextStock > 0 && updates.stock !== undefined && Number(prevProduct.stock) <= 0) {
+      soldOutAt = undefined;
+      restockDate = undefined;
+      preBook = undefined;
+    }
+
     this.data.products[index] = {
-      ...this.data.products[index],
+      ...prevProduct,
       ...updates,
+      stock: nextStock,
+      soldOutAt,
+      restockDate,
+      preBook,
       specifications: updatedSpecifications as ProductSpecification,
       variants: []
     };
@@ -1340,13 +1385,9 @@ class DatabaseService {
 
       const unitPrice = product ? framePrice + addonPrice : Math.max(0, Number(item.price) || 0);
       const isPreBook = Boolean(item.isPreBook || (product && product.stock <= 0));
-      const autoRestockDate = new Date(Date.now() + 7 * 86400000).toLocaleDateString('en-IN', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric'
-      });
-      const restockDate = item.restockDate || (isPreBook ? autoRestockDate : undefined);
-      const dispatchNote = item.dispatchNote || (isPreBook ? `Pre-Book — Dispatches on ${restockDate} (in 7 days)` : undefined);
+      const restockInfo = getProductRestockInfo(product);
+      const restockDate = item.restockDate || (isPreBook ? restockInfo.restockLabel : undefined);
+      const dispatchNote = item.dispatchNote || (isPreBook ? `Pre-Book — Dispatches on ${restockDate}` : undefined);
       return {
         ...item,
         productName: product?.name || item.productName,
@@ -1388,11 +1429,19 @@ class DatabaseService {
     const shippingFee = subtotal >= 999 ? 0 : 199;
     const total = Math.max(0, subtotal - discount + shippingFee);
 
-    // Decrement stock safely
+    // Decrement stock safely and lock restockDate if product just sold out
+    const todayIso = toIsoDateString(new Date());
     normalizedItems.forEach(item => {
       const product = this.getProductByIdOrSlug(item.productId);
       if (product) {
-        product.stock = Math.max(0, (product.stock || 0) - item.quantity);
+        const prevStock = Number(product.stock) || 0;
+        product.stock = Math.max(0, prevStock - item.quantity);
+        if (product.stock <= 0 && !product.restockDate) {
+          product.soldOutAt = product.soldOutAt || todayIso;
+          product.restockDate = addDaysToIso(product.soldOutAt, AUTO_RESTOCK_DAYS);
+          const lockedInfo = getProductRestockInfo(product);
+          product.preBook = { enabled: true, restockLabel: lockedInfo.restockNumeric };
+        }
         if (item.sku && Array.isArray(product.variants)) {
           const variant = product.variants.find(v => v && v.sku === item.sku);
           if (variant) {
@@ -1410,10 +1459,12 @@ class DatabaseService {
           ? 'Cashfree Gateway'
           : 'Cash on Delivery';
 
+    const orderCreatedAt = new Date().toISOString();
+    const firstPreBookItem = normalizedItems.find(i => i.isPreBook);
     const order: Order = {
       id,
       orderNumber,
-      createdAt: new Date().toISOString(),
+      createdAt: orderCreatedAt,
       customer: orderInput.customer,
       items: normalizedItems,
       subtotal,
@@ -1429,15 +1480,15 @@ class DatabaseService {
           ? `${orderInput.paymentMethod === 'payu' ? 'payu' : 'cf'}_tx_${Date.now()}`
           : undefined),
       orderStatus: isPaid ? 'Confirmed' : 'Pending',
-      estimatedDeliveryDate: normalizedItems.some(i => i.isPreBook)
-        ? `Dispatches on ${normalizedItems.find(i => i.isPreBook)?.restockDate || new Date(Date.now() + 7 * 86400000).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`
-        : new Date(Date.now() + 4 * 86400000).toISOString().split('T')[0],
+      estimatedDeliveryDate: firstPreBookItem
+        ? `Dispatches on ${firstPreBookItem.restockDate || formatEstimatedDeliveryDate(orderCreatedAt)}`
+        : getEstimatedDeliveryIso(orderCreatedAt),
       timeline: [
         {
           status: 'Pending',
-          timestamp: new Date().toISOString(),
-          note: normalizedItems.some(i => i.isPreBook)
-            ? `Pre-Book order placed via ${methodLabel} — dispatches on ${normalizedItems.find(i => i.isPreBook)?.restockDate}`
+          timestamp: orderCreatedAt,
+          note: firstPreBookItem
+            ? `Pre-Book order placed via ${methodLabel} — dispatches on ${firstPreBookItem.restockDate}`
             : `Order placed via ${methodLabel}`
         }
       ]
@@ -1711,6 +1762,10 @@ class DatabaseService {
   }
 
   // Reviews
+  public getAllReviews(): Review[] {
+    return this.data.reviews;
+  }
+
   public getProductReviews(productId: string): Review[] {
     return this.data.reviews.filter(r => r.productId === productId);
   }

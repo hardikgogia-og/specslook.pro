@@ -177,7 +177,10 @@ export const CheckoutView: React.FC = () => {
               .then(async r => {
                 if (r.ok) {
                   const data = await r.json().catch(() => null);
-                  if (data && (data.id || data.orderNumber) && !Array.isArray(data)) return data as Order;
+                  const candidate = Array.isArray(data)
+                    ? data[0]
+                    : (data && Array.isArray(data.orders) ? data.orders[0] : data);
+                  if (candidate && (candidate.id || candidate.orderNumber)) return candidate as Order;
                 }
                 return null;
               })
@@ -1212,7 +1215,7 @@ export const CheckoutView: React.FC = () => {
                         Pre-Book Dispatch Note
                       </span>
                       <span>
-                        Full payment &amp; shipping details are collected today to reserve your order. Your pre-booked item(s) will be dispatched on <strong>{restockLabel}</strong> (7 days restock date).
+                        Full payment &amp; shipping details are collected today to reserve your order. Your pre-booked item(s) will be dispatched on <strong>{restockLabel}</strong>.
                       </span>
                     </div>
                   </div>
