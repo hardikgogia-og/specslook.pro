@@ -56,8 +56,10 @@ export const ProductDetailView: React.FC = () => {
   const [isLensDrawerOpen, setIsLensDrawerOpen] = useState(false);
 
   const openLightbox = () => {
+    // Only open fullscreen viewer on mobile and tablet devices (< 1024px)
+    if (typeof window === 'undefined' || window.innerWidth >= 1024) return;
     setIsLightboxOpen(true);
-    if (typeof window !== 'undefined' && !pushedLightboxHistoryRef.current) {
+    if (!pushedLightboxHistoryRef.current) {
       try {
         window.history.pushState({ specslookLightbox: true }, '');
         pushedLightboxHistoryRef.current = true;
@@ -119,12 +121,20 @@ export const ProductDetailView: React.FC = () => {
       setIsLightboxOpen(false);
     };
 
+    const handleResize = () => {
+      if (window.innerWidth >= 1024) {
+        closeLightbox();
+      }
+    };
+
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('popstate', handlePopState);
+    window.addEventListener('resize', handleResize);
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('resize', handleResize);
     };
   }, [isLightboxOpen, product?.images?.length]);
 
@@ -416,7 +426,7 @@ export const ProductDetailView: React.FC = () => {
           <div className="lg:col-span-7 space-y-4">
             {/* Primary Large Image (Tap to open fullscreen, swipe on mobile) */}
             <div
-              className="relative aspect-square sm:aspect-4/3 bg-white border border-neutral-200 rounded-xs overflow-hidden group cursor-zoom-in select-none touch-pan-y flex items-center justify-center"
+              className="relative aspect-square sm:aspect-4/3 bg-white border border-neutral-200 rounded-xs overflow-hidden group cursor-zoom-in lg:cursor-default select-none touch-pan-y flex items-center justify-center"
               role="button"
               tabIndex={0}
               aria-label="Open product image fullscreen"
@@ -512,8 +522,8 @@ export const ProductDetailView: React.FC = () => {
                 </>
               )}
 
-              {/* Bottom-left tap-to-zoom badge & counter */}
-              <div className="absolute bottom-4 left-4 z-10 flex items-center gap-1.5 bg-neutral-950/75 text-white text-[10px] font-bold px-2.5 py-1 rounded-xs backdrop-blur-xs pointer-events-none">
+              {/* Bottom-left tap-to-zoom badge & counter (mobile/tablet only) */}
+              <div className="absolute bottom-4 left-4 z-10 flex lg:hidden items-center gap-1.5 bg-neutral-950/75 text-white text-[10px] font-bold px-2.5 py-1 rounded-xs backdrop-blur-xs pointer-events-none">
                 <ZoomIn className="w-3 h-3" />
                 <span>{allImages.length > 1 ? `${activeImageIndex + 1} / ${allImages.length}` : 'View'}</span>
               </div>
@@ -1214,38 +1224,29 @@ export const ProductDetailView: React.FC = () => {
         />
       )}
 
-      {/* Fullscreen Product Image Lightbox (Mobile Swipe & Tap-to-View) */}
+      {/* Fullscreen Product Image Viewer (Mobile & Tablet only, pure black bg, image + title below) */}
       {isLightboxOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/95 flex flex-col justify-between select-none"
+          className="fixed inset-0 z-50 bg-black flex flex-col justify-between select-none lg:hidden"
           role="dialog"
           aria-modal="true"
           aria-label={`${product.name} image viewer`}
           onClick={closeLightbox}
         >
-          {/* Top Bar with clear Back & Close controls */}
+          {/* Minimal Top Bar with Back & Close controls */}
           <div
-            className="flex items-center justify-between gap-3 px-3 sm:px-6 pt-[max(1rem,env(safe-area-inset-top))] pb-3 bg-neutral-950/90 border-b border-white/10 text-white shrink-0"
+            className="flex items-center justify-between gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3 bg-black text-white shrink-0"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               onClick={closeLightbox}
               aria-label="Go back to product page"
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-neutral-950 hover:bg-neutral-200 text-xs font-extrabold uppercase tracking-wider shrink-0 transition-colors cursor-pointer shadow-sm"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-black hover:bg-neutral-200 text-xs font-extrabold uppercase tracking-wider shrink-0 transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Back</span>
             </button>
-
-            <div className="min-w-0 flex-1 text-center px-1">
-              <p className="text-xs sm:text-sm font-bold truncate">{product.name}</p>
-              {allImages.length > 1 && (
-                <p className="text-[11px] text-white/75 font-medium">
-                  {activeImageIndex + 1} / {allImages.length} &bull; Swipe
-                </p>
-              )}
-            </div>
 
             <button
               type="button"
@@ -1254,13 +1255,13 @@ export const ProductDetailView: React.FC = () => {
               className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold uppercase tracking-wider shrink-0 transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
-              <span className="hidden sm:inline">Close</span>
+              <span>Close</span>
             </button>
           </div>
 
-          {/* Center Swipeable Image Stage */}
+          {/* Center Swipeable Image Stage on Pure Black */}
           <div
-            className="relative flex-1 flex items-center justify-center px-2 sm:px-14 overflow-hidden touch-pan-y"
+            className="relative flex-1 flex items-center justify-center bg-black px-3 overflow-hidden touch-pan-y"
             onClick={(e) => e.stopPropagation()}
             onTouchStart={(e) => {
               lightboxTouchStartX.current = e.touches[0].clientX;
@@ -1290,7 +1291,7 @@ export const ProductDetailView: React.FC = () => {
               src={currentImage}
               alt={`${product.name} - view ${activeImageIndex + 1}`}
               draggable={false}
-              className="max-w-full max-h-full w-auto h-auto object-contain rounded-xs"
+              className="max-w-full max-h-full w-auto h-auto object-contain"
             />
 
             {allImages.length > 1 && (
@@ -1299,7 +1300,7 @@ export const ProductDetailView: React.FC = () => {
                   type="button"
                   aria-label="Previous image"
                   onClick={() => setActiveImageIndex((prev) => (prev - 1 + allImages.length) % allImages.length)}
-                  className="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center transition-colors cursor-pointer"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center transition-colors cursor-pointer"
                 >
                   <ChevronLeft className="w-6 h-6" />
                 </button>
@@ -1307,7 +1308,7 @@ export const ProductDetailView: React.FC = () => {
                   type="button"
                   aria-label="Next image"
                   onClick={() => setActiveImageIndex((prev) => (prev + 1) % allImages.length)}
-                  className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center transition-colors cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center transition-colors cursor-pointer"
                 >
                   <ChevronRight className="w-6 h-6" />
                 </button>
@@ -1315,29 +1316,18 @@ export const ProductDetailView: React.FC = () => {
             )}
           </div>
 
-          {/* Bottom Thumbnail Strip */}
-          {allImages.length > 1 && (
-            <div
-              className="flex items-center justify-center gap-2.5 px-4 py-4 overflow-x-auto shrink-0"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {allImages.map((img, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => setActiveImageIndex(idx)}
-                  aria-label={`View image ${idx + 1}`}
-                  className={`w-14 h-12 rounded-xs overflow-hidden border-2 shrink-0 transition-all cursor-pointer bg-white p-0.5 flex items-center justify-center ${
-                    idx === activeImageIndex
-                      ? 'border-red-500 scale-105 opacity-100'
-                      : 'border-white/30 opacity-60 hover:opacity-95'
-                  }`}
-                >
-                  <img src={img} alt="" className="w-full h-full object-contain object-center" />
-                </button>
-              ))}
-            </div>
-          )}
+          {/* Product Title Underneath the Image */}
+          <div
+            className="bg-black px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-center shrink-0"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <p className="text-sm sm:text-base font-bold text-white leading-snug">{product.name}</p>
+            {allImages.length > 1 && (
+              <p className="text-xs text-white/60 mt-1">
+                {activeImageIndex + 1} / {allImages.length}
+              </p>
+            )}
+          </div>
         </div>
       )}
     </div>
