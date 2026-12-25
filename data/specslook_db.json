@@ -1181,8 +1181,8 @@
       "brand": "SPECSLOOK",
       "price": 2000,
       "salePrice": 699,
-      "description": "The pinnacle of luxury eyewear engineering. Crafted from aerospace-grade solid Japanese Beta-Titanium, weighing merely 18 grams while offering unbeatable tensile strength and zero corrosion. Equipped with patented PolarVue Gen1 UV420 lenses that calibrate light spectrum for intensified color vibrancy, hyper-defined contrasts and eliminated reflection glare.",
-      "shortDescription": "Aerospace-grade Japanese Titanium with PolarVue color-enhancing polarized optics.",
+      "description": "The pinnacle of luxury eyewear engineering. Crafted from aerospace-grade solid Japanese Beta-Titanium, weighing merely 18 grams while offering unbeatable tensile strength and zero corrosion. Equipped with patented SpecPolar Gen1 UV420 lenses that calibrate light spectrum for intensified color vibrancy, hyper-defined contrasts and eliminated reflection glare.",
+      "shortDescription": "Aerospace-grade Japanese Titanium with SpecPolar color-enhancing polarized optics.",
       "category": "Polarized",
       "subcategory": "Aviator",
       "featured": true,
@@ -1197,7 +1197,7 @@
       ],
       "specifications": {
         "frameMaterial": "100% Pure Japanese Beta-Titanium",
-        "lensMaterial": "High-Definition PolarVue Polarized Glass",
+        "lensMaterial": "High-Definition SpecPolar Polarized Glass",
         "lensWidthMm": 59,
         "bridgeMm": 15,
         "templeLengthMm": 140,
@@ -2148,9 +2148,9 @@
       "items": [
         {
           "productId": "prod-007",
-          "productName": "Specslook Titanium PolarVue Polarized",
+          "productName": "Specslook Titanium SpecPolar Polarized",
           "sku": "SL-TI-8090-PWT",
-          "variantName": "Titanium Pewter / Silver PolarVue",
+          "variantName": "Titanium Pewter / Silver SpecPolar",
           "image": "https://images.unsplash.com/photo-1508296695146-257a814070b4?auto=format&fit=crop&w=400&q=80",
           "price": 14990,
           "quantity": 1,
@@ -2450,7 +2450,7 @@
     },
     {
       "id": "banner-02",
-      "title": "POLARVUE POLARIZED",
+      "title": "SPECPOLAR POLARIZED",
       "subtitle": "Eliminate glare. Elevate contrast. Experience hyper-vibrant color calibration engineered with aerospace Japanese Titanium.",
       "badge": "ADVANCED OPTICS",
       "ctaText": "DISCOVER POLARIZED",

@@ -75,7 +75,7 @@ const defaultCategories = [
   { id: 'cat-01', name: 'Eyeglasses', slug: 'eyeglasses', description: 'Prescription eyewear & titanium optical frames' },
   { id: 'cat-02', name: 'Shades & Sunglasses', slug: 'sunglasses', description: 'Polarized shades, UV400 aviators & wayfarers' },
   { id: 'cat-03', name: 'Clip-On Attachments', slug: 'attachments', description: 'Magnetic 6-in-1 polarized sunglasses clip-ons' },
-  { id: 'cat-04', name: 'PolarVue Polarized', slug: 'polarized', description: 'Anti-glare high-definition polarized lenses' }
+  { id: 'cat-04', name: 'SpecPolar Polarized', slug: 'polarized', description: 'Anti-glare high-definition polarized lenses' }
 ];
 
 const defaultCoupons = [

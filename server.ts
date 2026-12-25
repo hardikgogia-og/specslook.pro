@@ -1549,7 +1549,14 @@ app.post([
       image: item.image ? String(item.image) : '',
       price: Math.max(0, Number(item.price || item.salePrice || 1999)),
       quantity: Math.max(1, Math.min(50, Math.floor(Number(item.quantity) || 1))),
-      total: Math.max(0, Number(item.price || item.salePrice || 1999) * Math.max(1, Math.min(50, Math.floor(Number(item.quantity) || 1))))
+      total: Math.max(0, Number(item.price || item.salePrice || 1999) * Math.max(1, Math.min(50, Math.floor(Number(item.quantity) || 1)))),
+      ...(item.isPreBook
+        ? {
+            isPreBook: true,
+            restockDate: item.restockDate ? String(item.restockDate) : undefined,
+            dispatchNote: item.dispatchNote ? String(item.dispatchNote) : undefined
+          }
+        : {})
     }));
 
     const cfg = getPayUConfig();

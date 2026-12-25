@@ -2137,7 +2137,7 @@ export const AdminView: React.FC = () => {
                           <img
                             src={prod.images[0]}
                             alt={prod.name}
-                            className="w-12 h-10 object-contain mix-blend-multiply bg-neutral-100 rounded-xs border border-neutral-200"
+                            className="w-12 h-10 object-contain object-center bg-white p-0.5 rounded-xs border border-neutral-200"
                           />
                           {prod.images.length > 1 && (
                             <span className="absolute -bottom-1 -right-1 bg-neutral-900 text-white text-[9px] px-1 rounded-xs font-bold">
@@ -2917,7 +2917,7 @@ export const AdminView: React.FC = () => {
                   className="w-4 h-4 accent-red-600"
                 />
                 <label htmlFor="polCheck" className="font-bold text-neutral-800">
-                  PolarVue Polarized Crystal Lens Technology
+                  SpecPolar Polarized Crystal Lens Technology
                 </label>
               </div>
 
@@ -3073,7 +3073,7 @@ export const AdminView: React.FC = () => {
                             <img
                               src={img}
                               alt={`Angle ${idx + 1}`}
-                              className="w-full h-full object-contain mix-blend-multiply"
+                              className="w-full h-full object-contain object-center"
                             />
                           </div>
 
@@ -3346,7 +3346,7 @@ export const AdminView: React.FC = () => {
               <img
                 src={photoUploadTargetProd.images[0]}
                 alt={photoUploadTargetProd.name}
-                className="w-14 h-12 object-contain bg-white border border-neutral-200 rounded-xs p-1 shrink-0 mix-blend-multiply"
+                className="w-14 h-12 object-contain object-center bg-white border border-neutral-200 rounded-xs p-0.5 shrink-0"
               />
               <div className="flex-1 min-w-0">
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-500">
@@ -3469,7 +3469,7 @@ export const AdminView: React.FC = () => {
                       <img
                         src={img}
                         alt="Product frame"
-                        className="w-full h-full object-contain mix-blend-multiply"
+                        className="w-full h-full object-contain object-center"
                       />
                     </div>
                     <div className="mt-1 flex items-center justify-between text-[10px]">

@@ -11,6 +11,7 @@ import {
 import { getBlogImage } from '../data/blogImages.ts';
 import { getStoreImage } from '../data/storeImages.ts';
 import { initAnalytics, trackAddToCart, trackPageView } from '../utils/analytics.ts';
+import { getProductRestockInfo } from '../utils/preBook.ts';
 import {
   syncCatalogToGitHubDirect,
   fetchCatalogFromGitHub,
@@ -766,7 +767,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (path === '/polarized') {
         setCurrentView('shop');
         setViewParams({ category: 'Sunglasses', polarized: true });
-        trackPageView('/product-category/polarized/', 'PolarVue Polarized Shades');
+        trackPageView('/product-category/polarized/', 'SpecPolar Polarized Shades');
         return;
       }
 
@@ -1070,6 +1071,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return next;
       }
 
+      const restockInfo = getProductRestockInfo(product);
+
       return [
         ...prev,
         {
@@ -1081,12 +1084,24 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           selectedLensType: lensType,
           lensAddon: finalAddon,
           ...(cleanNearAdd ? { nearAdd: cleanNearAdd } : {}),
-          ...(cleanPrescription ? { prescription: cleanPrescription } : {})
+          ...(cleanPrescription ? { prescription: cleanPrescription } : {}),
+          ...(restockInfo.isPreBook
+            ? {
+                isPreBook: true,
+                restockDate: restockInfo.restockLabel,
+                dispatchNote: restockInfo.dispatchNote
+              }
+            : {})
         }
       ];
     });
 
-    showToast(`Added ${product.name} to bag`);
+    const addedRestockInfo = getProductRestockInfo(product);
+    showToast(
+      addedRestockInfo.isPreBook
+        ? `Added ${product.name} to bag (Pre-Book • Dispatches ${addedRestockInfo.restockLabel})`
+        : `Added ${product.name} to bag`
+    );
     setIsCartOpen(true);
 
     try {

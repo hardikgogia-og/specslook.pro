@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Heart,
   ShoppingBag,
@@ -16,16 +16,20 @@ import {
   Eye,
   FileText,
   Calendar,
-  Bell
+  Bell,
+  ChevronLeft,
+  ChevronRight,
+  X,
+  ZoomIn
 } from 'lucide-react';
 import { Product, Review, LensAddon, EYEGLASS_LENS_ADDONS, SUNGLASS_LENS_ADDONS, ATTACHMENT_LENS_ADDONS, SINGLE_VISION_LENS_ADDONS } from '../types.ts';
 import { useStore } from '../context/StoreContext.tsx';
 import { ProductCard } from '../components/ProductCard.tsx';
 import { LensSelectionDrawer } from '../components/LensSelectionDrawer.tsx';
-import { PreBookModal } from '../components/PreBookModal.tsx';
 import { updateSEO } from '../utils/seo.ts';
 import { trackViewContent } from '../utils/analytics.ts';
-import { SPECSLOOK_6IN1_PRODUCT_ID, SPECSLOOK_6IN1_REVIEWS, SPECSLOOK_6IN1_PREBOOK_RESTOCK } from '../data/specslook6in1Reviews.ts';
+import { getProductRestockInfo } from '../utils/preBook.ts';
+import { SPECSLOOK_6IN1_PRODUCT_ID, SPECSLOOK_6IN1_REVIEWS } from '../data/specslook6in1Reviews.ts';
 
 export const ProductDetailView: React.FC = () => {
   const { products, viewParams, navigateTo, addToCart, toggleWishlist, isInWishlist, showToast, setIsCartOpen } = useStore();
@@ -38,10 +42,44 @@ export const ProductDetailView: React.FC = () => {
 
   // Active selections
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+  const touchStartX = useRef<number | null>(null);
+  const touchStartY = useRef<number | null>(null);
+  const touchEndX = useRef<number | null>(null);
+  const didSwipeRef = useRef(false);
+  const lightboxTouchStartX = useRef<number | null>(null);
+  const lightboxTouchStartY = useRef<number | null>(null);
+  const lightboxTouchEndX = useRef<number | null>(null);
+  const pushedLightboxHistoryRef = useRef(false);
   const [selectedLensAddon, setSelectedLensAddon] = useState<LensAddon>(EYEGLASS_LENS_ADDONS[0]);
   const [quantity, setQuantity] = useState(1);
   const [isLensDrawerOpen, setIsLensDrawerOpen] = useState(false);
-  const [isPreBookOpen, setIsPreBookOpen] = useState(false);
+
+  const openLightbox = () => {
+    setIsLightboxOpen(true);
+    if (typeof window !== 'undefined' && !pushedLightboxHistoryRef.current) {
+      try {
+        window.history.pushState({ specslookLightbox: true }, '');
+        pushedLightboxHistoryRef.current = true;
+      } catch {
+        // Ignore history API restrictions
+      }
+    }
+  };
+
+  const closeLightbox = () => {
+    setIsLightboxOpen(false);
+    if (typeof window !== 'undefined' && pushedLightboxHistoryRef.current) {
+      pushedLightboxHistoryRef.current = false;
+      try {
+        if (window.history.state?.specslookLightbox) {
+          window.history.back();
+        }
+      } catch {
+        // Ignore history API restrictions
+      }
+    }
+  };
 
   // Review Form
   const [showReviewForm, setShowReviewForm] = useState(false);
@@ -51,10 +89,44 @@ export const ProductDetailView: React.FC = () => {
   const [reviewerComment, setReviewerComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
 
-  // Reset paginated review count when switching products
+  // Reset paginated review count and gallery state when switching products
   useEffect(() => {
     setVisibleReviewsCount(5);
+    setActiveImageIndex(0);
+    setIsLightboxOpen(false);
+    pushedLightboxHistoryRef.current = false;
   }, [product?.id]);
+
+  // Lock body scroll and handle keyboard + mobile back button when fullscreen image viewer is open
+  useEffect(() => {
+    if (!isLightboxOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const imgCount = product?.images?.length || 1;
+      if (e.key === 'Escape') {
+        closeLightbox();
+      } else if (e.key === 'ArrowRight' && imgCount > 1) {
+        setActiveImageIndex((prev) => (prev + 1) % imgCount);
+      } else if (e.key === 'ArrowLeft' && imgCount > 1) {
+        setActiveImageIndex((prev) => (prev - 1 + imgCount) % imgCount);
+      }
+    };
+
+    const handlePopState = () => {
+      pushedLightboxHistoryRef.current = false;
+      setIsLightboxOpen(false);
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, [isLightboxOpen, product?.images?.length]);
 
   // Helper to resolve lens add-on based on category
   const getInitialAddon = (catName?: string) => {
@@ -254,23 +326,16 @@ export const ProductDetailView: React.FC = () => {
   const discountPercent = Math.round(((product.price - product.salePrice) / product.price) * 100);
 
   const effectiveUnitPrice = product.salePrice + selectedLensAddon.price;
-  const isSoldOut = product.stock <= 0;
-  const isPreBookEnabled = isSoldOut && Boolean(product.preBook?.enabled || product.id === SPECSLOOK_6IN1_PRODUCT_ID);
-  const restockLabel = product.preBook?.restockLabel || SPECSLOOK_6IN1_PREBOOK_RESTOCK;
+  const restockInfo = getProductRestockInfo(product);
+  const isSoldOut = restockInfo.isSoldOut;
+  const isPreBookEnabled = restockInfo.isPreBook;
+  const restockLabel = restockInfo.restockLabel;
 
   const handleAddToCart = () => {
-    if (isSoldOut) {
-      if (isPreBookEnabled) setIsPreBookOpen(true);
-      return;
-    }
     addToCart(product, undefined, quantity, selectedLensAddon.name, selectedLensAddon);
   };
 
   const handleBuyNow = () => {
-    if (isSoldOut) {
-      if (isPreBookEnabled) setIsPreBookOpen(true);
-      return;
-    }
     addToCart(product, undefined, quantity, selectedLensAddon.name, selectedLensAddon);
     setIsCartOpen(false);
     navigateTo('checkout');
@@ -349,17 +414,60 @@ export const ProductDetailView: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14">
           {/* LEFT: Product Images Gallery (7 Cols) */}
           <div className="lg:col-span-7 space-y-4">
-            {/* Primary Large Image */}
-            <div className="relative aspect-4/3 bg-neutral-100 border border-neutral-200 rounded-xs overflow-hidden flex items-center justify-center p-6 sm:p-10 group">
+            {/* Primary Large Image (Tap to open fullscreen, swipe on mobile) */}
+            <div
+              className="relative aspect-square sm:aspect-4/3 bg-white border border-neutral-200 rounded-xs overflow-hidden group cursor-zoom-in select-none touch-pan-y flex items-center justify-center"
+              role="button"
+              tabIndex={0}
+              aria-label="Open product image fullscreen"
+              onClick={() => {
+                if (didSwipeRef.current) {
+                  didSwipeRef.current = false;
+                  return;
+                }
+                openLightbox();
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  openLightbox();
+                }
+              }}
+              onTouchStart={(e) => {
+                didSwipeRef.current = false;
+                touchStartX.current = e.touches[0].clientX;
+                touchStartY.current = e.touches[0].clientY;
+                touchEndX.current = e.touches[0].clientX;
+              }}
+              onTouchMove={(e) => {
+                touchEndX.current = e.touches[0].clientX;
+              }}
+              onTouchEnd={(e) => {
+                if (touchStartX.current === null || touchEndX.current === null || touchStartY.current === null) return;
+                const dx = touchStartX.current - touchEndX.current;
+                const dy = touchStartY.current - (e.changedTouches[0]?.clientY ?? touchStartY.current);
+                if (allImages.length > 1 && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+                  didSwipeRef.current = true;
+                  if (dx > 0) {
+                    setActiveImageIndex((prev) => (prev + 1) % allImages.length);
+                  } else {
+                    setActiveImageIndex((prev) => (prev - 1 + allImages.length) % allImages.length);
+                  }
+                }
+                touchStartX.current = null;
+                touchStartY.current = null;
+                touchEndX.current = null;
+              }}
+            >
               {discountPercent > 0 && (
-                <div className="absolute top-4 left-4 bg-red-600 text-white text-xs font-extrabold px-2.5 py-1 uppercase tracking-wider shadow-sm">
+                <div className="absolute top-4 left-4 z-10 bg-red-600 text-white text-xs font-extrabold px-2.5 py-1 uppercase tracking-wider shadow-sm pointer-events-none">
                   {discountPercent}% OFF
                 </div>
               )}
               {product.specifications.isPolarized && (
-                <div className="absolute top-4 right-4 bg-neutral-950 text-white text-[10px] font-bold px-2 py-0.5 uppercase tracking-widest border border-neutral-800 flex items-center gap-1">
+                <div className="absolute top-4 right-4 z-10 bg-neutral-950 text-white text-[10px] font-bold px-2 py-0.5 uppercase tracking-widest border border-neutral-800 flex items-center gap-1 pointer-events-none">
                   <ShieldCheck className="w-3 h-3 text-amber-400" />
-                  POLARIZED POLARVUE
+                  POLARIZED SPECPOLAR
                 </div>
               )}
 
@@ -368,18 +476,71 @@ export const ProductDetailView: React.FC = () => {
                 alt={product.name}
                 loading="eager"
                 decoding="async"
+                draggable={false}
                 {...({ fetchPriority: 'high' } as any)}
                 onError={(e) => {
                   (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1572635196237-14b3f281503f?auto=format&fit=crop&w=800&q=80';
                 }}
-                className="w-full h-full object-contain mix-blend-multiply transition-transform duration-500 group-hover:scale-110"
+                className="w-full h-full object-contain object-center transition-transform duration-500 group-hover:scale-105"
               />
+
+              {/* Prev / Next arrows for multiple images */}
+              {allImages.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Previous product image"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setActiveImageIndex((prev) => (prev - 1 + allImages.length) % allImages.length);
+                    }}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-neutral-900 shadow-md flex items-center justify-center transition-all cursor-pointer"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Next product image"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setActiveImageIndex((prev) => (prev + 1) % allImages.length);
+                    }}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-neutral-900 shadow-md flex items-center justify-center transition-all cursor-pointer"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+                </>
+              )}
+
+              {/* Bottom-left tap-to-zoom badge & counter */}
+              <div className="absolute bottom-4 left-4 z-10 flex items-center gap-1.5 bg-neutral-950/75 text-white text-[10px] font-bold px-2.5 py-1 rounded-xs backdrop-blur-xs pointer-events-none">
+                <ZoomIn className="w-3 h-3" />
+                <span>{allImages.length > 1 ? `${activeImageIndex + 1} / ${allImages.length}` : 'View'}</span>
+              </div>
+
+              {/* Mobile swipe dots */}
+              {allImages.length > 1 && (
+                <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5 sm:hidden pointer-events-none">
+                  {allImages.map((_, idx) => (
+                    <span
+                      key={idx}
+                      className={`h-1.5 rounded-full transition-all ${
+                        idx === activeImageIndex ? 'w-4 bg-white shadow-sm' : 'w-1.5 bg-white/60'
+                      }`}
+                    />
+                  ))}
+                </div>
+              )}
 
               {/* Action shortcuts */}
               <button
-                onClick={handleShare}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleShare();
+                }}
                 aria-label="Share product"
-                className="absolute bottom-4 right-4 p-2 bg-white/90 hover:bg-white text-neutral-700 rounded-full shadow-xs transition-colors"
+                className="absolute bottom-4 right-4 z-10 p-2 bg-white/90 hover:bg-white text-neutral-700 rounded-full shadow-xs transition-colors cursor-pointer"
               >
                 <Share2 className="w-4 h-4" />
               </button>
@@ -391,11 +552,12 @@ export const ProductDetailView: React.FC = () => {
                 {allImages.map((img, idx) => (
                   <button
                     key={idx}
+                    type="button"
                     onClick={() => setActiveImageIndex(idx)}
-                    className={`w-20 h-18 bg-neutral-100 border p-1 rounded-xs shrink-0 transition-all ${
+                    className={`w-20 h-18 bg-white border rounded-xs overflow-hidden shrink-0 transition-all cursor-pointer flex items-center justify-center p-0.5 ${
                       activeImageIndex === idx
                         ? 'border-neutral-900 ring-2 ring-neutral-900'
-                        : 'border-neutral-200 hover:border-neutral-400 opacity-70 hover:opacity-100'
+                        : 'border-neutral-200 hover:border-neutral-400 opacity-75 hover:opacity-100'
                     }`}
                   >
                     <img
@@ -403,7 +565,7 @@ export const ProductDetailView: React.FC = () => {
                       alt="Frame angle"
                       loading="lazy"
                       decoding="async"
-                      className="w-full h-full object-contain mix-blend-multiply"
+                      className="w-full h-full object-contain object-center"
                     />
                   </button>
                 ))}
@@ -494,7 +656,7 @@ export const ProductDetailView: React.FC = () => {
                 </span>
                 {isPreBookEnabled && (
                   <span className="block text-[10px] font-bold text-red-600 mt-1">
-                    Restock on {restockLabel}
+                    Restock: {restockLabel} (in {restockInfo.restockDays} days)
                   </span>
                 )}
               </div>
@@ -655,57 +817,64 @@ export const ProductDetailView: React.FC = () => {
             <div className="space-y-2.5 pt-2">
               {isSoldOut ? (
                 <>
-                  <div className="bg-neutral-50 border border-neutral-900 p-4 rounded-xs space-y-1.5">
+                  <div className="bg-amber-50 border border-amber-300 p-4 rounded-xs space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-black uppercase tracking-widest text-neutral-950">
-                        Currently Sold Out
+                        Sold Out &bull; Pre-Book Open
                       </span>
                       <span className="bg-red-600 text-white text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-xs">
-                        High Demand
+                        Restock in {restockInfo.restockDays} Days
                       </span>
                     </div>
-                    {isPreBookEnabled && (
-                      <p className="text-xs font-bold text-red-600 flex items-center gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 shrink-0" />
-                        <span>Restock on {restockLabel}</span>
-                      </p>
-                    )}
-                    <p className="text-[11px] text-neutral-600 leading-relaxed">
-                      Reserve your pair today with zero upfront charge and get priority access before the public restock.
+                    <p className="text-xs font-bold text-red-700 flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 shrink-0" />
+                      <span>Automatic Restock &amp; Dispatch Date: {restockLabel}</span>
+                    </p>
+                    <p className="text-[11px] text-neutral-700 leading-relaxed">
+                      Complete full payment &amp; shipping details at checkout to reserve your pair. Your order will be dispatched on <strong>{restockLabel}</strong>.
                     </p>
                   </div>
 
-                  <div className="flex gap-3">
-                    {isPreBookEnabled ? (
+                  <div className="space-y-2">
+                    <div className="flex gap-3">
                       <button
                         id="detail-prebook-cta"
                         type="button"
-                        onClick={() => setIsPreBookOpen(true)}
+                        onClick={() => {
+                          if (availableLensAddons.length > 0) {
+                            setIsLensDrawerOpen(true);
+                          } else {
+                            handleBuyNow();
+                          }
+                        }}
                         className="flex-1 bg-red-600 hover:bg-neutral-950 text-white text-xs sm:text-sm font-black py-3.5 px-4 uppercase tracking-widest transition-colors flex items-center justify-center gap-2 shadow-md cursor-pointer rounded-xs"
                       >
-                        <Bell className="w-4 h-4" />
-                        <span>Pre-Book Now</span>
+                        <Calendar className="w-4 h-4" />
+                        <span>{availableLensAddons.length > 0 ? 'Select Lenses & Pre-Book' : 'Pre-Book & Pay Now'}</span>
                       </button>
-                    ) : (
+
+                      {/* Wishlist */}
+                      <button
+                        onClick={() => toggleWishlist(product)}
+                        aria-label="Wishlist"
+                        className={`p-3.5 border rounded-xs transition-colors ${
+                          inWishlist ? 'border-red-600 text-red-600 bg-red-50' : 'border-neutral-300 text-neutral-700 hover:border-neutral-900'
+                        }`}
+                      >
+                        <Heart className={`w-5 h-5 ${inWishlist ? 'fill-red-600' : ''}`} />
+                      </button>
+                    </div>
+
+                    {availableLensAddons.length > 0 && (
                       <button
                         type="button"
-                        disabled
-                        className="flex-1 bg-neutral-300 text-neutral-600 text-xs sm:text-sm font-black py-3.5 px-4 uppercase tracking-widest rounded-xs cursor-not-allowed"
+                        onClick={handleBuyNow}
+                        className="w-full bg-neutral-900 hover:bg-neutral-950 text-white text-xs font-extrabold py-3 px-4 uppercase tracking-widest transition-colors flex items-center justify-center gap-2 cursor-pointer rounded-xs"
                       >
-                        Sold Out
+                        <ShoppingBag className="w-3.5 h-3.5" />
+                        <span>Quick Pre-Book (Frame Only) &bull; ₹{effectiveUnitPrice.toLocaleString('en-IN')}</span>
                       </button>
                     )}
-
-                    {/* Wishlist */}
-                    <button
-                      onClick={() => toggleWishlist(product)}
-                      aria-label="Wishlist"
-                      className={`p-3.5 border rounded-xs transition-colors ${
-                        inWishlist ? 'border-red-600 text-red-600 bg-red-50' : 'border-neutral-300 text-neutral-700 hover:border-neutral-900'
-                      }`}
-                    >
-                      <Heart className={`w-5 h-5 ${inWishlist ? 'fill-red-600' : ''}`} />
-                    </button>
                   </div>
                 </>
               ) : (
@@ -1035,20 +1204,141 @@ export const ProductDetailView: React.FC = () => {
             } else {
               setIsCartOpen(true);
             }
-            showToast(`Added ${product.name} with ${addon.name} to bag!`, 'success');
+            showToast(
+              isPreBookEnabled
+                ? `Added ${product.name} to bag (Pre-Book • Dispatches ${restockLabel})`
+                : `Added ${product.name} with ${addon.name} to bag!`,
+              'success'
+            );
           }}
         />
       )}
-      {/* Pre-Book Modal for Sold-Out Products */}
-      {product && isPreBookEnabled && (
-        <PreBookModal
-          isOpen={isPreBookOpen}
-          onClose={() => setIsPreBookOpen(false)}
-          product={product}
-          initialLensName={selectedLensAddon.name}
-          initialQuantity={quantity}
-          restockLabel={restockLabel}
-        />
+
+      {/* Fullscreen Product Image Lightbox (Mobile Swipe & Tap-to-View) */}
+      {isLightboxOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/95 flex flex-col justify-between select-none"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${product.name} image viewer`}
+          onClick={closeLightbox}
+        >
+          {/* Top Bar with clear Back & Close controls */}
+          <div
+            className="flex items-center justify-between gap-3 px-3 sm:px-6 pt-[max(1rem,env(safe-area-inset-top))] pb-3 bg-neutral-950/90 border-b border-white/10 text-white shrink-0"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={closeLightbox}
+              aria-label="Go back to product page"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-neutral-950 hover:bg-neutral-200 text-xs font-extrabold uppercase tracking-wider shrink-0 transition-colors cursor-pointer shadow-sm"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back</span>
+            </button>
+
+            <div className="min-w-0 flex-1 text-center px-1">
+              <p className="text-xs sm:text-sm font-bold truncate">{product.name}</p>
+              {allImages.length > 1 && (
+                <p className="text-[11px] text-white/75 font-medium">
+                  {activeImageIndex + 1} / {allImages.length} &bull; Swipe
+                </p>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={closeLightbox}
+              aria-label="Close image viewer"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold uppercase tracking-wider shrink-0 transition-colors cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+              <span className="hidden sm:inline">Close</span>
+            </button>
+          </div>
+
+          {/* Center Swipeable Image Stage */}
+          <div
+            className="relative flex-1 flex items-center justify-center px-2 sm:px-14 overflow-hidden touch-pan-y"
+            onClick={(e) => e.stopPropagation()}
+            onTouchStart={(e) => {
+              lightboxTouchStartX.current = e.touches[0].clientX;
+              lightboxTouchStartY.current = e.touches[0].clientY;
+              lightboxTouchEndX.current = e.touches[0].clientX;
+            }}
+            onTouchMove={(e) => {
+              lightboxTouchEndX.current = e.touches[0].clientX;
+            }}
+            onTouchEnd={(e) => {
+              if (lightboxTouchStartX.current === null || lightboxTouchEndX.current === null || lightboxTouchStartY.current === null) return;
+              const dx = lightboxTouchStartX.current - lightboxTouchEndX.current;
+              const dy = lightboxTouchStartY.current - (e.changedTouches[0]?.clientY ?? lightboxTouchStartY.current);
+              if (allImages.length > 1 && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+                if (dx > 0) {
+                  setActiveImageIndex((prev) => (prev + 1) % allImages.length);
+                } else {
+                  setActiveImageIndex((prev) => (prev - 1 + allImages.length) % allImages.length);
+                }
+              }
+              lightboxTouchStartX.current = null;
+              lightboxTouchStartY.current = null;
+              lightboxTouchEndX.current = null;
+            }}
+          >
+            <img
+              src={currentImage}
+              alt={`${product.name} - view ${activeImageIndex + 1}`}
+              draggable={false}
+              className="max-w-full max-h-full w-auto h-auto object-contain rounded-xs"
+            />
+
+            {allImages.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  aria-label="Previous image"
+                  onClick={() => setActiveImageIndex((prev) => (prev - 1 + allImages.length) % allImages.length)}
+                  className="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <ChevronLeft className="w-6 h-6" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next image"
+                  onClick={() => setActiveImageIndex((prev) => (prev + 1) % allImages.length)}
+                  className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <ChevronRight className="w-6 h-6" />
+                </button>
+              </>
+            )}
+          </div>
+
+          {/* Bottom Thumbnail Strip */}
+          {allImages.length > 1 && (
+            <div
+              className="flex items-center justify-center gap-2.5 px-4 py-4 overflow-x-auto shrink-0"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {allImages.map((img, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setActiveImageIndex(idx)}
+                  aria-label={`View image ${idx + 1}`}
+                  className={`w-14 h-12 rounded-xs overflow-hidden border-2 shrink-0 transition-all cursor-pointer bg-white p-0.5 flex items-center justify-center ${
+                    idx === activeImageIndex
+                      ? 'border-red-500 scale-105 opacity-100'
+                      : 'border-white/30 opacity-60 hover:opacity-95'
+                  }`}
+                >
+                  <img src={img} alt="" className="w-full h-full object-contain object-center" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       )}
     </div>
   );

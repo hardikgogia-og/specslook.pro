@@ -10,9 +10,11 @@ import {
   Loader2,
   XCircle,
   Eye,
-  Upload
+  Upload,
+  Calendar
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
+import { getProductRestockInfo } from '../utils/preBook.ts';
 import { playTactileClickSound } from '../utils/audio.ts';
 import { trackInitiateCheckout, trackPurchase } from '../utils/analytics.ts';
 import { compressPrescriptionPhoto } from '../lib/rxCompression.ts';
@@ -364,6 +366,10 @@ export const CheckoutView: React.FC = () => {
     },
     items: cart.map(item => {
       const itemUnitPrice = item.product.salePrice + (item.lensAddon?.price || 0);
+      const restockInfo = getProductRestockInfo(item.product);
+      const itemIsPreBook = Boolean(item.isPreBook || restockInfo.isPreBook);
+      const itemRestockDate = item.restockDate || (itemIsPreBook ? restockInfo.restockLabel : undefined);
+      const itemDispatchNote = item.dispatchNote || (itemIsPreBook ? restockInfo.dispatchNote : undefined);
       return {
         productId: item.productId,
         productName: item.product.name,
@@ -374,7 +380,14 @@ export const CheckoutView: React.FC = () => {
         image: item.variant?.images?.[0] || item.product.images[0],
         price: itemUnitPrice,
         quantity: item.quantity,
-        total: itemUnitPrice * item.quantity
+        total: itemUnitPrice * item.quantity,
+        ...(itemIsPreBook
+          ? {
+              isPreBook: true,
+              restockDate: itemRestockDate,
+              dispatchNote: itemDispatchNote
+            }
+          : {})
       };
     }),
     couponCode: appliedCoupon?.code || '',
@@ -1075,11 +1088,11 @@ export const CheckoutView: React.FC = () => {
                   const itemImage = item.product.images?.[0] || 'https://images.unsplash.com/photo-1572635196237-14b3f281503f?auto=format&fit=crop&w=800&q=80';
                   return (
                     <div key={idx} className="pt-3 first:pt-0 flex items-center gap-3">
-                      <div className="w-14 h-14 bg-neutral-100 p-1 rounded-xs border border-neutral-200/80 shrink-0">
+                      <div className="w-14 h-14 bg-white rounded-xs overflow-hidden border border-neutral-200 shrink-0 flex items-center justify-center p-0.5">
                         <img
                           src={itemImage}
                           alt={item.product.name}
-                          className="w-full h-full object-contain mix-blend-multiply"
+                          className="w-full h-full object-contain object-center"
                         />
                       </div>
                       <div className="flex-1 text-xs">
@@ -1100,6 +1113,14 @@ export const CheckoutView: React.FC = () => {
                         {item.nearAdd && (item.nearAdd.odAdd || item.nearAdd.osAdd) && (
                           <div className="text-[10px] text-blue-800 font-mono font-bold mt-0.5">
                             Near ADD: OD {item.nearAdd.odAdd || '-'} / OS {item.nearAdd.osAdd || '-'}
+                          </div>
+                        )}
+                        {(item.isPreBook || item.product.stock <= 0) && (
+                          <div className="text-[10px] text-amber-950 bg-amber-50 border border-amber-300 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs mt-1 font-bold">
+                            <Calendar className="w-2.5 h-2.5 text-red-600 shrink-0" />
+                            <span>
+                              Pre-Book &bull; Dispatch on {item.restockDate || getProductRestockInfo(item.product).restockLabel}
+                            </span>
                           </div>
                         )}
                       </div>
@@ -1177,6 +1198,26 @@ export const CheckoutView: React.FC = () => {
                   </span>
                 </div>
               </div>
+
+              {(() => {
+                const preBookItems = cart.filter(item => item.isPreBook || item.product.stock <= 0);
+                if (preBookItems.length === 0) return null;
+                const restockLabel =
+                  preBookItems[0].restockDate || getProductRestockInfo(preBookItems[0].product).restockLabel;
+                return (
+                  <div className="bg-amber-50 border border-amber-300 p-3 rounded-xs flex items-start gap-2.5 text-[11px] text-amber-950">
+                    <Calendar className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                    <div className="leading-snug">
+                      <span className="font-black uppercase tracking-wider block text-[10px] text-red-700">
+                        Pre-Book Dispatch Note
+                      </span>
+                      <span>
+                        Full payment &amp; shipping details are collected today to reserve your order. Your pre-booked item(s) will be dispatched on <strong>{restockLabel}</strong> (7 days restock date).
+                      </span>
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Submit CTA */}
               <button

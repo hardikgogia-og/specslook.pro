@@ -144,7 +144,7 @@ export const PreBookModal: React.FC<PreBookModalProps> = ({
               <img
                 src={product.images[0]}
                 alt={product.name}
-                className="w-16 h-12 object-contain bg-white border border-neutral-200 p-1 shrink-0 mix-blend-multiply"
+                className="w-16 h-12 object-contain object-center bg-white border border-neutral-200 p-0.5 shrink-0"
               />
             )}
             <div className="min-w-0">

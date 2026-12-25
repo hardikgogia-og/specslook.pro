@@ -586,7 +586,7 @@ export const Navbar: React.FC = () => {
                     <img
                       src={product.images[0]}
                       alt={product.name}
-                      className="w-12 h-10 object-contain mix-blend-multiply bg-neutral-100 rounded-xs"
+                      className="w-12 h-10 object-contain object-center bg-white border border-neutral-200/80 p-0.5 rounded-xs shrink-0"
                     />
                     <div className="flex-1">
                       <div className="text-xs font-bold text-neutral-900">{product.name}</div>

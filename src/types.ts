@@ -329,6 +329,9 @@ export interface CartItem {
   lensAddon?: LensAddon;
   nearAdd?: { odAdd: string; osAdd: string }; // Optional positive Near Vision ADD (+0.75 to +3.50) for Bifocal/Progressive
   prescription?: PrescriptionPower;
+  isPreBook?: boolean;
+  restockDate?: string;
+  dispatchNote?: string;
 }
 
 export interface ShippingAddress {
@@ -357,6 +360,9 @@ export interface OrderItem {
   lensAddon?: LensAddon;
   quantity: number;
   total?: number;
+  isPreBook?: boolean;
+  restockDate?: string;
+  dispatchNote?: string;
 }
 
 export interface OrderTimeline {

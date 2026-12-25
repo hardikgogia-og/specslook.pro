@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight, Tag, Check, Sparkles } from 'lucide-react';
+import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight, Tag, Check, Sparkles, Calendar } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
+import { getProductRestockInfo } from '../utils/preBook.ts';
 
 export const CartDrawer: React.FC = () => {
   const {
@@ -131,11 +132,11 @@ export const CartDrawer: React.FC = () => {
                     className="pt-4 first:pt-0 flex gap-3.5"
                   >
                     {/* Thumbnail */}
-                    <div className="w-20 h-20 bg-neutral-100 p-2 shrink-0 rounded-xs flex items-center justify-center border border-neutral-200/60">
+                    <div className="w-20 h-20 bg-white shrink-0 rounded-xs overflow-hidden border border-neutral-200 flex items-center justify-center p-1">
                       <img
                         src={itemImage}
                         alt={item.product.name}
-                        className="w-full h-full object-contain mix-blend-multiply"
+                        className="w-full h-full object-contain object-center"
                       />
                     </div>
 
@@ -178,6 +179,14 @@ export const CartDrawer: React.FC = () => {
                           {item.nearAdd && (item.nearAdd.odAdd || item.nearAdd.osAdd) && (
                             <div className="text-[10px] text-blue-800 bg-blue-50 border border-blue-200 inline-block px-1.5 py-0.5 rounded-xs ml-1 mt-1 font-mono font-bold">
                               Near ADD: OD {item.nearAdd.odAdd || '-'} / OS {item.nearAdd.osAdd || '-'}
+                            </div>
+                          )}
+                          {(item.isPreBook || item.product.stock <= 0) && (
+                            <div className="text-[10px] text-amber-950 bg-amber-50 border border-amber-300 inline-flex items-center gap-1 px-2 py-0.5 rounded-xs mt-1 font-bold">
+                              <Calendar className="w-3 h-3 text-red-600 shrink-0" />
+                              <span>
+                                Pre-Book &bull; Dispatches on {item.restockDate || getProductRestockInfo(item.product).restockLabel}
+                              </span>
                             </div>
                           )}
                         </div>

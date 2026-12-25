@@ -673,7 +673,7 @@ export const HomeView: React.FC = () => {
                 />
               </div>
               <div className="absolute -bottom-6 -right-6 bg-red-600 text-white p-5 rounded-xs shadow-xl hidden sm:block max-w-xs">
-                <div className="font-black text-xl uppercase tracking-tighter">POLARVUE™</div>
+                <div className="font-black text-xl uppercase tracking-tighter">SPECPOLAR™</div>
                 <div className="text-xs text-white/90 mt-1">
                   Calibrated light contrast filter eliminating 99.9% of blinding road and water reflections.
                 </div>
@@ -902,7 +902,7 @@ export const HomeView: React.FC = () => {
               Specslook &mdash; Handcrafted Titanium Eyeglasses &amp; Polarized Optics
             </h3>
             <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed mb-3">
-              <strong>Specslook</strong> is India’s premier direct-to-consumer luxury eyewear brand, headquartered at Dreamz Mall in Gurugram, Haryana. Founded to challenge overpriced legacy optical retail, Specslook engineers master-grade Japanese titanium spectacles, Italian Mazzucchelli acetate frames, high-definition PolarVue™ polarized sunglasses, and 6-in-1 magnetic clip-on attachments.
+              <strong>Specslook</strong> is India’s premier direct-to-consumer luxury eyewear brand, headquartered at Dreamz Mall in Gurugram, Haryana. Founded to challenge overpriced legacy optical retail, Specslook engineers master-grade Japanese titanium spectacles, Italian Mazzucchelli acetate frames, high-definition SpecPolar™ polarized sunglasses, and 6-in-1 magnetic clip-on attachments.
             </p>
             <p className="text-xs text-neutral-500 leading-relaxed">
               Specslook offers certified 14-point computerized doorstep home eye tests, zero-cost frame trials, and prescription lens fitting across India. Official brand website: <span className="font-semibold text-neutral-700">specslook.com</span>.

@@ -304,6 +304,26 @@ export const OrderConfirmationView: React.FC = () => {
           </div>
         </div>
 
+        {/* Pre-Book Dispatch Notice */}
+        {(order.items || []).some((it) => it.isPreBook || it.dispatchNote) && (() => {
+          const firstPreBook = (order.items || []).find((it) => it.isPreBook || it.dispatchNote);
+          const restockDate = firstPreBook?.restockDate || order.estimatedDeliveryDate;
+          return (
+            <div className="mb-6 bg-amber-50 border border-amber-300 p-4 rounded-xs flex items-start gap-3 text-xs text-amber-950">
+              <Calendar className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+              <div className="space-y-0.5">
+                <p className="font-black uppercase tracking-wider text-red-700 text-[11px]">
+                  Pre-Book Dispatch Scheduled
+                </p>
+                <p className="leading-relaxed">
+                  {firstPreBook?.dispatchNote || `Your pre-booked item(s) will be dispatched on our restock date (${restockDate}).`}{' '}
+                  You will receive live tracking details by email &amp; SMS as soon as dispatch goes out.
+                </p>
+              </div>
+            </div>
+          );
+        })()}
+
         {/* STEP 2: POST-CHECKOUT PRESCRIPTION / OPTOMETRIST EXAM SECTION */}
         <div className="mb-6">
           <PostCheckoutPrescription order={order} />
@@ -327,9 +347,9 @@ export const OrderConfirmationView: React.FC = () => {
           <div className="divide-y divide-neutral-100">
             {(order.items || []).map((item, idx) => (
               <div key={idx} className="py-3.5 first:pt-0 flex items-center gap-4">
-                <div className="w-16 h-16 bg-neutral-100 p-1.5 rounded-xs border border-neutral-200 shrink-0 flex items-center justify-center">
+                <div className="w-16 h-16 bg-white rounded-xs overflow-hidden border border-neutral-200 shrink-0 flex items-center justify-center p-1">
                   {item.image ? (
-                    <img src={item.image} alt={item.productName} className="w-full h-full object-contain mix-blend-multiply" />
+                    <img src={item.image} alt={item.productName} className="w-full h-full object-contain object-center" />
                   ) : (
                     <Package className="w-6 h-6 text-neutral-400" />
                   )}
@@ -341,6 +361,12 @@ export const OrderConfirmationView: React.FC = () => {
                     {item.sku && ` • SKU: ${item.sku}`}
                   </div>
                   <div className="text-neutral-600 mt-0.5">Quantity: {item.quantity}</div>
+                  {(item.isPreBook || item.dispatchNote) && (
+                    <div className="inline-flex items-center gap-1 mt-1 bg-amber-50 border border-amber-300 text-amber-950 px-2 py-0.5 rounded-xs text-[10px] font-bold">
+                      <Calendar className="w-3 h-3 text-red-600 shrink-0" />
+                      <span>{item.dispatchNote || `Pre-Book • Dispatches on ${item.restockDate}`}</span>
+                    </div>
+                  )}
                 </div>
                 <div className="text-right text-xs font-bold text-neutral-900">
                   ₹{(item.total || 0).toLocaleString('en-IN')}

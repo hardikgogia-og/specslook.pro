@@ -65,7 +65,7 @@ export const CATEGORY_CONFIGS: Record<string, CategoryPageConfig> = {
     title: 'Designer Sunglasses, Polarized Shades & Aviators | Specslook',
     description: 'Explore luxury aviator sunglasses, classic wayfarers, and hexagonal polarized shades with 100% UV400 protection. Premium frames with doorstep home try-on.',
     h1: 'Designer Sunglasses & Polarized Shades',
-    intro: 'Iconic silhouettes engineered with PolarVue™ polarized lenses and 100% UV400 protection. From timeless aviators to bold wayfarers, discover luxury sunglasses built to stand out in the sun.',
+    intro: 'Iconic silhouettes engineered with SpecPolar™ polarized lenses and 100% UV400 protection. From timeless aviators to bold wayfarers, discover luxury sunglasses built to stand out in the sun.',
     breadcrumbName: 'Shades & Sunglasses',
     filterFn: (p: Product) => p.category?.toLowerCase() === 'sunglasses'
   },
@@ -151,8 +151,8 @@ export const CATEGORY_CONFIGS: Record<string, CategoryPageConfig> = {
     slug: 'polarized',
     canonicalPath: '/product-category/polarized/',
     title: 'Polarized Sunglasses & Glare-Free Optics | Specslook',
-    description: 'Shop PolarVue™ high-definition polarized sunglasses. Eliminate reflective surface glare from water, snow, and asphalt with 100% UV400 filters.',
-    h1: 'PolarVue™ High-Definition Polarized Shades',
+    description: 'Shop SpecPolar™ high-definition polarized sunglasses. Eliminate reflective surface glare from water, snow, and asphalt with 100% UV400 filters.',
+    h1: 'SpecPolar™ High-Definition Polarized Shades',
     intro: 'Precision multi-layer polarized lenses that neutralize horizontal glare while enhancing natural contrast and color clarity.',
     breadcrumbName: 'Polarized Shades',
     filterFn: (p: Product) => (p.category?.toLowerCase() === 'sunglasses' && (p.name.toLowerCase().includes('polar') || p.description.toLowerCase().includes('polar'))) || p.slug.includes('polar')
@@ -494,7 +494,7 @@ export function renderHomeHtml(baseHtml: string, products: Product[]): string {
           ${eyeglassesSample.map(p => `
             <article class="border border-neutral-200 rounded-sm p-4 bg-white flex flex-col justify-between">
               <a href="/product/${encodeURIComponent(p.slug)}/">
-                <img src="${resolvePublicImageUrl(p.images?.[0] || null)}" alt="${p.name}" width="300" height="200" class="w-full h-44 object-contain mb-3 bg-neutral-50 rounded-xs" loading="lazy" />
+                <img src="${resolvePublicImageUrl(p.images?.[0] || null)}" alt="${p.name}" width="300" height="200" class="w-full h-44 object-contain object-center mb-3 bg-white p-1 rounded-xs" loading="lazy" />
                 <h3 class="font-bold text-sm text-neutral-900 hover:text-red-600 line-clamp-1 mb-1">${p.name}</h3>
               </a>
               <p class="text-xs text-neutral-500 line-clamp-2 mb-3">${p.shortDescription || p.description}</p>
@@ -517,7 +517,7 @@ export function renderHomeHtml(baseHtml: string, products: Product[]): string {
           ${sunglassesSample.map(p => `
             <article class="border border-neutral-200 rounded-sm p-4 bg-white flex flex-col justify-between">
               <a href="/product/${encodeURIComponent(p.slug)}/">
-                <img src="${resolvePublicImageUrl(p.images?.[0] || null)}" alt="${p.name}" width="300" height="200" class="w-full h-44 object-contain mb-3 bg-neutral-50 rounded-xs" loading="lazy" />
+                <img src="${resolvePublicImageUrl(p.images?.[0] || null)}" alt="${p.name}" width="300" height="200" class="w-full h-44 object-contain object-center mb-3 bg-white p-1 rounded-xs" loading="lazy" />
                 <h3 class="font-bold text-sm text-neutral-900 hover:text-red-600 line-clamp-1 mb-1">${p.name}</h3>
               </a>
               <p class="text-xs text-neutral-500 line-clamp-2 mb-3">${p.shortDescription || p.description}</p>
@@ -538,7 +538,7 @@ export function renderHomeHtml(baseHtml: string, products: Product[]): string {
           <strong>Specslook</strong> is India's leading direct-to-consumer luxury eyewear brand operating online at <strong>specslook.com</strong> and through optical boutiques and flagship showrooms headquartered in Gurugram, Delhi NCR.
         </p>
         <p>
-          Specslook specializes in precision prescription optical frames, featherlight aerospace-grade titanium spectacles, 100% UV400 PolarVue™ polarized sunglasses, and magnetic clip-on attachments. In addition to in-store optometrist consultations, Specslook delivers certified 14-point computerized doorstep home eye tests and frame trials across Indian cities.
+          Specslook specializes in precision prescription optical frames, featherlight aerospace-grade titanium spectacles, 100% UV400 SpecPolar™ polarized sunglasses, and magnetic clip-on attachments. In addition to in-store optometrist consultations, Specslook delivers certified 14-point computerized doorstep home eye tests and frame trials across Indian cities.
         </p>
       </section>
 
@@ -593,7 +593,7 @@ export function renderHomeHtml(baseHtml: string, products: Product[]): string {
               <li><a href="/product-category/sunglasses/" class="hover:text-red-600">All Sunglasses</a></li>
               <li><a href="/product-category/sunglasses/men/" class="hover:text-red-600">Men's Shades</a></li>
               <li><a href="/product-category/sunglasses/women/" class="hover:text-red-600">Women's Shades</a></li>
-              <li><a href="/product-category/polarized/" class="hover:text-red-600">PolarVue™ Polarized</a></li>
+              <li><a href="/product-category/polarized/" class="hover:text-red-600">SpecPolar™ Polarized</a></li>
             </ul>
           </div>
           <div>
@@ -721,7 +721,7 @@ export function renderCategoryHtml(baseHtml: string, config: CategoryPageConfig,
               <article class="border border-neutral-200 rounded-sm p-4 bg-white flex flex-col justify-between hover:border-neutral-400 transition-colors">
                 <a href="/product/${encodeURIComponent(p.slug)}/" class="block">
                   <div class="w-full h-48 bg-neutral-50 rounded-xs mb-3 flex items-center justify-center overflow-hidden">
-                    <img src="${imgUrl}" alt="${p.name}" width="320" height="220" class="max-h-full max-w-full object-contain" loading="lazy" />
+                    <img src="${imgUrl}" alt="${p.name}" width="320" height="220" class="w-full h-full object-contain object-center" loading="lazy" />
                   </div>
                   <div class="text-[10px] font-bold uppercase text-red-600 tracking-wider mb-1">${p.specifications?.gender || p.category}</div>
                   <h2 class="font-bold text-sm text-neutral-900 hover:text-red-600 line-clamp-1 mb-1.5">${p.name}</h2>
@@ -750,7 +750,7 @@ export function renderCategoryHtml(baseHtml: string, config: CategoryPageConfig,
           <a href="/product-category/eyewear/womeneyewear/" class="px-3 py-1.5 border border-neutral-200 hover:border-red-600 rounded-xs">Women's Eyeglasses</a>
           <a href="/product-category/sunglasses/men/" class="px-3 py-1.5 border border-neutral-200 hover:border-red-600 rounded-xs">Men's Sunglasses</a>
           <a href="/product-category/sunglasses/women/" class="px-3 py-1.5 border border-neutral-200 hover:border-red-600 rounded-xs">Women's Sunglasses</a>
-          <a href="/product-category/polarized/" class="px-3 py-1.5 border border-neutral-200 hover:border-red-600 rounded-xs">PolarVue™ Polarized</a>
+          <a href="/product-category/polarized/" class="px-3 py-1.5 border border-neutral-200 hover:border-red-600 rounded-xs">SpecPolar™ Polarized</a>
           <a href="/home/home-eyetest/" class="px-3 py-1.5 border border-red-200 bg-red-50 text-red-700 rounded-xs">Book Home Eye Test</a>
         </div>
       </section>
@@ -928,7 +928,7 @@ export function renderStaticPageHtml(
         ${allProducts.slice(0, 8).map(p => `
           <article class="border border-neutral-200 rounded-sm p-4 bg-white">
             <a href="/product/${encodeURIComponent(p.slug)}/">
-              <img src="${resolvePublicImageUrl(p.images?.[0] || null)}" alt="${p.name}" width="280" height="180" class="w-full h-36 object-contain mb-2" loading="lazy" />
+              <img src="${resolvePublicImageUrl(p.images?.[0] || null)}" alt="${p.name}" width="280" height="180" class="w-full h-36 object-contain object-center bg-white p-1 rounded-xs mb-2" loading="lazy" />
               <h3 class="font-bold text-xs text-neutral-900 line-clamp-1">${p.name}</h3>
               <p class="font-black text-xs text-neutral-950 mt-1">&#8377;${(p.salePrice || p.price).toFixed(2)}</p>
             </a>
@@ -955,7 +955,7 @@ export function renderStaticPageHtml(
         <article class="border border-neutral-200 p-5 rounded-xs bg-white">
           <p class="text-xs font-bold text-red-600 uppercase mb-1">Lens Technology</p>
           <h2 class="font-bold text-base text-neutral-900 mb-2"><a href="/blog/polarized-vs-non-polarized-eyewear-guide/" class="hover:text-red-600">Polarized vs Non-Polarized Eyewear Guide</a></h2>
-          <p class="text-xs text-neutral-600 mb-4">Discover how PolarVue™ multi-layer filters eliminate blinding glare without color distortion.</p>
+          <p class="text-xs text-neutral-600 mb-4">Discover how SpecPolar™ multi-layer filters eliminate blinding glare without color distortion.</p>
           <a href="/blog/polarized-vs-non-polarized-eyewear-guide/" class="text-xs font-bold text-red-600 uppercase">Read Guide &rarr;</a>
         </article>
         <article class="border border-neutral-200 p-5 rounded-xs bg-white">
@@ -1005,7 +1005,7 @@ export function renderStaticPageHtml(
       <article class="prose prose-neutral max-w-3xl text-sm text-neutral-700 space-y-4">
         <p class="lead text-base text-neutral-800 font-medium">From military cockpits in the late 1930s to timeless luxury fashion, the teardrop aviator frame remains the world's most enduring sunglass silhouette.</p>
         <p>Engineered originally for high-altitude aviators seeking protection from solar glare, the double-bridge teardrop shape provides panoramic downward visibility while shielding sensitive peripheral vision.</p>
-        <p>At Specslook, our titanium aviators re-engineer this heritage design with ultra-flexible Japanese beta-titanium and scratch-resistant PolarVue™ polarized lenses.</p>
+        <p>At Specslook, our titanium aviators re-engineer this heritage design with ultra-flexible Japanese beta-titanium and scratch-resistant SpecPolar™ polarized lenses.</p>
         <div class="mt-6 pt-6 border-t border-neutral-200">
           <a href="/product-category/sunglasses/" class="text-xs font-bold text-red-600 uppercase">&larr; Shop Specslook Aviator Sunglasses</a>
         </div>
@@ -1020,9 +1020,9 @@ export function renderStaticPageHtml(
       <article class="prose prose-neutral max-w-3xl text-sm text-neutral-700 space-y-4">
         <p class="lead text-base text-neutral-800 font-medium">Understand the physics of glare reduction and why polarized lenses provide superior clarity for driving and outdoor lifestyle.</p>
         <p>Standard tinted lenses simply dim all incoming light equally. In contrast, polarized lenses feature microscopic chemical filters aligned to block horizontal light reflections—the primary cause of blinding glare from wet pavement, water, and car hoods.</p>
-        <p>Specslook PolarVue™ lenses combine 100% UV400 absorption with hydro-oleophobic multi-coatings that resist smudges, rainwater, and fingerprints.</p>
+        <p>Specslook SpecPolar™ lenses combine 100% UV400 absorption with hydro-oleophobic multi-coatings that resist smudges, rainwater, and fingerprints.</p>
         <div class="mt-6 pt-6 border-t border-neutral-200">
-          <a href="/product-category/polarized/" class="text-xs font-bold text-red-600 uppercase">&larr; Explore PolarVue™ Polarized Sunglasses</a>
+          <a href="/product-category/polarized/" class="text-xs font-bold text-red-600 uppercase">&larr; Explore SpecPolar™ Polarized Sunglasses</a>
         </div>
       </article>
     `;

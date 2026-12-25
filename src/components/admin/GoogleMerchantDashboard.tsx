@@ -416,7 +416,7 @@ export const GoogleMerchantDashboard: React.FC<Props> = ({ products }) => {
                     <img
                       src={p.image}
                       alt={p.name}
-                      className="w-9 h-9 object-contain bg-neutral-100 rounded-xs border border-neutral-200 shrink-0"
+                      className="w-9 h-9 object-contain object-center bg-white p-0.5 rounded-xs border border-neutral-200 shrink-0"
                       onError={(e) => {
                         (e.target as HTMLImageElement).src = '/shop-logopng.png';
                       }}

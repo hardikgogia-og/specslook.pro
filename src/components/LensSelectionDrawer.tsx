@@ -37,6 +37,7 @@ import {
   AXIS_OPTIONS,
   isBifocalOrProgressiveLens
 } from './OpticalPowerControls.tsx';
+import { getProductRestockInfo } from '../utils/preBook.ts';
 
 interface LensSelectionDrawerProps {
   isOpen: boolean;
@@ -960,26 +961,39 @@ export const LensSelectionDrawer: React.FC<LensSelectionDrawerProps> = ({
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
-          ) : (
-            <div className="space-y-2">
-              <button
-                type="button"
-                onClick={() => handleFinalConfirm('cart')}
-                className="w-full bg-neutral-900 hover:bg-neutral-950 text-white font-black text-xs sm:text-sm uppercase tracking-widest py-3.5 px-4 rounded-xs transition-colors flex items-center justify-center gap-2 shadow-md cursor-pointer"
-              >
-                <ShoppingBag className="w-4 h-4" />
-                <span>Confirm & Add to Cart • ₹{totalCalculatedPrice.toLocaleString('en-IN')}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleFinalConfirm('checkout')}
-                className="w-full bg-red-600 hover:bg-red-700 text-white font-black text-xs sm:text-sm uppercase tracking-widest py-3 px-4 rounded-xs transition-colors flex items-center justify-center gap-2 shadow-xs cursor-pointer"
-              >
-                <Truck className="w-4 h-4 text-white" />
-                <span>Proceed to Secure Checkout</span>
-              </button>
-            </div>
-          )}
+          ) : (() => {
+            const restockInfo = getProductRestockInfo(product);
+            return (
+              <div className="space-y-2">
+                {restockInfo.isPreBook && (
+                  <div className="bg-amber-50 border border-amber-300 px-3 py-2 rounded-xs flex items-center gap-2 text-[11px] font-bold text-amber-950">
+                    <Calendar className="w-3.5 h-3.5 text-red-600 shrink-0" />
+                    <span>Pre-Book: Dispatches on {restockInfo.restockLabel} (in {restockInfo.restockDays} days)</span>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => handleFinalConfirm('cart')}
+                  className="w-full bg-neutral-900 hover:bg-neutral-950 text-white font-black text-xs sm:text-sm uppercase tracking-widest py-3.5 px-4 rounded-xs transition-colors flex items-center justify-center gap-2 shadow-md cursor-pointer"
+                >
+                  <ShoppingBag className="w-4 h-4" />
+                  <span>
+                    {restockInfo.isPreBook
+                      ? `Pre-Book & Add to Bag • ₹${totalCalculatedPrice.toLocaleString('en-IN')}`
+                      : `Confirm & Add to Cart • ₹${totalCalculatedPrice.toLocaleString('en-IN')}`}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleFinalConfirm('checkout')}
+                  className="w-full bg-red-600 hover:bg-red-700 text-white font-black text-xs sm:text-sm uppercase tracking-widest py-3 px-4 rounded-xs transition-colors flex items-center justify-center gap-2 shadow-xs cursor-pointer"
+                >
+                  <Truck className="w-4 h-4 text-white" />
+                  <span>{restockInfo.isPreBook ? 'Pre-Book & Proceed to Payment' : 'Proceed to Secure Checkout'}</span>
+                </button>
+              </div>
+            );
+          })()}
         </div>
       </div>
     </div>

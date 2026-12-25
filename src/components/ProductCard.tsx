@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Heart, ShoppingBag, Eye, ShieldCheck, Sparkles, Calendar } from 'lucide-react';
 import { Product } from '../types.ts';
 import { useStore } from '../context/StoreContext.tsx';
+import { getProductRestockInfo } from '../utils/preBook.ts';
 
 interface ProductCardProps {
   product: Product;
@@ -21,8 +22,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const price = Number(product.price) || 4990;
   const salePrice = Number(product.salePrice) || price;
   const discountPercent = price > salePrice ? Math.round(((price - salePrice) / price) * 100) : 0;
-  const isSoldOut = product.stock <= 0;
-  const canPreBook = isSoldOut && Boolean(product.preBook?.enabled);
+  const restockInfo = getProductRestockInfo(product);
+  const isSoldOut = restockInfo.isSoldOut;
+  const canPreBook = restockInfo.isPreBook;
 
   return (
     <div
@@ -46,7 +48,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         )}
         {canPreBook && (
           <span className="bg-red-600 text-white font-bold text-[9px] tracking-wider px-1.5 py-0.5 uppercase shadow-xs">
-            PRE-BOOK • 1/1/27
+            PRE-BOOK • {restockInfo.restockShort.toUpperCase()}
           </span>
         )}
         {product.specifications?.isPolarized && (
@@ -83,7 +85,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
       {/* Product Image Area */}
       <a
         href={`/product/${encodeURIComponent(product.slug)}/`}
-        className="relative aspect-4/3 w-full bg-neutral-100/60 overflow-hidden cursor-pointer flex items-center justify-center p-4 block"
+        className="relative aspect-4/3 w-full bg-white overflow-hidden cursor-pointer flex items-center justify-center p-2"
         onClick={(e) => {
           if (!e.ctrlKey && !e.metaKey) {
             e.preventDefault();
@@ -102,11 +104,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           onError={(e) => {
             (e.target as HTMLImageElement).src = fallbackImg;
           }}
-          className="w-full h-full object-contain mix-blend-multiply transition-transform duration-500 group-hover:scale-105"
+          className="w-full h-full object-contain object-center transition-transform duration-500 group-hover:scale-105"
         />
 
         {/* Quick View Button overlay on hover */}
-        <div className="absolute inset-x-0 bottom-3 px-4 opacity-0 group-hover:opacity-100 transition-opacity duration-200 hidden sm:flex justify-center gap-2">
+        <div className="absolute inset-x-0 bottom-3 z-10 px-4 opacity-0 group-hover:opacity-100 transition-opacity duration-200 hidden sm:flex justify-center gap-2">
           <button
             type="button"
             onClick={(e) => {
@@ -168,7 +170,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
             </div>
             {canPreBook ? (
               <span className="text-[10px] text-red-600 font-bold">
-                Restock: {product.preBook?.restockLabel || '1/1/27 - New Year Fest'}
+                Restock: {restockInfo.restockLabel} (in {restockInfo.restockDays} days)
               </span>
             ) : isSoldOut ? (
               <span className="text-[10px] text-neutral-500 font-semibold">Currently Sold Out</span>

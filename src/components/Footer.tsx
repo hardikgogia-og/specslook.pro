@@ -213,7 +213,7 @@ export const Footer: React.FC = () => {
                   }}
                   className="hover:text-white transition-colors block"
                 >
-                  PolarVue Polarized
+                  SpecPolar Polarized
                 </a>
               </li>
             </ul>

@@ -240,7 +240,7 @@ Whether you're navigating highway asphalt on bright afternoons or relaxing near 
     },
     {
       id: 'banner-02',
-      title: 'POLARVUE POLARIZED',
+      title: 'SPECPOLAR POLARIZED',
       subtitle: 'Eliminate glare. Elevate contrast. Experience hyper-vibrant color calibration engineered with aerospace Japanese Titanium.',
       badge: 'ADVANCED OPTICS',
       ctaText: 'DISCOVER POLARIZED',
@@ -447,9 +447,9 @@ Whether you're navigating highway asphalt on bright afternoons or relaxing near 
       items: [
         {
           productId: 'prod-007',
-          productName: 'Specslook Titanium PolarVue Polarized',
+          productName: 'Specslook Titanium SpecPolar Polarized',
           sku: 'SL-TI-8090-PWT',
-          variantName: 'Titanium Pewter / Silver PolarVue',
+          variantName: 'Titanium Pewter / Silver SpecPolar',
           image: 'https://images.unsplash.com/photo-1508296695146-257a814070b4?auto=format&fit=crop&w=400&q=80',
           price: 14990,
           quantity: 1,
@@ -1339,12 +1339,21 @@ class DatabaseService {
       }
 
       const unitPrice = product ? framePrice + addonPrice : Math.max(0, Number(item.price) || 0);
+      const isPreBook = Boolean(item.isPreBook || (product && product.stock <= 0));
+      const autoRestockDate = new Date(Date.now() + 7 * 86400000).toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+      });
+      const restockDate = item.restockDate || (isPreBook ? autoRestockDate : undefined);
+      const dispatchNote = item.dispatchNote || (isPreBook ? `Pre-Book — Dispatches on ${restockDate} (in 7 days)` : undefined);
       return {
         ...item,
         productName: product?.name || item.productName,
         price: unitPrice,
         quantity: qty,
-        total: unitPrice * qty
+        total: unitPrice * qty,
+        ...(isPreBook ? { isPreBook: true, restockDate, dispatchNote } : {})
       };
     });
 
@@ -1420,12 +1429,16 @@ class DatabaseService {
           ? `${orderInput.paymentMethod === 'payu' ? 'payu' : 'cf'}_tx_${Date.now()}`
           : undefined),
       orderStatus: isPaid ? 'Confirmed' : 'Pending',
-      estimatedDeliveryDate: new Date(Date.now() + 4 * 86400000).toISOString().split('T')[0],
+      estimatedDeliveryDate: normalizedItems.some(i => i.isPreBook)
+        ? `Dispatches on ${normalizedItems.find(i => i.isPreBook)?.restockDate || new Date(Date.now() + 7 * 86400000).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`
+        : new Date(Date.now() + 4 * 86400000).toISOString().split('T')[0],
       timeline: [
         {
           status: 'Pending',
           timestamp: new Date().toISOString(),
-          note: `Order placed via ${methodLabel}`
+          note: normalizedItems.some(i => i.isPreBook)
+            ? `Pre-Book order placed via ${methodLabel} — dispatches on ${normalizedItems.find(i => i.isPreBook)?.restockDate}`
+            : `Order placed via ${methodLabel}`
         }
       ]
     };

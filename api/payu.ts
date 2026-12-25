@@ -813,7 +813,14 @@ export default async function handler(req: any, res: any) {
         image: item.image ? String(item.image) : '',
         price: unitPrice,
         quantity: qty,
-        total: unitPrice * qty
+        total: unitPrice * qty,
+        ...(item.isPreBook
+          ? {
+              isPreBook: true,
+              restockDate: item.restockDate ? String(item.restockDate) : undefined,
+              dispatchNote: item.dispatchNote ? String(item.dispatchNote) : undefined
+            }
+          : {})
       };
     });
 

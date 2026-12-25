@@ -211,7 +211,7 @@ export function renderProductHtml(baseHtml: string, product: Product): string {
           <img
             src="${primaryImage}"
             alt="${escapeHtml(product.name)}"
-            class="w-full aspect-square object-contain bg-neutral-50 rounded-xs border border-neutral-200"
+            class="w-full aspect-square object-contain object-center bg-white p-2 rounded-xs border border-neutral-200"
           />
         </div>
 
