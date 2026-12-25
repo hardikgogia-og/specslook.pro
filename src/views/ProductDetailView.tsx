@@ -32,6 +32,7 @@ export const ProductDetailView: React.FC = () => {
 
   const [product, setProduct] = useState<Product | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
+  const [visibleReviewsCount, setVisibleReviewsCount] = useState(5);
   const [related, setRelated] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -49,6 +50,11 @@ export const ProductDetailView: React.FC = () => {
   const [reviewerTitle, setReviewerTitle] = useState('');
   const [reviewerComment, setReviewerComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
+
+  // Reset paginated review count when switching products
+  useEffect(() => {
+    setVisibleReviewsCount(5);
+  }, [product?.id]);
 
   // Helper to resolve lens add-on based on category
   const getInitialAddon = (catName?: string) => {
@@ -869,8 +875,8 @@ export const ProductDetailView: React.FC = () => {
                   ))}
                 </div>
                 <span className="text-xs font-bold text-neutral-800">{product.rating} out of 5 stars</span>
-                {Math.max(Number(product.reviewsCount) || 0, reviews.length) > reviews.length && reviews.length > 0 && (
-                  <span className="text-[11px] text-neutral-400">&bull; Showing {reviews.length} verified reviews</span>
+                {reviews.length > 0 && (
+                  <span className="text-[11px] text-neutral-400">&bull; Showing verified reviews</span>
                 )}
               </div>
             </div>
@@ -953,7 +959,7 @@ export const ProductDetailView: React.FC = () => {
             {reviews.length === 0 ? (
               <p className="text-xs text-neutral-500 py-4">Be the first to review this iconic frame.</p>
             ) : (
-              reviews.map((rev) => (
+              reviews.slice(0, visibleReviewsCount).map((rev) => (
                 <div key={rev.id} className="pt-4 first:pt-0 space-y-1.5">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
@@ -983,6 +989,18 @@ export const ProductDetailView: React.FC = () => {
               ))
             )}
           </div>
+
+          {reviews.length > visibleReviewsCount && (
+            <div className="mt-6 flex justify-center">
+              <button
+                type="button"
+                onClick={() => setVisibleReviewsCount((prev) => Math.min(prev + 5, reviews.length))}
+                className="bg-red-600 hover:bg-red-700 text-white text-xs font-bold uppercase tracking-wider px-6 py-2.5 transition-colors rounded-xs cursor-pointer shadow-xs"
+              >
+                Show More Reviews
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Related Products */}
