@@ -17,8 +17,6 @@ import {
   FileText,
   Calendar,
   Bell,
-  ChevronLeft,
-  ChevronRight,
   X,
   ZoomIn
 } from 'lucide-react';
@@ -50,7 +48,12 @@ export const ProductDetailView: React.FC = () => {
   const lightboxTouchStartX = useRef<number | null>(null);
   const lightboxTouchStartY = useRef<number | null>(null);
   const lightboxTouchEndX = useRef<number | null>(null);
+  const mouseStartX = useRef<number | null>(null);
+  const mouseEndX = useRef<number | null>(null);
+  const isMouseDraggingRef = useRef(false);
   const pushedLightboxHistoryRef = useRef(false);
+  const primaryLensCtaRef = useRef<HTMLButtonElement | null>(null);
+  const [isInlineLensCtaVisible, setIsInlineLensCtaVisible] = useState(true);
   const [selectedLensAddon, setSelectedLensAddon] = useState<LensAddon>(EYEGLASS_LENS_ADDONS[0]);
   const [quantity, setQuantity] = useState(1);
   const [isLensDrawerOpen, setIsLensDrawerOpen] = useState(false);
@@ -314,6 +317,50 @@ export const ProductDetailView: React.FC = () => {
     }
   }, [product, reviews]);
 
+  // Collapse the sticky bottom "Select Lenses" bar when the in-page button is visible
+  const observerCatLower = (product?.category || '').toLowerCase();
+  const hasLensOptionsForObserver = Boolean(
+    observerCatLower.includes('eyeglass') ||
+    observerCatLower.includes('sunglass') ||
+    observerCatLower.includes('attachment') ||
+    observerCatLower.includes('clip')
+  );
+  const isSoldOutForObserver = product ? getProductRestockInfo(product).isSoldOut : false;
+
+  useEffect(() => {
+    const el = primaryLensCtaRef.current;
+    if (loading || !product || !hasLensOptionsForObserver || !el) {
+      setIsInlineLensCtaVisible(true);
+      return;
+    }
+
+    const checkInView = () => {
+      const rect = el.getBoundingClientRect();
+      const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+      setIsInlineLensCtaVisible(rect.bottom > 0 && rect.top < viewportHeight);
+    };
+
+    checkInView();
+
+    if (typeof IntersectionObserver !== 'undefined') {
+      const observer = new IntersectionObserver(
+        ([entry]) => {
+          setIsInlineLensCtaVisible(entry.isIntersecting);
+        },
+        { threshold: 0.05 }
+      );
+      observer.observe(el);
+      return () => observer.disconnect();
+    }
+
+    window.addEventListener('scroll', checkInView, { passive: true });
+    window.addEventListener('resize', checkInView);
+    return () => {
+      window.removeEventListener('scroll', checkInView);
+      window.removeEventListener('resize', checkInView);
+    };
+  }, [product?.id, loading, hasLensOptionsForObserver, isSoldOutForObserver]);
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-white">
@@ -496,6 +543,38 @@ export const ProductDetailView: React.FC = () => {
                 touchStartY.current = null;
                 touchEndX.current = null;
               }}
+              onMouseDown={(e) => {
+                if (allImages.length <= 1 || e.button !== 0) return;
+                didSwipeRef.current = false;
+                isMouseDraggingRef.current = true;
+                mouseStartX.current = e.clientX;
+                mouseEndX.current = e.clientX;
+              }}
+              onMouseMove={(e) => {
+                if (!isMouseDraggingRef.current) return;
+                mouseEndX.current = e.clientX;
+              }}
+              onMouseUp={() => {
+                if (isMouseDraggingRef.current && mouseStartX.current !== null && mouseEndX.current !== null) {
+                  const dx = mouseStartX.current - mouseEndX.current;
+                  if (allImages.length > 1 && Math.abs(dx) > 40) {
+                    didSwipeRef.current = true;
+                    if (dx > 0) {
+                      setActiveImageIndex((prev) => (prev + 1) % allImages.length);
+                    } else {
+                      setActiveImageIndex((prev) => (prev - 1 + allImages.length) % allImages.length);
+                    }
+                  }
+                }
+                isMouseDraggingRef.current = false;
+                mouseStartX.current = null;
+                mouseEndX.current = null;
+              }}
+              onMouseLeave={() => {
+                isMouseDraggingRef.current = false;
+                mouseStartX.current = null;
+                mouseEndX.current = null;
+              }}
             >
               {discountPercent > 0 && (
                 <div className="absolute top-4 left-4 z-10 bg-red-600 text-white text-xs font-extrabold px-2.5 py-1 uppercase tracking-wider shadow-sm pointer-events-none">
@@ -522,43 +601,15 @@ export const ProductDetailView: React.FC = () => {
                 className="w-full h-full object-contain object-center transition-transform duration-500 group-hover:scale-105"
               />
 
-              {/* Prev / Next arrows for multiple images */}
-              {allImages.length > 1 && (
-                <>
-                  <button
-                    type="button"
-                    aria-label="Previous product image"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setActiveImageIndex((prev) => (prev - 1 + allImages.length) % allImages.length);
-                    }}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-neutral-900 shadow-md flex items-center justify-center transition-all cursor-pointer"
-                  >
-                    <ChevronLeft className="w-5 h-5" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Next product image"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setActiveImageIndex((prev) => (prev + 1) % allImages.length);
-                    }}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-neutral-900 shadow-md flex items-center justify-center transition-all cursor-pointer"
-                  >
-                    <ChevronRight className="w-5 h-5" />
-                  </button>
-                </>
-              )}
-
               {/* Bottom-left tap-to-zoom badge & counter (mobile/tablet only) */}
               <div className="absolute bottom-4 left-4 z-10 flex lg:hidden items-center gap-1.5 bg-neutral-950/75 text-white text-[10px] font-bold px-2.5 py-1 rounded-xs backdrop-blur-xs pointer-events-none">
                 <ZoomIn className="w-3 h-3" />
                 <span>{allImages.length > 1 ? `${activeImageIndex + 1} / ${allImages.length}` : 'View'}</span>
               </div>
 
-              {/* Mobile swipe dots */}
+              {/* Swipe indicator dots */}
               {allImages.length > 1 && (
-                <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5 sm:hidden pointer-events-none">
+                <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5 pointer-events-none bg-neutral-950/20 px-2 py-1 rounded-full">
                   {allImages.map((_, idx) => (
                     <span
                       key={idx}
@@ -609,25 +660,6 @@ export const ProductDetailView: React.FC = () => {
                 ))}
               </div>
             )}
-
-            {/* Trust and Delivery Guarantees */}
-            <div className="grid grid-cols-3 gap-4 pt-6 border-t border-neutral-200 text-center">
-              <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-xs">
-                <Truck className="w-5 h-5 text-red-600 mx-auto mb-1" />
-                <div className="text-[11px] font-bold text-neutral-900 uppercase">Express Air Shipping</div>
-                <div className="text-[10px] text-neutral-500">2-4 days across India</div>
-              </div>
-              <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-xs">
-                <RotateCcw className="w-5 h-5 text-red-600 mx-auto mb-1" />
-                <div className="text-[11px] font-bold text-neutral-900 uppercase">7-Day Free Returns</div>
-                <div className="text-[10px] text-neutral-500">Doorstep pickup</div>
-              </div>
-              <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-xs">
-                <ShieldCheck className="w-5 h-5 text-red-600 mx-auto mb-1" />
-                <div className="text-[11px] font-bold text-neutral-900 uppercase">Optical Warranty</div>
-                <div className="text-[10px] text-neutral-500">1-Year authenticity card</div>
-              </div>
-            </div>
           </div>
 
           {/* RIGHT: Product Ordering Details (5 Cols) */}
@@ -876,6 +908,7 @@ export const ProductDetailView: React.FC = () => {
                   <div className="space-y-2">
                     <div className="flex gap-3">
                       <button
+                        ref={availableLensAddons.length > 0 ? primaryLensCtaRef : undefined}
                         id="detail-prebook-cta"
                         type="button"
                         onClick={() => {
@@ -920,6 +953,7 @@ export const ProductDetailView: React.FC = () => {
                   {/* Primary "Select Lenses" button */}
                   {availableLensAddons.length > 0 && (
                     <button
+                      ref={primaryLensCtaRef}
                       id="detail-select-lenses-cta"
                       type="button"
                       onClick={() => setIsLensDrawerOpen(true)}
@@ -1064,6 +1098,27 @@ export const ProductDetailView: React.FC = () => {
             <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-xs">
               <span className="text-[11px] uppercase text-neutral-500 font-bold block">Weight</span>
               <span className="text-xs font-semibold text-neutral-900 mt-0.5 block">{product.specifications.weightGrams} grams</span>
+            </div>
+            <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-xs flex items-start gap-3">
+              <Truck className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+              <div>
+                <span className="text-[11px] uppercase text-neutral-500 font-bold block">Express Air Shipping</span>
+                <span className="text-xs font-semibold text-neutral-900 mt-0.5 block">2-4 days across India</span>
+              </div>
+            </div>
+            <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-xs flex items-start gap-3">
+              <RotateCcw className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+              <div>
+                <span className="text-[11px] uppercase text-neutral-500 font-bold block">7-Day Easy Returns</span>
+                <span className="text-xs font-semibold text-neutral-900 mt-0.5 block">Doorstep pickup</span>
+              </div>
+            </div>
+            <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-xs flex items-start gap-3">
+              <ShieldCheck className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+              <div>
+                <span className="text-[11px] uppercase text-neutral-500 font-bold block">Optical Warranty</span>
+                <span className="text-xs font-semibold text-neutral-900 mt-0.5 block">1-Year authenticity card</span>
+              </div>
             </div>
           </div>
         </div>
@@ -1321,27 +1376,6 @@ export const ProductDetailView: React.FC = () => {
               draggable={false}
               className="max-w-full max-h-full w-auto h-auto object-contain"
             />
-
-            {allImages.length > 1 && (
-              <>
-                <button
-                  type="button"
-                  aria-label="Previous image"
-                  onClick={() => setActiveImageIndex((prev) => (prev - 1 + allImages.length) % allImages.length)}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  <ChevronLeft className="w-6 h-6" />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Next image"
-                  onClick={() => setActiveImageIndex((prev) => (prev + 1) % allImages.length)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  <ChevronRight className="w-6 h-6" />
-                </button>
-              </>
-            )}
           </div>
 
           {/* Product Title Underneath the Image */}
@@ -1358,6 +1392,51 @@ export const ProductDetailView: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Sticky Bottom Select Lenses Bar (collapses when actual in-page Select Lenses CTA is visible) */}
+      {availableLensAddons.length > 0 && (() => {
+        const shouldShowStickyBar = !isInlineLensCtaVisible && !isLensDrawerOpen && !isLightboxOpen;
+        return (
+          <div
+            aria-hidden={!shouldShowStickyBar}
+            className={`fixed inset-x-0 bottom-0 z-40 bg-white/95 backdrop-blur-md border-t border-neutral-200 shadow-[0_-6px_24px_rgba(0,0,0,0.08)] transition-all duration-300 ease-out transform ${
+              shouldShowStickyBar
+                ? 'translate-y-0 opacity-100'
+                : 'translate-y-full opacity-0 pointer-events-none'
+            }`}
+          >
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-sm sm:text-base font-black text-neutral-900 leading-tight">
+                  ₹{(effectiveUnitPrice * quantity).toLocaleString('en-IN')}
+                </div>
+                <div className="text-[11px] text-neutral-500 font-medium truncate">
+                  {selectedLensAddon.price > 0 ? selectedLensAddon.name : 'Frame only • Incl. all taxes'}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                tabIndex={shouldShowStickyBar ? 0 : -1}
+                onClick={() => setIsLensDrawerOpen(true)}
+                className="shrink-0 bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-black py-3 px-5 sm:px-7 uppercase tracking-widest transition-colors flex items-center justify-center gap-2 shadow-md cursor-pointer rounded-xs"
+              >
+                {isSoldOut ? (
+                  <>
+                    <Calendar className="w-4 h-4 shrink-0" />
+                    <span>Select Lenses &amp; Pre-Book</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-4 h-4 shrink-0 text-white" />
+                    <span>{selectedLensAddon.price > 0 ? 'Change Lenses' : 'Select Lenses'}</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };
