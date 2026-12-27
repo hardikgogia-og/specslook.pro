@@ -10,7 +10,7 @@ interface ProductSliderProps {
   badge?: string;
   products: Product[];
   autoRunIntervalMs?: number;
-  category: 'Eyeglasses' | 'Sunglasses';
+  category: 'Eyeglasses' | 'Sunglasses' | 'Attachments';
   id?: string;
 }
 
@@ -28,12 +28,14 @@ export const ProductSlider: React.FC<ProductSliderProps> = ({
   const [isPaused, setIsPaused] = useState(false);
   const [itemsPerSlide, setItemsPerSlide] = useState(4);
   const sliderRef = useRef<HTMLDivElement>(null);
+  const touchStartX = useRef<number | null>(null);
+  const touchEndX = useRef<number | null>(null);
 
-  // Determine responsive items per view
+  // Determine responsive items per view (2 per row on mobile)
   useEffect(() => {
     const handleResize = () => {
       if (window.innerWidth < 640) {
-        setItemsPerSlide(1);
+        setItemsPerSlide(2);
       } else if (window.innerWidth < 1024) {
         setItemsPerSlide(2);
       } else if (window.innerWidth < 1280) {
@@ -77,18 +79,25 @@ export const ProductSlider: React.FC<ProductSliderProps> = ({
   // Calculate total pages for dot indicators
   const totalPages = maxIndex + 1;
 
+  const categoryHref =
+    category === 'Eyeglasses'
+      ? '/product-category/eyeglasses/'
+      : category === 'Attachments'
+        ? '/product-category/attachments/'
+        : '/product-category/sunglasses/';
+
   return (
-    <section id={id} className="py-14 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 overflow-hidden">
+    <section id={id} className="py-12 sm:py-16 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 overflow-hidden">
       {/* Header with Title, Badge, Navigation Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4 pb-4 border-b border-neutral-200">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-6 sm:mb-8 gap-4 pb-4 border-b border-neutral-200">
         <div>
           {badge && (
-            <div className="text-xs font-extrabold text-red-600 uppercase tracking-widest mb-1.5 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-red-600" />
+            <div className="text-xs font-extrabold text-[#EA1D24] uppercase tracking-widest mb-1.5 flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-[#EA1D24]" />
               <span>{badge}</span>
             </div>
           )}
-          <h2 className="text-2xl sm:text-3xl font-black text-neutral-900 uppercase tracking-tight">
+          <h2 className="text-xl sm:text-3xl font-black text-neutral-950 uppercase tracking-tight">
             {title}
           </h2>
           {subtitle && (
@@ -98,16 +107,16 @@ export const ProductSlider: React.FC<ProductSliderProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between sm:justify-end gap-3">
           <a
-            href={category === 'Eyeglasses' ? '/product-category/eyeglasses/' : '/product-category/sunglasses/'}
+            href={categoryHref}
             onClick={(e) => {
               if (!e.ctrlKey && !e.metaKey) {
                 e.preventDefault();
                 navigateTo('shop', { category });
               }
             }}
-            className="text-xs font-bold uppercase tracking-wider text-neutral-800 hover:text-red-600 flex items-center gap-1 group mr-2"
+            className="text-xs font-bold uppercase tracking-wider text-neutral-900 hover:text-[#EA1D24] flex items-center gap-1 group mr-2"
           >
             <span>View All {category}</span>
             <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
@@ -118,14 +127,14 @@ export const ProductSlider: React.FC<ProductSliderProps> = ({
             <button
               onClick={handlePrev}
               aria-label="Previous slide"
-              className="w-9 h-9 rounded-xs bg-neutral-100 hover:bg-neutral-900 hover:text-white text-neutral-800 flex items-center justify-center transition-colors border border-neutral-200 cursor-pointer"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-xs bg-neutral-100 hover:bg-neutral-950 hover:text-white text-neutral-900 flex items-center justify-center transition-colors border border-neutral-200 cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
             <button
               onClick={handleNext}
               aria-label="Next slide"
-              className="w-9 h-9 rounded-xs bg-neutral-100 hover:bg-neutral-900 hover:text-white text-neutral-800 flex items-center justify-center transition-colors border border-neutral-200 cursor-pointer"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-xs bg-neutral-100 hover:bg-neutral-950 hover:text-white text-neutral-900 flex items-center justify-center transition-colors border border-neutral-200 cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -136,15 +145,33 @@ export const ProductSlider: React.FC<ProductSliderProps> = ({
       {/* Carousel Container */}
       <div
         ref={sliderRef}
-        className="relative"
+        className="relative touch-pan-y"
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
-        onTouchStart={() => setIsPaused(true)}
-        onTouchEnd={() => setIsPaused(false)}
+        onTouchStart={(e) => {
+          setIsPaused(true);
+          touchStartX.current = e.touches[0].clientX;
+          touchEndX.current = e.touches[0].clientX;
+        }}
+        onTouchMove={(e) => {
+          touchEndX.current = e.touches[0].clientX;
+        }}
+        onTouchEnd={() => {
+          if (touchStartX.current !== null && touchEndX.current !== null) {
+            const dx = touchStartX.current - touchEndX.current;
+            if (Math.abs(dx) > 40) {
+              if (dx > 0) handleNext();
+              else handlePrev();
+            }
+          }
+          touchStartX.current = null;
+          touchEndX.current = null;
+          setIsPaused(false);
+        }}
       >
-        <div className="overflow-hidden">
+        <div className="overflow-hidden -mx-1 sm:-mx-2.5">
           <div
-            className="flex transition-transform duration-500 ease-out"
+            className="flex items-stretch transition-transform duration-500 ease-out"
             style={{
               transform: `translateX(-${currentIndex * (100 / itemsPerSlide)}%)`
             }}
@@ -152,10 +179,12 @@ export const ProductSlider: React.FC<ProductSliderProps> = ({
             {products.map((product) => (
               <div
                 key={product.id}
-                className="shrink-0 px-2.5"
+                className="shrink-0 px-1 sm:px-2.5 flex"
                 style={{ width: `${100 / itemsPerSlide}%` }}
               >
-                <ProductCard product={product} />
+                <div className="w-full">
+                  <ProductCard product={product} />
+                </div>
               </div>
             ))}
           </div>
@@ -163,19 +192,21 @@ export const ProductSlider: React.FC<ProductSliderProps> = ({
 
         {/* Auto-run status indicator & Dot Navigation */}
         {totalPages > 1 && (
-          <div className="mt-8 flex items-center justify-center gap-2">
+          <div className="mt-6 sm:mt-8 flex items-center justify-center gap-2">
             {Array.from({ length: Math.min(8, totalPages) }).map((_, idx) => {
-              const isActive = Math.round(currentIndex * (Math.min(8, totalPages) - 1) / maxIndex) === idx;
+              const isActive =
+                maxIndex === 0 || Math.round(currentIndex * (Math.min(8, totalPages) - 1) / maxIndex) === idx;
               return (
                 <button
                   key={idx}
                   onClick={() => {
-                    const targetIdx = Math.round(idx * maxIndex / (Math.min(8, totalPages) - 1));
+                    const denom = Math.max(1, Math.min(8, totalPages) - 1);
+                    const targetIdx = Math.round(idx * maxIndex / denom);
                     setCurrentIndex(targetIdx);
                   }}
                   aria-label={`Go to slide ${idx + 1}`}
                   className={`h-1.5 transition-all rounded-full cursor-pointer ${
-                    isActive ? 'w-8 bg-red-600' : 'w-2 bg-neutral-300 hover:bg-neutral-400'
+                    isActive ? 'w-8 bg-[#EA1D24]' : 'w-2 bg-neutral-300 hover:bg-neutral-500'
                   }`}
                 />
               );

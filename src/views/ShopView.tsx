@@ -257,24 +257,24 @@ export const ShopView: React.FC = () => {
               Available during checkout on all optical eyeglasses:
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-3 text-[11px] text-neutral-700">
+          <div className="flex flex-wrap items-center gap-3 text-[11px] text-neutral-800">
             <span className="bg-white px-2 py-0.5 border border-neutral-200 rounded-xs">
-              SL Anti Glare <strong className="text-red-600">+₹299</strong>
+              SL Anti Glare <strong className="text-[#EA1D24]">+₹299</strong>
             </span>
             <span className="bg-white px-2 py-0.5 border border-neutral-200 rounded-xs">
-              SL BluPro UV <strong className="text-red-600">+₹499</strong>
+              SL BluPro UV <strong className="text-[#EA1D24]">+₹499</strong>
             </span>
             <span className="bg-white px-2 py-0.5 border border-neutral-200 rounded-xs">
-              SL BluUltra UV <strong className="text-red-600">+₹899</strong>
+              SL BluUltra UV <strong className="text-[#EA1D24]">+₹899</strong>
             </span>
             <span className="bg-white px-2 py-0.5 border border-neutral-200 rounded-xs">
-              SL PhotoUV Gen 8 <strong className="text-red-600">+₹1,299</strong>
+              SL PhotoUV Gen 8 <strong className="text-[#008F12]">+₹1,299</strong>
             </span>
           </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-6 sm:pt-8">
         {/* Controls Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-neutral-200">
           {/* Search Field */}
@@ -503,9 +503,9 @@ export const ShopView: React.FC = () => {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
-                {filteredProducts.map((product) => (
-                  <ProductCard key={product.id} product={product} />
+              <div className="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-3 gap-2.5 sm:gap-5 lg:gap-6">
+                {filteredProducts.map((product, index) => (
+                  <ProductCard key={product.id} product={product} priority={index < 4} />
                 ))}
               </div>
             )}

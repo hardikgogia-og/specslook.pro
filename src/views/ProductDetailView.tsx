@@ -23,6 +23,7 @@ import {
 import { Product, Review, LensAddon, EYEGLASS_LENS_ADDONS, SUNGLASS_LENS_ADDONS, ATTACHMENT_LENS_ADDONS, SINGLE_VISION_LENS_ADDONS } from '../types.ts';
 import { useStore } from '../context/StoreContext.tsx';
 import { ProductCard } from '../components/ProductCard.tsx';
+import { NormalizedProductImage } from '../components/NormalizedProductImage.tsx';
 import { LensSelectionDrawer } from '../components/LensSelectionDrawer.tsx';
 import { updateSEO } from '../utils/seo.ts';
 import { trackViewContent } from '../utils/analytics.ts';
@@ -588,16 +589,13 @@ export const ProductDetailView: React.FC = () => {
                 </div>
               )}
 
-              <img
+              <NormalizedProductImage
                 src={currentImage}
+                fallbackSrc="https://images.unsplash.com/photo-1572635196237-14b3f281503f?auto=format&fit=crop&w=800&q=80"
                 alt={product.name}
                 loading="eager"
-                decoding="async"
                 draggable={false}
-                {...({ fetchPriority: 'high' } as any)}
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1572635196237-14b3f281503f?auto=format&fit=crop&w=800&q=80';
-                }}
+                fetchPriority="high"
                 className="w-full h-full object-contain object-center transition-transform duration-500 group-hover:scale-105"
               />
 
@@ -614,7 +612,7 @@ export const ProductDetailView: React.FC = () => {
                     <span
                       key={idx}
                       className={`h-1.5 rounded-full transition-all ${
-                        idx === activeImageIndex ? 'w-4 bg-white shadow-sm' : 'w-1.5 bg-white/60'
+                        idx === activeImageIndex ? 'w-4 bg-[#EA1D24] shadow-sm' : 'w-1.5 bg-white/75'
                       }`}
                     />
                   ))}
@@ -643,17 +641,17 @@ export const ProductDetailView: React.FC = () => {
                     key={idx}
                     type="button"
                     onClick={() => setActiveImageIndex(idx)}
-                    className={`w-20 h-18 bg-white border rounded-xs overflow-hidden shrink-0 transition-all cursor-pointer flex items-center justify-center p-0.5 ${
+                    className={`w-20 aspect-4/3 bg-white border rounded-xs overflow-hidden shrink-0 transition-all cursor-pointer flex items-center justify-center p-1 ${
                       activeImageIndex === idx
-                        ? 'border-neutral-900 ring-2 ring-neutral-900'
+                        ? 'border-neutral-950 ring-2 ring-neutral-950'
                         : 'border-neutral-200 hover:border-neutral-400 opacity-75 hover:opacity-100'
                     }`}
                   >
-                    <img
+                    <NormalizedProductImage
                       src={img}
-                      alt="Frame angle"
+                      fallbackSrc="https://images.unsplash.com/photo-1572635196237-14b3f281503f?auto=format&fit=crop&w=800&q=80"
+                      alt={`${product.name} angle ${idx + 1}`}
                       loading="lazy"
-                      decoding="async"
                       className="w-full h-full object-contain object-center"
                     />
                   </button>
@@ -1271,7 +1269,7 @@ export const ProductDetailView: React.FC = () => {
             <h2 className="text-xl font-black uppercase tracking-tight text-neutral-900 mb-8">
               You May Also Admire
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5 lg:gap-6">
               {related.map((item) => (
                 <ProductCard key={item.id} product={item} />
               ))}
