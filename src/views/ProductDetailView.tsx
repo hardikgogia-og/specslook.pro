@@ -23,7 +23,6 @@ import {
 import { Product, Review, LensAddon, EYEGLASS_LENS_ADDONS, SUNGLASS_LENS_ADDONS, ATTACHMENT_LENS_ADDONS, SINGLE_VISION_LENS_ADDONS } from '../types.ts';
 import { useStore } from '../context/StoreContext.tsx';
 import { ProductCard } from '../components/ProductCard.tsx';
-import { NormalizedProductImage } from '../components/NormalizedProductImage.tsx';
 import { LensSelectionDrawer } from '../components/LensSelectionDrawer.tsx';
 import { updateSEO } from '../utils/seo.ts';
 import { trackViewContent } from '../utils/analytics.ts';
@@ -502,7 +501,7 @@ export const ProductDetailView: React.FC = () => {
           <div className="lg:col-span-7 space-y-4">
             {/* Primary Large Image (Tap to open fullscreen, swipe on mobile) */}
             <div
-              className="relative aspect-square sm:aspect-4/3 bg-white border border-neutral-200 rounded-xs overflow-hidden group cursor-zoom-in lg:cursor-default select-none touch-pan-y flex items-center justify-center"
+              className="relative aspect-square sm:aspect-4/3 bg-white border border-neutral-200 rounded-xs overflow-hidden cursor-pointer lg:cursor-default select-none touch-pan-y flex items-center justify-center p-2 sm:p-4"
               role="button"
               tabIndex={0}
               aria-label="Open product image fullscreen"
@@ -589,14 +588,17 @@ export const ProductDetailView: React.FC = () => {
                 </div>
               )}
 
-              <NormalizedProductImage
+              <img
                 src={currentImage}
-                fallbackSrc="https://images.unsplash.com/photo-1572635196237-14b3f281503f?auto=format&fit=crop&w=800&q=80"
                 alt={product.name}
                 loading="eager"
+                decoding="async"
                 draggable={false}
-                fetchPriority="high"
-                className="w-full h-full object-contain object-center transition-transform duration-500 group-hover:scale-105"
+                {...({ fetchPriority: 'high' } as any)}
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1572635196237-14b3f281503f?auto=format&fit=crop&w=800&q=80';
+                }}
+                className="w-full h-full object-contain object-center"
               />
 
               {/* Bottom-left tap-to-zoom badge & counter (mobile/tablet only) */}
@@ -647,11 +649,14 @@ export const ProductDetailView: React.FC = () => {
                         : 'border-neutral-200 hover:border-neutral-400 opacity-75 hover:opacity-100'
                     }`}
                   >
-                    <NormalizedProductImage
+                    <img
                       src={img}
-                      fallbackSrc="https://images.unsplash.com/photo-1572635196237-14b3f281503f?auto=format&fit=crop&w=800&q=80"
                       alt={`${product.name} angle ${idx + 1}`}
                       loading="lazy"
+                      decoding="async"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1572635196237-14b3f281503f?auto=format&fit=crop&w=800&q=80';
+                      }}
                       className="w-full h-full object-contain object-center"
                     />
                   </button>
