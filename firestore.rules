@@ -68,6 +68,22 @@ service cloud.firestore {
         && data.lastOrderAt is timestamp;
     }
 
+    function isValidPhoneId(id) {
+      return id is string && id.size() >= 10 && id.size() <= 15 && id.matches('^[0-9]+$');
+    }
+
+    function isValidOrderPhoneIndex(data) {
+      return data.keys().hasAll(['orderIds', 'updatedAt'])
+        && data.keys().hasOnly(['orderIds', 'updatedAt'])
+        && data.orderIds is list
+        && data.orderIds.size() >= 1
+        && data.orderIds.size() <= 50
+        && data.orderIds[0] is string
+        && data.orderIds[0].size() >= 4
+        && data.orderIds[0].size() <= 64
+        && data.updatedAt is timestamp;
+    }
+
     function isValidOrder(data) {
       return data.keys().hasAll([
           'txnid', 'custPhone', 'custName', 'custEmail', 'address', 'city',
@@ -75,7 +91,8 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'txnid', 'custPhone', 'custName', 'custEmail', 'address', 'city',
-          'items', 'total', 'payStatus', 'status', 'courier', 'tracking', 'createdAt'
+          'items', 'total', 'payStatus', 'status', 'courier', 'tracking', 'createdAt',
+          'estimatedDeliveryDate'
         ])
         && data.txnid is string && data.txnid.size() >= 4 && data.txnid.size() <= 64 && data.txnid.matches('^[a-zA-Z0-9_\\-]+$')
         && data.custPhone is string && data.custPhone.size() >= 10 && data.custPhone.size() <= 20
@@ -89,6 +106,7 @@ service cloud.firestore {
         && data.status in ['processing', 'lens_fitting', 'shipped', 'delivered', 'cancelled']
         && data.courier is string && data.courier.size() <= 100
         && data.tracking is string && data.tracking.size() <= 100
+        && (!('estimatedDeliveryDate' in data) || (data.estimatedDeliveryDate is string && data.estimatedDeliveryDate.size() <= 40))
         && data.createdAt is timestamp;
     }
 
@@ -184,6 +202,32 @@ service cloud.firestore {
         );
 
       allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // PII-Free Phone-to-OrderIds Lookup Index (enables secure mobile-number order tracking without public list)
+    match /order_phone_index/{phoneId} {
+      allow get: if isValidPhoneId(phoneId);
+      allow list: if false;
+
+      allow create: if isValidPhoneId(phoneId)
+        && isValidOrderPhoneIndex(incoming())
+        && incoming().updatedAt == request.time
+        && (isAdmin() || incoming().orderIds.size() == 1);
+
+      allow update: if isValidPhoneId(phoneId)
+        && isValidOrderPhoneIndex(incoming())
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly(['orderIds', 'updatedAt'])
+            && incoming().orderIds.hasAll(existing().orderIds)
+            && incoming().orderIds.size() >= existing().orderIds.size()
+            && incoming().orderIds.size() <= existing().orderIds.size() + 1
+          )
+        );
+
+      allow delete: if isValidPhoneId(phoneId) && isAdmin();
     }
 
     // Home Eye Test Bookings Collection

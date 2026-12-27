@@ -66,6 +66,7 @@ import {
   fetchRecentCustomers,
   updateFirestoreOrderStatus,
   updateFirestoreEyeTestStatus,
+  backfillOrderPhoneIndex,
   type FirestoreOrderRecord,
   type FirestoreOrderStatus,
   type FirestoreCustomerRecord,
@@ -168,7 +169,10 @@ export const AdminView: React.FC = () => {
   const [fsNewStatus, setFsNewStatus] = useState<FirestoreOrderStatus>('processing');
   const [fsCourier, setFsCourier] = useState('');
   const [fsTracking, setFsTracking] = useState('');
+  const [fsEstimatedDelivery, setFsEstimatedDelivery] = useState('');
   const [fsUpdatingStatus, setFsUpdatingStatus] = useState(false);
+  const [syncingPhoneIndex, setSyncingPhoneIndex] = useState(false);
+  const phoneIndexBackfilledRef = useRef(false);
 
   // Catalog Admin Data States (Server/Static catalog)
   const [adminProducts, setAdminProducts] = useState<Product[]>([]);
@@ -374,6 +378,19 @@ export const AdminView: React.FC = () => {
 
     return () => unsub();
   }, [firebaseAuthReady, firebaseUser]);
+
+  // One-shot backfill: ensure existing Firestore orders are indexed for public phone-number tracking
+  useEffect(() => {
+    if (!firebaseUser || fsOrders.length === 0 || phoneIndexBackfilledRef.current) return;
+    phoneIndexBackfilledRef.current = true;
+    backfillOrderPhoneIndex(fsOrders)
+      .then((count) => {
+        if (count > 0) {
+          console.info(`[Admin] Indexed ${count} customer phone number(s) for public order tracking.`);
+        }
+      })
+      .catch(() => {});
+  }, [firebaseUser, fsOrders]);
 
   // Auto-exchange verified Firebase Google Auth user for Express Merchant Admin session
   const syncFirebaseToAdminSession = async (user: FirebaseUser) => {
@@ -687,6 +704,27 @@ export const AdminView: React.FC = () => {
     setFsNewStatus(ord.status || 'processing');
     setFsCourier(ord.courier || '');
     setFsTracking(ord.tracking || '');
+    setFsEstimatedDelivery(ord.estimatedDeliveryDate || '');
+  };
+
+  const handleSyncPhoneIndex = async () => {
+    if (!firebaseUser || fsOrders.length === 0) {
+      showToast('No Firestore orders loaded to sync.', 'error');
+      return;
+    }
+    setSyncingPhoneIndex(true);
+    try {
+      const updatedCount = await backfillOrderPhoneIndex(fsOrders);
+      showToast(
+        updatedCount > 0
+          ? `Synced ${updatedCount} mobile number(s) for public order tracking.`
+          : 'All loaded orders are already synced for mobile-number tracking.'
+      );
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to sync phone tracking index', 'error');
+    } finally {
+      setSyncingPhoneIndex(false);
+    }
   };
 
   // Direct inline order status update from table dropdown
@@ -814,12 +852,19 @@ export const AdminView: React.FC = () => {
 
     const courier = fsCourier.trim();
     const tracking = fsTracking.trim();
+    const estimatedDeliveryDate = fsEstimatedDelivery.trim();
 
     // Optimistic UI update
     setFsOrders((prev) =>
       prev.map((o) =>
         o.docId === fsStatusTarget.docId
-          ? { ...o, status: fsNewStatus, courier, tracking }
+          ? {
+              ...o,
+              status: fsNewStatus,
+              courier,
+              tracking,
+              ...(estimatedDeliveryDate ? { estimatedDeliveryDate } : {})
+            }
           : o
       )
     );
@@ -830,7 +875,8 @@ export const AdminView: React.FC = () => {
         await updateFirestoreOrderStatus(fsStatusTarget.docId, {
           status: fsNewStatus,
           courier,
-          tracking
+          tracking,
+          ...(estimatedDeliveryDate ? { estimatedDeliveryDate } : {})
         }).catch((e) => console.warn('Firestore modal update note:', e));
       }
       await fetch('/api/orders', {
@@ -2221,7 +2267,16 @@ export const AdminView: React.FC = () => {
                 </p>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={handleSyncPhoneIndex}
+                  disabled={syncingPhoneIndex || fsOrders.length === 0}
+                  className="bg-red-600 hover:bg-neutral-900 disabled:bg-neutral-400 text-white text-xs font-bold px-3.5 py-2 uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  {syncingPhoneIndex ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Phone className="w-3.5 h-3.5" />}
+                  <span>Sync Phone Tracking</span>
+                </button>
                 <button
                   onClick={handleExportCSV}
                   className="bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold px-3.5 py-2 uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
@@ -2316,6 +2371,12 @@ export const AdminView: React.FC = () => {
                           <div className="text-[10px] text-neutral-400 mt-0.5">
                             {formatFsTimestamp(ord.createdAt)}
                           </div>
+                          {ord.estimatedDeliveryDate && (
+                            <div className="text-[10px] font-bold text-red-600 mt-0.5 flex items-center gap-1">
+                              <Calendar className="w-3 h-3 shrink-0" />
+                              <span>Est: {ord.estimatedDeliveryDate}</span>
+                            </div>
+                          )}
                         </td>
                         <td className="py-3 px-4">
                           <div className="font-bold text-neutral-900">{ord.custName}</div>
@@ -3210,6 +3271,21 @@ export const AdminView: React.FC = () => {
                   </div>
                 </>
               )}
+
+              <div>
+                <label className="block font-semibold text-neutral-700 mb-1">
+                  Estimated Delivery Date
+                </label>
+                <input
+                  type="date"
+                  value={/^\d{4}-\d{2}-\d{2}$/.test(fsEstimatedDelivery) ? fsEstimatedDelivery : ''}
+                  onChange={(e) => setFsEstimatedDelivery(e.target.value)}
+                  className="w-full p-2.5 border border-neutral-300 font-medium text-neutral-900 bg-white"
+                />
+                <p className="text-[10px] text-neutral-500 mt-1">
+                  Leave empty to keep the automatic +7 calendar day estimate from order date.
+                </p>
+              </div>
 
               <div className="pt-3 border-t border-neutral-200 flex justify-end gap-2">
                 <button

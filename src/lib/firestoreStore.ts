@@ -3,6 +3,7 @@ import {
   doc,
   setDoc,
   updateDoc,
+  getDoc,
   getDocs,
   query,
   where,
@@ -12,6 +13,7 @@ import {
   onSnapshot,
   serverTimestamp,
   increment,
+  arrayUnion,
   type QueryDocumentSnapshot,
   type DocumentData,
   type Unsubscribe,
@@ -70,6 +72,7 @@ export interface FirestoreOrderRecord {
   status: FirestoreOrderStatus;
   courier: string;
   tracking: string;
+  estimatedDeliveryDate?: string;
   createdAt: any;
 }
 
@@ -238,9 +241,94 @@ export async function createFirestoreOrder(params: {
 
   try {
     await setDoc(doc(db, 'orders', txnid), orderDoc);
+    // Also register in PII-free phone lookup index so customer can track by mobile number
+    if (custPhone.length >= 10) {
+      await indexOrderPhone(custPhone, txnid).catch(() => {});
+    }
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, `orders/${txnid}`);
   }
+}
+
+/**
+ * Adds a single order ID to the PII-free phone lookup index (order_phone_index/{phone10}).
+ */
+export async function indexOrderPhone(phone: string, txnid: string): Promise<void> {
+  const phoneId = sanitizePhoneId(phone);
+  const cleanTxn = clampStr(txnid, 64);
+  if (!/^[0-9]{10,15}$/.test(phoneId) || cleanTxn.length < 4) return;
+  try {
+    await setDoc(
+      doc(db, 'order_phone_index', phoneId),
+      {
+        orderIds: arrayUnion(cleanTxn),
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+  } catch (err) {
+    console.warn('Order phone index update note:', err);
+  }
+}
+
+/**
+ * Looks up order IDs associated with an exact 10-digit mobile number.
+ * Returns [] if none are indexed yet.
+ */
+export async function lookupOrderIdsByPhone(phone: string): Promise<string[]> {
+  const phoneId = sanitizePhoneId(phone);
+  if (!/^[0-9]{10,15}$/.test(phoneId)) return [];
+  try {
+    const snap = await getDoc(doc(db, 'order_phone_index', phoneId));
+    if (!snap.exists()) return [];
+    const data = snap.data();
+    return Array.isArray(data?.orderIds)
+      ? data.orderIds.filter((id: unknown): id is string => typeof id === 'string' && id.length >= 4)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Admin helper: backfills existing Firestore orders into order_phone_index/{phone10}
+ * so customers can track older orders by mobile number as well.
+ */
+export async function backfillOrderPhoneIndex(
+  orders: Array<{ docId: string; txnid?: string; custPhone?: string }>
+): Promise<number> {
+  const grouped = new Map<string, Set<string>>();
+  for (const ord of orders) {
+    const phoneId = sanitizePhoneId(ord.custPhone || '');
+    const orderId = clampStr(ord.docId || ord.txnid || '', 64);
+    if (!/^[0-9]{10,15}$/.test(phoneId) || orderId.length < 4) continue;
+    if (!grouped.has(phoneId)) grouped.set(phoneId, new Set());
+    grouped.get(phoneId)!.add(orderId);
+  }
+
+  let syncedPhones = 0;
+  for (const [phoneId, idSet] of grouped.entries()) {
+    try {
+      const ref = doc(db, 'order_phone_index', phoneId);
+      const existingSnap = await getDoc(ref);
+      const existingIds: string[] = existingSnap.exists() && Array.isArray(existingSnap.data()?.orderIds)
+        ? existingSnap.data().orderIds
+        : [];
+      const merged = Array.from(new Set([...existingIds, ...Array.from(idSet)])).slice(0, 50);
+      // Skip write if already completely indexed
+      if (existingSnap.exists() && merged.length === existingIds.length) {
+        continue;
+      }
+      await setDoc(ref, {
+        orderIds: merged,
+        updatedAt: serverTimestamp(),
+      });
+      syncedPhones++;
+    } catch (err) {
+      console.warn(`Backfill phone index note for ${phoneId}:`, err);
+    }
+  }
+  return syncedPhones;
 }
 
 /**
@@ -486,14 +574,19 @@ export async function updateFirestoreOrderStatus(
     status: FirestoreOrderStatus;
     courier: string;
     tracking: string;
+    estimatedDeliveryDate?: string;
   }
 ): Promise<void> {
   try {
-    await updateDoc(doc(db, 'orders', orderDocId), {
+    const payload: Record<string, any> = {
       status: updates.status,
       courier: clampStr(updates.courier, 100),
       tracking: clampStr(updates.tracking, 100),
-    });
+    };
+    if (updates.estimatedDeliveryDate !== undefined && updates.estimatedDeliveryDate.trim()) {
+      payload.estimatedDeliveryDate = clampStr(updates.estimatedDeliveryDate, 40);
+    }
+    await updateDoc(doc(db, 'orders', orderDocId), payload);
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `orders/${orderDocId}`);
   }

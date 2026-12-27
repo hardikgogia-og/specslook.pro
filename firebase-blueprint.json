@@ -133,6 +133,11 @@
           "type": "string",
           "format": "date-time",
           "description": "Server timestamp of order creation"
+        },
+        "estimatedDeliveryDate": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional admin-specified delivery date (e.g. YYYY-MM-DD or display label)"
         }
       },
       "required": [
@@ -213,6 +218,23 @@
         "status",
         "createdAt"
       ]
+    },
+    "OrderPhoneIndex": {
+      "title": "OrderPhoneIndex",
+      "description": "PII-free phone-to-orderIds lookup index enabling secure mobile-number order tracking without public collection listing.",
+      "type": "object",
+      "properties": {
+        "orderIds": {
+          "type": "array",
+          "description": "Bounded list of order transaction IDs associated with this 10-digit phone number (max 50)"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest index update"
+        }
+      },
+      "required": ["orderIds", "updatedAt"]
     }
   },
   "firestore": {
@@ -223,6 +245,10 @@
     "/orders/{orderId}": {
       "schema": { "$ref": "#/entities/Order" },
       "description": "Compact eyewear orders keyed by txnid."
+    },
+    "/order_phone_index/{phoneId}": {
+      "schema": { "$ref": "#/entities/OrderPhoneIndex" },
+      "description": "PII-free lookup mapping exact sanitized 10-digit phone number to its orderIds for public order tracking."
     },
     "/eye_tests/{testId}": {
       "schema": { "$ref": "#/entities/EyeTest" },

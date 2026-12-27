@@ -267,14 +267,25 @@ function formatFsOrderToOrder(docId: string, fields: any): any {
   }
 
   const createdAt = fields.createdAt?.timestampValue || new Date().toISOString();
-  const estObj = new Date(createdAt);
-  if (!Number.isNaN(estObj.getTime())) {
-    estObj.setHours(0, 0, 0, 0);
-    estObj.setDate(estObj.getDate() + 7);
+  const rawCustomEst = getStr(fields.estimatedDeliveryDate).trim();
+  let estDate = '';
+  if (rawCustomEst) {
+    const customParsed = /^\d{4}-\d{2}-\d{2}$/.test(rawCustomEst)
+      ? new Date(`${rawCustomEst}T12:00:00`)
+      : new Date(rawCustomEst);
+    estDate = !Number.isNaN(customParsed.getTime()) && !rawCustomEst.toLowerCase().includes('dispatches')
+      ? customParsed.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+      : rawCustomEst;
+  } else {
+    const estObj = new Date(createdAt);
+    if (!Number.isNaN(estObj.getTime())) {
+      estObj.setHours(0, 0, 0, 0);
+      estObj.setDate(estObj.getDate() + 7);
+    }
+    estDate = Number.isNaN(estObj.getTime())
+      ? ''
+      : estObj.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   }
-  const estDate = Number.isNaN(estObj.getTime())
-    ? ''
-    : estObj.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
   const itemsSubtotal = items.reduce((sum, it) => sum + (Number(it.total) || 0), 0);
   const inferredDiscount = itemsSubtotal > total ? itemsSubtotal - total : 0;

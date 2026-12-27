@@ -9,7 +9,7 @@ import { PostCheckoutPrescription } from '../components/PostCheckoutPrescription
 import { Order, OrderStatus, OrderItem } from '../types.ts';
 import { trackPurchase } from '../utils/analytics.ts';
 import { playTactileClickSound } from '../utils/audio.ts';
-import { formatEstimatedDeliveryDate } from '../utils/preBook.ts';
+import { formatEstimatedDeliveryDate, formatRestockDate, parseDateLocal } from '../utils/preBook.ts';
 
 function formatFirestoreDocToOrder(docId: string, fsData: any): Order {
   const statusStr = String(fsData.status || 'processing').toLowerCase();
@@ -33,7 +33,11 @@ function formatFirestoreDocToOrder(docId: string, fsData: any): Order {
     }
   }
 
-  const estDate = formatEstimatedDeliveryDate(createdIso);
+  const rawCustomEst = String(fsData.estimatedDeliveryDate || '').trim();
+  const parsedCustomEst = rawCustomEst ? parseDateLocal(rawCustomEst) : null;
+  const estDate = rawCustomEst
+    ? (rawCustomEst.toLowerCase().includes('dispatches') ? rawCustomEst : (parsedCustomEst ? formatRestockDate(parsedCustomEst) : rawCustomEst))
+    : formatEstimatedDeliveryDate(createdIso);
 
   const courierName = fsData.courier || undefined;
   const trackingNumber = fsData.tracking || undefined;

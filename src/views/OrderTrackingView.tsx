@@ -23,9 +23,18 @@ import {
   type Unsubscribe
 } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase.ts';
+import { indexOrderPhone, lookupOrderIdsByPhone } from '../lib/firestoreStore.ts';
 import { Order, OrderStatus, OrderItem, OrderTimeline } from '../types.ts';
 import { useStore } from '../context/StoreContext.tsx';
-import { formatEstimatedDeliveryDate, normalizePhoneDigits } from '../utils/preBook.ts';
+import { formatEstimatedDeliveryDate, formatRestockDate, normalizePhoneDigits, parseDateLocal } from '../utils/preBook.ts';
+
+function formatCustomDeliveryDate(raw?: string): string | null {
+  const val = String(raw || '').trim();
+  if (!val) return null;
+  if (val.toLowerCase().includes('dispatches')) return val;
+  const parsed = parseDateLocal(val);
+  return parsed ? formatRestockDate(parsed) : val;
+}
 
 function getDisplayEstimatedDelivery(order: Order): string {
   const preBookItem = (order.items || []).find((it) => it.isPreBook || it.restockDate);
@@ -33,13 +42,13 @@ function getDisplayEstimatedDelivery(order: Order): string {
     return `Dispatches ${preBookItem.restockDate}`;
   }
   const existing = String(order.estimatedDeliveryDate || '').trim();
-  if (existing.toLowerCase().includes('dispatches')) {
-    return existing;
+  if (existing) {
+    return formatCustomDeliveryDate(existing) || existing;
   }
   if (order.createdAt) {
     return formatEstimatedDeliveryDate(order.createdAt);
   }
-  return existing || 'Estimated in 6 days';
+  return 'Estimated in 6 days';
 }
 
 function formatFirestoreDocToOrder(docId: string, fsData: any): Order {
@@ -66,7 +75,7 @@ function formatFirestoreDocToOrder(docId: string, fsData: any): Order {
     }
   }
 
-  const estDate = formatEstimatedDeliveryDate(createdIso);
+  const estDate = formatCustomDeliveryDate(fsData.estimatedDeliveryDate) || formatEstimatedDeliveryDate(createdIso);
 
   const courierName = fsData.courier || (statusStr === 'shipped' ? 'BlueDart Air Express' : undefined);
   const trackingNumber = fsData.tracking || undefined;
@@ -249,30 +258,47 @@ export const OrderTrackingView: React.FC = () => {
           // Fall through to server API lookup
         }
       }
-    } else if (auth.currentUser) {
-      // Admin sessions are permitted to list/query Firestore orders by phone number
-      const last10 = queryDigits.slice(-10);
-      const variants = Array.from(new Set([
-        cleanQuery,
-        queryDigits,
-        last10,
-        `+91${last10}`,
-        `91${last10}`
-      ])).slice(0, 10);
+    } else {
+      // 1a. Public PII-free phone lookup index (works for ALL customers, no login required)
+      const indexedIds = await lookupOrderIdsByPhone(queryDigits);
+      for (const orderId of indexedIds) {
+        try {
+          const snap = await getDoc(doc(db, 'orders', orderId));
+          if (snap.exists()) {
+            addOrder(formatFirestoreDocToOrder(snap.id, snap.data()), snap.id);
+          }
+        } catch {}
+      }
 
-      try {
-        const snap = await getDocs(
-          fsQuery(
-            collection(db, 'orders'),
-            where('custPhone', 'in', variants),
-            limit(25)
-          )
-        );
-        snap.forEach((docSnap) => {
-          addOrder(formatFirestoreDocToOrder(docSnap.id, docSnap.data()), docSnap.id);
-        });
-      } catch {
-        // Fall through silently to server API lookup
+      // 1b. If signed in as admin, also query Firestore directly and auto-index any unindexed orders
+      if (auth.currentUser) {
+        const last10 = queryDigits.slice(-10);
+        const variants = Array.from(new Set([
+          cleanQuery,
+          queryDigits,
+          last10,
+          `+91${last10}`,
+          `91${last10}`
+        ])).slice(0, 10);
+
+        try {
+          const snap = await getDocs(
+            fsQuery(
+              collection(db, 'orders'),
+              where('custPhone', 'in', variants),
+              limit(25)
+            )
+          );
+          snap.forEach((docSnap) => {
+            const data = docSnap.data();
+            addOrder(formatFirestoreDocToOrder(docSnap.id, data), docSnap.id);
+            if (!indexedIds.includes(docSnap.id)) {
+              indexOrderPhone(data.custPhone || last10, docSnap.id).catch(() => {});
+            }
+          });
+        } catch {
+          // Fall through silently to server API lookup
+        }
       }
     }
 
