@@ -96,7 +96,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, priority = fa
       {/* Uniform Studio Product Image Stage */}
       <a
         href={`/product/${encodeURIComponent(product.slug)}/`}
-        className="relative aspect-4/3 w-full bg-white overflow-hidden cursor-pointer flex items-center justify-center p-2.5 sm:p-3.5 pt-6 sm:pt-7 select-none touch-pan-y"
+        className="relative aspect-4/3 w-full bg-white overflow-hidden cursor-pointer flex items-center justify-center p-0.5 sm:p-1 select-none touch-pan-y"
         onClick={(e) => {
           if (didSwipeRef.current) {
             e.preventDefault();

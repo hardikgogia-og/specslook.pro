@@ -11,8 +11,8 @@ const pendingNormalizations = new Map<string, Promise<NormalizedResult>>();
 
 const TARGET_WIDTH = 720;
 const TARGET_HEIGHT = 540; // 4:3 uniform studio aspect
-const SAFE_WIDTH_RATIO = 0.84;
-const SAFE_HEIGHT_RATIO = 0.72;
+const SAFE_WIDTH_RATIO = 0.96;
+const SAFE_HEIGHT_RATIO = 0.88;
 
 function canPixelRead(src: string): boolean {
   if (!src) return false;
@@ -257,22 +257,22 @@ export const NormalizedProductImage: React.FC<NormalizedProductImageProps> = ({
 
   const resolvedSrc = normalized?.src || activeSrc;
 
-  // For non-canvas external images, adjust padding/scale so wide crops and square shots match visually
+  // For non-canvas external images, compensate internal studio margins so all frames fill the display
   const getStudioStyle = (): React.CSSProperties | undefined => {
     if (normalized?.isNormalizedCanvas) {
       return undefined;
     }
     const ratio = normalized?.aspectRatio;
-    if (!ratio) return { transform: 'scale(0.92)' };
+    if (!ratio) return { transform: 'scale(1.06)' };
     if (ratio >= 1.85) {
-      // Very wide tight-cropped frame -> pull in horizontally to match studio framing
-      return { transform: 'scale(0.84)' };
+      // Wide tight-cropped frame -> full width without clipping
+      return { transform: 'scale(1)' };
     }
     if (ratio <= 1.05) {
-      // Square / tall image with built-in top/bottom padding -> gentle zoom to match frame width
-      return { transform: 'scale(1.06)' };
+      // Square / tall image with built-in studio padding -> zoom to fill card width cleanly
+      return { transform: 'scale(1.18)' };
     }
-    return { transform: 'scale(0.95)' };
+    return { transform: 'scale(1.08)' };
   };
 
   return (
