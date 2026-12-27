@@ -89,10 +89,10 @@ const AppContent: React.FC = () => {
   const { currentView, viewParams, toasts } = useStore();
   const latestToast = toasts && toasts.length > 0 ? toasts[toasts.length - 1] : null;
 
-  // Scroll to top on view change
+  // Scroll to top on view or category param change
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
-  }, [currentView]);
+  }, [currentView, viewParams]);
 
   // Prefetch frequent customer views on idle to make route transitions instant
   useEffect(() => {

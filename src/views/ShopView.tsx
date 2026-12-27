@@ -157,140 +157,152 @@ export const ShopView: React.FC = () => {
 
   return (
     <div className="bg-white min-h-screen pb-20">
-      {/* Category Header Hero */}
-      <div className="bg-neutral-950 text-white py-10 px-4 sm:px-6 lg:px-8 border-b border-neutral-800">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="text-xs font-bold text-red-500 uppercase tracking-widest mb-1 flex items-center gap-1.5">
-              <span>SPECSLOOK CURATED CATALOG</span>
-              {selectedGender !== 'All' && <span>• FOR {selectedGender.toUpperCase()}</span>}
+      {/* Compact Category Header */}
+      <div className="bg-neutral-950 text-white py-3 sm:py-4 px-3 sm:px-6 lg:px-8 border-b border-neutral-800">
+        <div className="max-w-7xl mx-auto">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-[10px] font-bold text-[#EA1D24] uppercase tracking-widest flex items-center gap-1.5">
+                <span>SPECSLOOK</span>
+                {selectedGender !== 'All' && <span>• {selectedGender.toUpperCase()}</span>}
+              </div>
+              <h1 className="text-lg sm:text-2xl font-black uppercase tracking-tight truncate">
+                {getHeaderTitle()}
+                {selectedShape !== 'All' && ` • ${selectedShape}`}
+              </h1>
             </div>
-            <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-tight">
-              {getHeaderTitle()}
-              {selectedShape !== 'All' && ` • ${selectedShape}`}
-            </h1>
-            <p className="text-xs text-neutral-400 mt-1 max-w-xl">
-              Engineered with hand-polished Italian acetate, aerospace titanium, and ultra-high-definition polarized lenses.
-            </p>
+
+            <div className="shrink-0 text-[11px] sm:text-xs text-neutral-300 font-semibold bg-neutral-900 border border-neutral-800 px-2.5 py-1 rounded-xs">
+              <strong className="text-[#00DF1D]">{filteredProducts.length}</strong> styles
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 text-xs text-neutral-400 font-medium">
-            <span>Showing <strong className="text-white">{filteredProducts.length}</strong> styles</span>
+          {/* Single-Row Quick Category Jump Tabs (Horizontally scrollable on mobile) */}
+          <div className="mt-2.5 pt-2.5 border-t border-neutral-800/80 flex items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-0.5 text-[11px] sm:text-xs">
+            <button
+              onClick={() => { setSelectedCategory('All'); setSelectedGender('All'); }}
+              className={`px-2.5 py-1 rounded-xs font-bold uppercase tracking-wider shrink-0 transition-colors cursor-pointer ${
+                selectedCategory === 'All' && selectedGender === 'All'
+                  ? 'bg-[#EA1D24] text-white'
+                  : 'bg-neutral-900 text-neutral-300 hover:bg-neutral-800'
+              }`}
+            >
+              All
+            </button>
+            <button
+              onClick={() => { setSelectedCategory('Eyeglasses'); setSelectedGender('All'); }}
+              className={`px-2.5 py-1 rounded-xs font-bold uppercase tracking-wider shrink-0 transition-colors cursor-pointer ${
+                selectedCategory === 'Eyeglasses' && selectedGender === 'All'
+                  ? 'bg-[#EA1D24] text-white'
+                  : 'bg-neutral-900 text-neutral-300 hover:bg-neutral-800'
+              }`}
+            >
+              All Eyeglasses
+            </button>
+            <button
+              onClick={() => { setSelectedCategory('Eyeglasses'); setSelectedGender('Men'); }}
+              className={`px-2.5 py-1 rounded-xs font-bold uppercase tracking-wider shrink-0 transition-colors cursor-pointer ${
+                selectedCategory === 'Eyeglasses' && selectedGender === 'Men'
+                  ? 'bg-[#EA1D24] text-white'
+                  : 'bg-neutral-900 text-neutral-300 hover:bg-neutral-800'
+              }`}
+            >
+              Men Eyeglasses
+            </button>
+            <button
+              onClick={() => { setSelectedCategory('Eyeglasses'); setSelectedGender('Women'); }}
+              className={`px-2.5 py-1 rounded-xs font-bold uppercase tracking-wider shrink-0 transition-colors cursor-pointer ${
+                selectedCategory === 'Eyeglasses' && selectedGender === 'Women'
+                  ? 'bg-[#EA1D24] text-white'
+                  : 'bg-neutral-900 text-neutral-300 hover:bg-neutral-800'
+              }`}
+            >
+              Women Eyeglasses
+            </button>
+            <button
+              onClick={() => { setSelectedCategory('Eyeglasses'); setSelectedGender('Kids'); }}
+              className={`px-2.5 py-1 rounded-xs font-bold uppercase tracking-wider shrink-0 transition-colors cursor-pointer ${
+                selectedCategory === 'Eyeglasses' && selectedGender === 'Kids'
+                  ? 'bg-[#EA1D24] text-white'
+                  : 'bg-neutral-900 text-neutral-300 hover:bg-neutral-800'
+              }`}
+            >
+              Kids Eyeglasses
+            </button>
+
+            <span className="text-neutral-700 shrink-0">|</span>
+
+            <button
+              onClick={() => { setSelectedCategory('Sunglasses'); setSelectedGender('All'); }}
+              className={`px-2.5 py-1 rounded-xs font-bold uppercase tracking-wider shrink-0 transition-colors cursor-pointer ${
+                selectedCategory === 'Sunglasses' && selectedGender === 'All'
+                  ? 'bg-[#EA1D24] text-white'
+                  : 'bg-neutral-900 text-neutral-300 hover:bg-neutral-800'
+              }`}
+            >
+              All Sunglasses
+            </button>
+            <button
+              onClick={() => { setSelectedCategory('Sunglasses'); setSelectedGender('Men'); }}
+              className={`px-2.5 py-1 rounded-xs font-bold uppercase tracking-wider shrink-0 transition-colors cursor-pointer ${
+                selectedCategory === 'Sunglasses' && selectedGender === 'Men'
+                  ? 'bg-[#EA1D24] text-white'
+                  : 'bg-neutral-900 text-neutral-300 hover:bg-neutral-800'
+              }`}
+            >
+              Men Sunglasses
+            </button>
+            <button
+              onClick={() => { setSelectedCategory('Sunglasses'); setSelectedGender('Women'); }}
+              className={`px-2.5 py-1 rounded-xs font-bold uppercase tracking-wider shrink-0 transition-colors cursor-pointer ${
+                selectedCategory === 'Sunglasses' && selectedGender === 'Women'
+                  ? 'bg-[#EA1D24] text-white'
+                  : 'bg-neutral-900 text-neutral-300 hover:bg-neutral-800'
+              }`}
+            >
+              Women Sunglasses
+            </button>
+            <button
+              onClick={() => { setSelectedCategory('Sunglasses'); setSelectedGender('Kids'); }}
+              className={`px-2.5 py-1 rounded-xs font-bold uppercase tracking-wider shrink-0 transition-colors cursor-pointer ${
+                selectedCategory === 'Sunglasses' && selectedGender === 'Kids'
+                  ? 'bg-[#EA1D24] text-white'
+                  : 'bg-neutral-900 text-neutral-300 hover:bg-neutral-800'
+              }`}
+            >
+              Kids Sunglasses
+            </button>
+            <button
+              onClick={() => { setSelectedCategory('Attachments'); setSelectedGender('All'); }}
+              className={`px-2.5 py-1 rounded-xs font-bold uppercase tracking-wider shrink-0 transition-colors cursor-pointer ${
+                selectedCategory === 'Attachments'
+                  ? 'bg-[#EA1D24] text-white'
+                  : 'bg-neutral-900 text-neutral-300 hover:bg-neutral-800'
+              }`}
+            >
+              6-in-1 Attachments
+            </button>
           </div>
-        </div>
-
-        {/* Quick Category Jump Tabs */}
-        <div className="max-w-7xl mx-auto mt-6 pt-4 border-t border-neutral-800/80 flex flex-wrap gap-2 text-xs">
-          <button
-            onClick={() => { setSelectedCategory('Eyeglasses'); setSelectedGender('Men'); }}
-            className={`px-3 py-1.5 rounded-xs font-bold uppercase tracking-wider transition-colors ${
-              selectedCategory === 'Eyeglasses' && selectedGender === 'Men'
-                ? 'bg-red-600 text-white'
-                : 'bg-neutral-900 text-neutral-300 hover:bg-neutral-800'
-            }`}
-          >
-            Eyeglasses for Men
-          </button>
-          <button
-            onClick={() => { setSelectedCategory('Eyeglasses'); setSelectedGender('Women'); }}
-            className={`px-3 py-1.5 rounded-xs font-bold uppercase tracking-wider transition-colors ${
-              selectedCategory === 'Eyeglasses' && selectedGender === 'Women'
-                ? 'bg-red-600 text-white'
-                : 'bg-neutral-900 text-neutral-300 hover:bg-neutral-800'
-            }`}
-          >
-            Eyeglasses for Women
-          </button>
-          <button
-            onClick={() => { setSelectedCategory('Eyeglasses'); setSelectedGender('Kids'); }}
-            className={`px-3 py-1.5 rounded-xs font-bold uppercase tracking-wider transition-colors ${
-              selectedCategory === 'Eyeglasses' && selectedGender === 'Kids'
-                ? 'bg-red-600 text-white'
-                : 'bg-neutral-900 text-neutral-300 hover:bg-neutral-800'
-            }`}
-          >
-            Eyeglasses for Kids
-          </button>
-
-          <span className="text-neutral-700 self-center hidden sm:inline">|</span>
-
-          <button
-            onClick={() => { setSelectedCategory('Sunglasses'); setSelectedGender('Men'); }}
-            className={`px-3 py-1.5 rounded-xs font-bold uppercase tracking-wider transition-colors ${
-              selectedCategory === 'Sunglasses' && selectedGender === 'Men'
-                ? 'bg-red-600 text-white'
-                : 'bg-neutral-900 text-neutral-300 hover:bg-neutral-800'
-            }`}
-          >
-            Sunglasses for Men
-          </button>
-          <button
-            onClick={() => { setSelectedCategory('Sunglasses'); setSelectedGender('Women'); }}
-            className={`px-3 py-1.5 rounded-xs font-bold uppercase tracking-wider transition-colors ${
-              selectedCategory === 'Sunglasses' && selectedGender === 'Women'
-                ? 'bg-red-600 text-white'
-                : 'bg-neutral-900 text-neutral-300 hover:bg-neutral-800'
-            }`}
-          >
-            Sunglasses for Women
-          </button>
-          <button
-            onClick={() => { setSelectedCategory('Sunglasses'); setSelectedGender('Kids'); }}
-            className={`px-3 py-1.5 rounded-xs font-bold uppercase tracking-wider transition-colors ${
-              selectedCategory === 'Sunglasses' && selectedGender === 'Kids'
-                ? 'bg-red-600 text-white'
-                : 'bg-neutral-900 text-neutral-300 hover:bg-neutral-800'
-            }`}
-          >
-            Sunglasses for Kids
-          </button>
         </div>
       </div>
 
-      {/* Glass Add-ons Banner Strip */}
-      <div className="bg-neutral-100 border-b border-neutral-200 py-2.5 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2 font-bold text-neutral-900">
-            <Sparkles className="w-4 h-4 text-red-600 shrink-0" />
-            <span>OPTICAL GLASS ADD-ONS:</span>
-            <span className="font-normal text-neutral-700 hidden md:inline">
-              Available during checkout on all optical eyeglasses:
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 text-[11px] text-neutral-800">
-            <span className="bg-white px-2 py-0.5 border border-neutral-200 rounded-xs">
-              SL Anti Glare <strong className="text-[#EA1D24]">+₹299</strong>
-            </span>
-            <span className="bg-white px-2 py-0.5 border border-neutral-200 rounded-xs">
-              SL BluPro UV <strong className="text-[#EA1D24]">+₹499</strong>
-            </span>
-            <span className="bg-white px-2 py-0.5 border border-neutral-200 rounded-xs">
-              SL BluUltra UV <strong className="text-[#EA1D24]">+₹899</strong>
-            </span>
-            <span className="bg-white px-2 py-0.5 border border-neutral-200 rounded-xs">
-              SL PhotoUV Gen 8 <strong className="text-[#008F12]">+₹1,299</strong>
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-6 sm:pt-8">
-        {/* Controls Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-neutral-200">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-3 sm:pt-4">
+        {/* Compact Search, Filter & Sort Controls Bar */}
+        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 pb-3 border-b border-neutral-200">
           {/* Search Field */}
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3.5 top-3 w-4 h-4 text-neutral-400" />
+          <div className="relative flex-1 min-w-[140px] sm:max-w-md">
+            <Search className="absolute left-3 top-2.5 w-3.5 h-3.5 text-neutral-400" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by model name, shape, style..."
-              className="w-full pl-10 pr-4 py-2.5 bg-neutral-50 border border-neutral-300 text-xs font-medium focus:outline-none focus:border-neutral-900"
+              placeholder="Search frames, shape..."
+              className="w-full pl-8 pr-7 py-1.5 sm:py-2 bg-neutral-50 border border-neutral-300 rounded-xs text-xs font-medium focus:outline-none focus:border-neutral-950"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-3 text-neutral-400 hover:text-neutral-700"
+                className="absolute right-2.5 top-2 text-neutral-400 hover:text-neutral-700"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -298,26 +310,26 @@ export const ShopView: React.FC = () => {
           </div>
 
           {/* Sort and Mobile Filter Buttons */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 shrink-0">
             {/* Mobile Filter Trigger */}
             <button
               onClick={() => setIsMobileFilterOpen(true)}
-              className="lg:hidden px-4 py-2.5 bg-neutral-100 hover:bg-neutral-200 text-neutral-900 text-xs font-bold flex items-center gap-2 rounded-xs border border-neutral-300"
+              className="lg:hidden px-2.5 py-1.5 bg-neutral-100 hover:bg-neutral-200 text-neutral-950 text-xs font-bold flex items-center gap-1.5 rounded-xs border border-neutral-300"
             >
               <Filter className="w-3.5 h-3.5" />
-              <span>Filters {hasActiveFilters && '(Active)'}</span>
+              <span>Filters{hasActiveFilters ? ' •' : ''}</span>
             </button>
 
             {/* Sort Select */}
-            <div className="flex items-center gap-2 text-xs font-semibold text-neutral-700">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-neutral-700">
               <span className="hidden sm:inline text-neutral-500 uppercase text-[11px]">Sort:</span>
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
                 aria-label="Sort products by"
-                className="bg-white border border-neutral-300 py-2.5 px-3 text-xs font-semibold text-neutral-900 focus:outline-none focus:border-neutral-900"
+                className="bg-white border border-neutral-300 rounded-xs py-1.5 sm:py-2 px-2 sm:px-3 text-xs font-semibold text-neutral-950 focus:outline-none focus:border-neutral-950"
               >
-                <option value="featured">Featured / Curated</option>
+                <option value="featured">Featured</option>
                 <option value="price-low">Price: Low to High</option>
                 <option value="price-high">Price: High to Low</option>
                 <option value="rating">Highest Rated</option>
@@ -371,7 +383,7 @@ export const ShopView: React.FC = () => {
         )}
 
         {/* Layout: Sidebar Filters (Desktop) + Product Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 pt-8">
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 lg:gap-8 pt-3 sm:pt-5">
           {/* Desktop Filter Sidebar */}
           <aside className="hidden lg:block space-y-8 pr-4">
             {/* Category Filter */}
@@ -510,6 +522,33 @@ export const ShopView: React.FC = () => {
               </div>
             )}
           </main>
+        </div>
+
+        {/* Optical Glass Add-ons Reference Strip (placed below products so catalog converts immediately above the fold) */}
+        <div className="mt-10 bg-neutral-50 border border-neutral-200 rounded-xs p-3.5 sm:p-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+            <div className="flex items-center gap-2 font-bold text-neutral-950">
+              <Sparkles className="w-4 h-4 text-[#EA1D24] shrink-0" />
+              <span>OPTICAL GLASS ADD-ONS:</span>
+              <span className="font-normal text-neutral-600 hidden md:inline">
+                Available during lens selection on all optical eyeglasses:
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-[11px] text-neutral-800">
+              <span className="bg-white px-2 py-0.5 border border-neutral-200 rounded-xs">
+                SL Anti Glare <strong className="text-[#EA1D24]">+₹299</strong>
+              </span>
+              <span className="bg-white px-2 py-0.5 border border-neutral-200 rounded-xs">
+                SL BluPro UV <strong className="text-[#EA1D24]">+₹499</strong>
+              </span>
+              <span className="bg-white px-2 py-0.5 border border-neutral-200 rounded-xs">
+                SL BluUltra UV <strong className="text-[#EA1D24]">+₹899</strong>
+              </span>
+              <span className="bg-white px-2 py-0.5 border border-neutral-200 rounded-xs">
+                SL PhotoUV Gen 8 <strong className="text-[#008F12]">+₹1,299</strong>
+              </span>
+            </div>
+          </div>
         </div>
       </div>
 
