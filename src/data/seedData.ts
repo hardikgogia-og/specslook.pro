@@ -1776,13 +1776,13 @@ export const initialBanners: Banner[] = [
 
 export const initialCoupons: Coupon[] = [
   {
-    "id": "coup-xmas",
-    "code": "XMAS",
+    "id": "coup-newyear",
+    "code": "SPECS27",
     "discountType": "percentage",
     "discountValue": 10,
-    "minOrderValue": 2499,
+    "minOrderValue": 1999,
     "isActive": true,
-    "expiryDate": "2026-12-31",
+    "expiryDate": "2027-12-31",
     "usageCount": 0
   },
   {

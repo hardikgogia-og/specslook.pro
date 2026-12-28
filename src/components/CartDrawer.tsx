@@ -258,7 +258,7 @@ export const CartDrawer: React.FC = () => {
                         type="text"
                         value={couponInput}
                         onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                        placeholder="Discount Code (e.g. XMAS)"
+                        placeholder="Discount Code (e.g. SPECS27)"
                         className="flex-1 bg-white border border-neutral-300 text-xs px-3 py-2 uppercase font-medium focus:outline-none focus:border-neutral-900"
                       />
                       <button
@@ -271,15 +271,15 @@ export const CartDrawer: React.FC = () => {
                     </div>
                     {couponError && <p className="text-[11px] text-red-600 font-medium">{couponError}</p>}
                     <div className="flex items-center gap-2 pt-1 text-[10px] text-neutral-600">
-                      <span>Holiday offer:</span>
+                      <span>New Year Sale:</span>
                       <button
                         type="button"
-                        onClick={() => applyCouponCode('XMAS')}
+                        onClick={() => applyCouponCode('SPECS27')}
                         className="font-extrabold text-[#7F1D1D] underline hover:text-[#0B2E22] cursor-pointer"
                       >
-                        XMAS
+                        SPECS27
                       </button>
-                      <span className="text-neutral-400">(10% off on ₹2,499+)</span>
+                      <span className="text-neutral-400">(Flat 10% off above ₹1,999)</span>
                     </div>
                   </form>
                 )}

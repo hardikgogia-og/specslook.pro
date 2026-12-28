@@ -84,12 +84,12 @@ function getAdminMailList(): string[] {
 
 const DEFAULT_COUPONS = [
   {
-    code: 'XMAS',
+    code: 'SPECS27',
     discountType: 'percentage',
     discountValue: 10,
-    minOrderValue: 2499,
+    minOrderValue: 1999,
     isActive: true,
-    expiryDate: '2026-12-31'
+    expiryDate: '2027-12-31'
   },
   {
     code: 'WELCOME500',

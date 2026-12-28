@@ -77,10 +77,10 @@ export const Navbar: React.FC = () => {
           <div className="inline-flex items-center gap-6 px-4">
             <span className="inline-flex items-center gap-1.5 text-emerald-400 font-bold">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              ACTIVE OFFER:
+              NEW YEAR SALE:
             </span>
             <span className="text-white">
-              USE CODE: <strong className="text-emerald-400 font-extrabold tracking-wider">XMAS</strong> (10% OFF ON ORDERS ₹2,499+)
+              USE CODE: <strong className="text-emerald-400 font-extrabold tracking-wider">SPECS27</strong> (FLAT 10% OFF ON ORDERS ABOVE ₹1,999)
             </span>
             <span className="text-neutral-600">•</span>
             <span className="text-neutral-300">
@@ -100,10 +100,10 @@ export const Navbar: React.FC = () => {
           <div className="inline-flex items-center gap-6 px-4">
             <span className="inline-flex items-center gap-1.5 text-emerald-400 font-bold">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              ACTIVE OFFER:
+              NEW YEAR SALE:
             </span>
             <span className="text-white">
-              USE CODE: <strong className="text-emerald-400 font-extrabold tracking-wider">XMAS</strong> (10% OFF ON ORDERS ₹2,499+)
+              USE CODE: <strong className="text-emerald-400 font-extrabold tracking-wider">SPECS27</strong> (FLAT 10% OFF ON ORDERS ABOVE ₹1,999)
             </span>
             <span className="text-neutral-600">•</span>
             <span className="text-neutral-300">

@@ -1702,7 +1702,7 @@ app.post([
       const subtotal = items.reduce((sum: number, i: any) => sum + (i.price * i.quantity), 0);
       const couponCode = String(rawBody.couponCode || '').trim().toUpperCase();
       let discount = Number(rawBody.couponDiscount) || 0;
-      if (!discount && couponCode === 'XMAS' && subtotal >= 2499) discount = Math.round(subtotal * 0.1);
+      if (!discount && couponCode === 'SPECS27' && subtotal >= 1999) discount = Math.round(subtotal * 0.1);
       else if (!discount && couponCode === 'WELCOME500' && subtotal >= 2499) discount = 500;
       discount = Math.min(subtotal, Math.max(0, discount));
       const shippingFee = subtotal >= 999 ? 0 : 199;
@@ -2490,7 +2490,7 @@ app.post(['/api/coupons/apply', '/coupons/apply'], (req: Request, res: Response)
 
   const coupon = dbService.getCouponByCode(code);
   if (!coupon) {
-    return res.status(404).json({ error: 'Invalid coupon code. Try XMAS for 10% off on orders ₹2,499+' });
+    return res.status(404).json({ error: 'Invalid coupon code. Try SPECS27 for Flat 10% off on orders above ₹1,999' });
   }
 
   if (!coupon.isActive) {

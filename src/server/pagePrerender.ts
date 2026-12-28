@@ -575,7 +575,7 @@ export function renderHomeHtml(baseHtml: string, products: Product[]): string {
           <article class="pb-1">
             <h4 class="font-bold text-sm text-neutral-900 mb-1">What are Specslook's shipping, returns, and pre-booking policies?</h4>
             <p class="text-neutral-600 leading-relaxed">
-              Specslook offers complimentary express insured shipping on every order above &#8377;999 across India (2-4 days delivery) and 7-day free doorstep returns. Sold-out frames can be pre-booked online at full payment with a fixed restock and dispatch date. Active public offer: code <strong>XMAS</strong> gives 10% off on orders of &#8377;2,499 and above.
+              Specslook offers complimentary express insured shipping on every order above &#8377;999 across India (2-4 days delivery) and 7-day free doorstep returns. Sold-out frames can be pre-booked online at full payment with a fixed restock and dispatch date. Active public offer (NEW YEAR SALE): code <strong>SPECS27</strong> gives flat 10% off on orders above &#8377;1,999.
             </p>
           </article>
         </div>

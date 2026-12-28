@@ -1158,7 +1158,7 @@ export const CheckoutView: React.FC = () => {
                       type="text"
                       value={couponInput}
                       onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                      placeholder="Discount Code (e.g. XMAS)"
+                      placeholder="Discount Code (e.g. SPECS27)"
                       className="flex-1 text-xs p-2.5 border border-neutral-300 focus:outline-none focus:border-neutral-900 font-medium uppercase"
                     />
                     <button

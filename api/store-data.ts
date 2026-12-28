@@ -80,13 +80,13 @@ const defaultCategories = [
 
 const defaultCoupons = [
   {
-    id: 'coup-xmas',
-    code: 'XMAS',
+    id: 'coup-newyear',
+    code: 'SPECS27',
     discountType: 'percentage',
     discountValue: 10,
-    minOrderValue: 2499,
+    minOrderValue: 1999,
     isActive: true,
-    expiryDate: '2026-12-31',
+    expiryDate: '2027-12-31',
     usageCount: 0
   },
   {
@@ -393,7 +393,7 @@ export default async function handler(req: any, res: any) {
 
       const coupon = mergedCoupons.find(c => String(c?.code || '').trim().toUpperCase() === code);
       if (!coupon) {
-        return sendJson(res, 404, { error: 'Invalid coupon code. Try XMAS for 10% off on orders ₹2,499+' });
+        return sendJson(res, 404, { error: 'Invalid coupon code. Try SPECS27 for Flat 10% off on orders above ₹1,999' });
       }
 
       if (coupon.isActive === false) {

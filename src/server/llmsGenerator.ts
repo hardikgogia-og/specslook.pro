@@ -47,7 +47,7 @@ export function generateLlmsTxt(products: Product[], allReviews: Review[] = []):
     '- **Returns:** 7-day hassle-free doorstep returns and exchanges.',
     '- **Warranty:** 1-year comprehensive craftsmanship & optical warranty.',
     '- **Pre-Booking:** Sold-out eyewear frames can be pre-booked online at full payment with a fixed restock and dispatch date.',
-    '- **Active Public Offer:** Coupon code `XMAS` gives 10% off on orders of ₹2,499 and above.',
+    '- **Active Public Offer:** NEW YEAR SALE — Coupon code `SPECS27` gives flat 10% off on orders above ₹1,999.',
     '- **Lenses Offered:** Standard anti-reflective, SL BluPro UV blue-light blocking (+₹499), and SpecPolar™ high-definition polarized lenses.',
     `- **Indexed Catalog:** ${products.length} eyewear products with ${totalReviews} published verified customer review entries.`,
     '',
