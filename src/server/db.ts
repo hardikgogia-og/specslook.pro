@@ -1542,13 +1542,24 @@ class DatabaseService {
     return order;
   }
 
-  public updateOrderStatus(id: string, newStatus: OrderStatus, courierName?: string, trackingNumber?: string, note?: string): Order | null {
+  public updateOrderStatus(
+    id: string,
+    newStatus: OrderStatus,
+    courierName?: string,
+    trackingNumber?: string,
+    note?: string,
+    estimatedDeliveryDate?: string
+  ): Order | null {
     const order = this.data.orders.find(o => o.id === id || o.orderNumber === id);
     if (!order) return null;
 
     order.orderStatus = newStatus;
     if (courierName) order.courierName = courierName;
     if (trackingNumber) order.trackingNumber = trackingNumber;
+    if (estimatedDeliveryDate !== undefined) {
+      const cleanDate = String(estimatedDeliveryDate).trim().slice(0, 40);
+      order.estimatedDeliveryDate = cleanDate || undefined;
+    }
 
     if (newStatus === 'Delivered' && order.paymentMethod === 'cod') {
       order.paymentStatus = 'Paid';

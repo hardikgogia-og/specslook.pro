@@ -435,6 +435,7 @@ export interface Order {
   trackingNumber?: string;
   trackingUrl?: string;
   estimatedDeliveryDate?: string;
+  hasCustomDeliveryDate?: boolean;
   timeline: OrderTimeline[];
   notes?: string;
   prescription?: PrescriptionSubmission;

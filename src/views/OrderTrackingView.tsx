@@ -26,24 +26,19 @@ import { auth, db } from '../lib/firebase.ts';
 import { indexOrderPhone, lookupOrderIdsByPhone } from '../lib/firestoreStore.ts';
 import { Order, OrderStatus, OrderItem, OrderTimeline } from '../types.ts';
 import { useStore } from '../context/StoreContext.tsx';
-import { formatEstimatedDeliveryDate, formatRestockDate, normalizePhoneDigits, parseDateLocal } from '../utils/preBook.ts';
-
-function formatCustomDeliveryDate(raw?: string): string | null {
-  const val = String(raw || '').trim();
-  if (!val) return null;
-  if (val.toLowerCase().includes('dispatches')) return val;
-  const parsed = parseDateLocal(val);
-  return parsed ? formatRestockDate(parsed) : val;
-}
+import { formatDisplayDeliveryDate, formatEstimatedDeliveryDate, normalizePhoneDigits } from '../utils/preBook.ts';
 
 function getDisplayEstimatedDelivery(order: Order): string {
+  const existing = String(order.estimatedDeliveryDate || '').trim();
+  if (order.hasCustomDeliveryDate && existing) {
+    return formatDisplayDeliveryDate(existing) || existing;
+  }
   const preBookItem = (order.items || []).find((it) => it.isPreBook || it.restockDate);
   if (preBookItem?.restockDate) {
     return `Dispatches ${preBookItem.restockDate}`;
   }
-  const existing = String(order.estimatedDeliveryDate || '').trim();
   if (existing) {
-    return formatCustomDeliveryDate(existing) || existing;
+    return formatDisplayDeliveryDate(existing) || existing;
   }
   if (order.createdAt) {
     return formatEstimatedDeliveryDate(order.createdAt);
@@ -75,7 +70,11 @@ function formatFirestoreDocToOrder(docId: string, fsData: any): Order {
     }
   }
 
-  const estDate = formatCustomDeliveryDate(fsData.estimatedDeliveryDate) || formatEstimatedDeliveryDate(createdIso);
+  const rawCustomEst = String(fsData.estimatedDeliveryDate || '').trim();
+  const hasCustomDeliveryDate = Boolean(rawCustomEst);
+  const estDate = hasCustomDeliveryDate
+    ? (formatDisplayDeliveryDate(rawCustomEst) || rawCustomEst)
+    : formatEstimatedDeliveryDate(createdIso);
 
   const courierName = fsData.courier || (statusStr === 'shipped' ? 'BlueDart Air Express' : undefined);
   const trackingNumber = fsData.tracking || undefined;
@@ -180,6 +179,7 @@ function formatFirestoreDocToOrder(docId: string, fsData: any): Order {
     trackingNumber,
     trackingUrl,
     estimatedDeliveryDate: estDate,
+    hasCustomDeliveryDate,
     timeline
   };
 }
@@ -479,7 +479,9 @@ export const OrderTrackingView: React.FC = () => {
                   </div>
 
                   <div className="text-left sm:text-right">
-                    <div className="text-[11px] text-neutral-400 uppercase font-bold">Estimated Delivery</div>
+                    <div className="text-[11px] text-neutral-400 uppercase font-bold">
+                      {order.hasCustomDeliveryDate ? 'Scheduled Delivery Date' : 'Estimated Delivery'}
+                    </div>
                     <div className="text-sm font-extrabold text-neutral-900 flex items-center sm:justify-end gap-1.5 mt-0.5">
                       <Calendar className="w-4 h-4 text-red-600" />
                       <span>{displayEstimatedDelivery}</span>

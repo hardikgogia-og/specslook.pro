@@ -583,10 +583,23 @@ export async function updateFirestoreOrderStatus(
       courier: clampStr(updates.courier, 100),
       tracking: clampStr(updates.tracking, 100),
     };
-    if (updates.estimatedDeliveryDate !== undefined && updates.estimatedDeliveryDate.trim()) {
+    if (updates.estimatedDeliveryDate !== undefined) {
       payload.estimatedDeliveryDate = clampStr(updates.estimatedDeliveryDate, 40);
     }
     await updateDoc(doc(db, 'orders', orderDocId), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `orders/${orderDocId}`);
+  }
+}
+
+export async function updateFirestoreOrderDeliveryDate(
+  orderDocId: string,
+  estimatedDeliveryDate: string
+): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'orders', orderDocId), {
+      estimatedDeliveryDate: clampStr(estimatedDeliveryDate, 40),
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `orders/${orderDocId}`);
   }

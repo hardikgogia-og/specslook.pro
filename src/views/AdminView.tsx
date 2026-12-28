@@ -65,6 +65,7 @@ import {
   fetchRecentEyeTests,
   fetchRecentCustomers,
   updateFirestoreOrderStatus,
+  updateFirestoreOrderDeliveryDate,
   updateFirestoreEyeTestStatus,
   backfillOrderPhoneIndex,
   type FirestoreOrderRecord,
@@ -72,6 +73,11 @@ import {
   type FirestoreCustomerRecord,
   type FirestoreEyeTestRecord
 } from '../lib/firestoreStore.ts';
+import {
+  addDaysToIso,
+  formatDisplayDeliveryDate,
+  toDateInputValue
+} from '../utils/preBook.ts';
 
 function formatFsTimestamp(val: any): string {
   if (!val) return 'Just now';
@@ -142,11 +148,13 @@ export const AdminView: React.FC = () => {
   const [fsOrdersError, setFsOrdersError] = useState('');
   const [fsOrderPayFilter, setFsOrderPayFilter] = useState<'all' | 'paid' | 'pending' | 'failed'>('all');
 
-  // Inline Order Status & Shipping Editor States
+  // Inline Order Status, Shipping & Delivery Date Editor States
   const [inlineUpdatingOrderId, setInlineUpdatingOrderId] = useState<string | null>(null);
   const [inlineShipDrafts, setInlineShipDrafts] = useState<
     Record<string, { courier: string; tracking: string }>
   >({});
+  const [inlineDeliveryDrafts, setInlineDeliveryDrafts] = useState<Record<string, string>>({});
+  const [inlineUpdatingDeliveryId, setInlineUpdatingDeliveryId] = useState<string | null>(null);
 
   // Firestore Home Eye Tests (fetched ONLY when eye-tests tab is clicked)
   const [fsEyeTests, setFsEyeTests] = useState<FirestoreEyeTestRecord[]>([]);
@@ -596,6 +604,7 @@ export const AdminView: React.FC = () => {
             status: ((o.orderStatus?.toLowerCase() === 'confirmed' || o.orderStatus?.toLowerCase() === 'processing') ? 'processing' : (o.orderStatus?.toLowerCase() || 'processing')) as any,
             courier: o.courierName || '',
             tracking: o.trackingNumber || '',
+            estimatedDeliveryDate: o.estimatedDeliveryDate || undefined,
             createdAt: o.createdAt || new Date()
           }));
         });
@@ -704,7 +713,85 @@ export const AdminView: React.FC = () => {
     setFsNewStatus(ord.status || 'processing');
     setFsCourier(ord.courier || '');
     setFsTracking(ord.tracking || '');
-    setFsEstimatedDelivery(ord.estimatedDeliveryDate || '');
+    setFsEstimatedDelivery(toDateInputValue(ord.estimatedDeliveryDate) || ord.estimatedDeliveryDate || '');
+  };
+
+  const handleOpenInlineDelivery = (ord: FirestoreOrderRecord) => {
+    const existingIso = toDateInputValue(ord.estimatedDeliveryDate);
+    setInlineDeliveryDrafts((prev) => ({
+      ...prev,
+      [ord.docId]: existingIso || addDaysToIso(undefined, 7)
+    }));
+  };
+
+  const handleSaveInlineDelivery = async (ord: FirestoreOrderRecord, overrideValue?: string) => {
+    const rawVal = overrideValue !== undefined ? overrideValue : (inlineDeliveryDrafts[ord.docId] ?? '');
+    const cleanDate = String(rawVal || '').trim().slice(0, 40);
+    const previousDate = ord.estimatedDeliveryDate;
+
+    // Optimistic UI update
+    setFsOrders((prev) =>
+      prev.map((o) =>
+        o.docId === ord.docId
+          ? { ...o, estimatedDeliveryDate: cleanDate || undefined }
+          : o
+      )
+    );
+
+    setInlineUpdatingDeliveryId(ord.docId);
+    try {
+      let savedToFirestore = false;
+      if (firebaseUser) {
+        await updateFirestoreOrderDeliveryDate(ord.docId, cleanDate);
+        savedToFirestore = true;
+      }
+
+      await fetch('/api/orders', {
+        method: 'PUT',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderId: ord.docId,
+          status: ord.status,
+          previousStatus: ord.status,
+          courier: ord.courier || '',
+          tracking: ord.tracking || '',
+          estimatedDeliveryDate: cleanDate
+        })
+      }).catch(() => null);
+
+      setInlineDeliveryDrafts((prev) => {
+        const copy = { ...prev };
+        delete copy[ord.docId];
+        return copy;
+      });
+
+      if (!savedToFirestore) {
+        showToast(
+          cleanDate
+            ? `Delivery date updated locally (${formatDisplayDeliveryDate(cleanDate)}). Click "Connect Google" above to sync to Cloud Firestore & live tracking.`
+            : 'Delivery date cleared locally. Connect Google above to sync to Cloud Firestore.',
+          'info'
+        );
+      } else {
+        showToast(
+          cleanDate
+            ? `Delivery date for ${ord.txnid} set to ${formatDisplayDeliveryDate(cleanDate)} in Google DB & synced to tracking.`
+            : `Custom delivery date cleared for ${ord.txnid} in Google DB.`,
+          'success'
+        );
+      }
+    } catch (err: any) {
+      // Revert optimistic update on failure
+      setFsOrders((prev) =>
+        prev.map((o) =>
+          o.docId === ord.docId ? { ...o, estimatedDeliveryDate: previousDate } : o
+        )
+      );
+      showToast(err?.message || 'Failed to save delivery date to Google Database', 'error');
+    } finally {
+      setInlineUpdatingDeliveryId(null);
+    }
   };
 
   const handleSyncPhoneIndex = async () => {
@@ -852,7 +939,7 @@ export const AdminView: React.FC = () => {
 
     const courier = fsCourier.trim();
     const tracking = fsTracking.trim();
-    const estimatedDeliveryDate = fsEstimatedDelivery.trim();
+    const estimatedDeliveryDate = fsEstimatedDelivery.trim().slice(0, 40);
 
     // Optimistic UI update
     setFsOrders((prev) =>
@@ -863,7 +950,7 @@ export const AdminView: React.FC = () => {
               status: fsNewStatus,
               courier,
               tracking,
-              ...(estimatedDeliveryDate ? { estimatedDeliveryDate } : {})
+              estimatedDeliveryDate: estimatedDeliveryDate || undefined
             }
           : o
       )
@@ -876,8 +963,8 @@ export const AdminView: React.FC = () => {
           status: fsNewStatus,
           courier,
           tracking,
-          ...(estimatedDeliveryDate ? { estimatedDeliveryDate } : {})
-        }).catch((e) => console.warn('Firestore modal update note:', e));
+          estimatedDeliveryDate
+        });
       }
       await fetch('/api/orders', {
         method: 'PUT',
@@ -888,10 +975,15 @@ export const AdminView: React.FC = () => {
           status: fsNewStatus,
           previousStatus: fsStatusTarget.status,
           courier,
-          tracking
+          tracking,
+          estimatedDeliveryDate
         })
       }).catch(() => null);
-      showToast(`Order ${fsStatusTarget.txnid} updated to ${fsNewStatus}`);
+      showToast(
+        firebaseUser
+          ? `Order ${fsStatusTarget.txnid} updated in Google DB & synced to tracking`
+          : `Order ${fsStatusTarget.txnid} updated to ${fsNewStatus}`
+      );
       setFsStatusTarget(null);
     } catch (err: any) {
       showToast(err?.message || 'Failed to update order status', 'error');
@@ -1817,6 +1909,7 @@ export const AdminView: React.FC = () => {
                       <th className="py-3 px-4">Items</th>
                       <th className="py-3 px-4">Total</th>
                       <th className="py-3 px-4">Payment</th>
+                      <th className="py-3 px-4">Delivery Date</th>
                       <th className="py-3 px-4">Status</th>
                     </tr>
                   </thead>
@@ -1824,6 +1917,9 @@ export const AdminView: React.FC = () => {
                     {fsOrders.slice(0, 5).map((order) => {
                       const shipDraft = inlineShipDrafts[order.docId];
                       const isRowUpdating = inlineUpdatingOrderId === order.docId;
+                      const deliveryDraft = inlineDeliveryDrafts[order.docId];
+                      const isDeliverySaving = inlineUpdatingDeliveryId === order.docId;
+                      const formattedDelivery = formatDisplayDeliveryDate(order.estimatedDeliveryDate);
                       return (
                         <tr key={order.docId} className="hover:bg-neutral-50 align-top">
                           <td className="py-3 px-4 font-mono font-bold text-neutral-900">{order.txnid}</td>
@@ -1843,6 +1939,83 @@ export const AdminView: React.FC = () => {
                             }`}>
                               {order.payStatus}
                             </span>
+                          </td>
+                          <td className="py-3 px-4 space-y-1.5 min-w-[175px]">
+                            {deliveryDraft !== undefined ? (
+                              <div className="flex flex-col gap-1.5 bg-neutral-50 border border-neutral-200 p-2 rounded-xs">
+                                <input
+                                  type="date"
+                                  aria-label={`Set delivery date for ${order.txnid}`}
+                                  value={deliveryDraft}
+                                  onChange={(e) =>
+                                    setInlineDeliveryDrafts((prev) => ({
+                                      ...prev,
+                                      [order.docId]: e.target.value
+                                    }))
+                                  }
+                                  className="text-[11px] px-2 py-1 border border-neutral-300 bg-white font-medium text-neutral-900"
+                                />
+                                <div className="flex gap-1">
+                                  <button
+                                    type="button"
+                                    disabled={isDeliverySaving}
+                                    onClick={() => handleSaveInlineDelivery(order)}
+                                    className="flex-1 bg-neutral-900 hover:bg-red-600 text-white text-[10px] font-bold py-1 px-2 uppercase rounded-xs cursor-pointer"
+                                  >
+                                    {isDeliverySaving ? 'Saving...' : 'Save'}
+                                  </button>
+                                  {order.estimatedDeliveryDate && (
+                                    <button
+                                      type="button"
+                                      disabled={isDeliverySaving}
+                                      onClick={() => handleSaveInlineDelivery(order, '')}
+                                      className="px-2 py-1 text-[10px] border border-red-200 bg-red-50 text-red-700 font-bold rounded-xs cursor-pointer"
+                                    >
+                                      Clear
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setInlineDeliveryDrafts((prev) => {
+                                        const c = { ...prev };
+                                        delete c[order.docId];
+                                        return c;
+                                      })
+                                    }
+                                    className="px-2 py-1 text-[10px] border border-neutral-300 bg-white text-neutral-600 rounded-xs cursor-pointer"
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="space-y-1">
+                                <div className={`text-[11px] font-bold flex items-center gap-1 ${
+                                  formattedDelivery ? 'text-neutral-900' : 'text-neutral-400'
+                                }`}>
+                                  <Calendar className={`w-3.5 h-3.5 shrink-0 ${formattedDelivery ? 'text-red-600' : 'text-neutral-400'}`} />
+                                  <span>{formattedDelivery || 'Auto (+7 days)'}</span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenInlineDelivery(order)}
+                                    className="text-[10px] font-extrabold uppercase tracking-wider text-red-600 hover:text-neutral-900 cursor-pointer"
+                                  >
+                                    {formattedDelivery ? 'Change Date' : '+ Add Date'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => navigateTo('tracking', { query: order.txnid })}
+                                    className="text-[10px] font-bold text-neutral-500 hover:text-neutral-900 inline-flex items-center gap-0.5 cursor-pointer"
+                                  >
+                                    <span>Track</span>
+                                    <ExternalLink className="w-2.5 h-2.5" />
+                                  </button>
+                                </div>
+                              </div>
+                            )}
                           </td>
                           <td className="py-3 px-4 space-y-1.5">
                             <select
@@ -1917,7 +2090,7 @@ export const AdminView: React.FC = () => {
                     })}
                     {fsOrders.length === 0 && (
                       <tr>
-                        <td colSpan={6} className="py-8 text-center text-neutral-400">
+                        <td colSpan={7} className="py-8 text-center text-neutral-400">
                           {fsOrdersLoading ? 'Loading Firestore orders...' : 'No orders synced yet.'}
                         </td>
                       </tr>
@@ -2353,6 +2526,7 @@ export const AdminView: React.FC = () => {
                     <th className="py-3 px-4">Optical Rx (OD / OS / PD)</th>
                     <th className="py-3 px-4">Total</th>
                     <th className="py-3 px-4">Payment</th>
+                    <th className="py-3 px-4">Delivery Date</th>
                     <th className="py-3 px-4">Fulfillment</th>
                     <th className="py-3 px-4 text-right">Process</th>
                   </tr>
@@ -2363,6 +2537,9 @@ export const AdminView: React.FC = () => {
                     const hasPhoto = rxItems.some((it) => Boolean(it.rx?.rxPhoto || it.rx?.rxUrl));
                     const shipDraft = inlineShipDrafts[ord.docId];
                     const isRowUpdating = inlineUpdatingOrderId === ord.docId;
+                    const deliveryDraft = inlineDeliveryDrafts[ord.docId];
+                    const isDeliverySaving = inlineUpdatingDeliveryId === ord.docId;
+                    const formattedDelivery = formatDisplayDeliveryDate(ord.estimatedDeliveryDate);
 
                     return (
                       <tr key={ord.docId} className="hover:bg-neutral-50 align-top">
@@ -2371,12 +2548,6 @@ export const AdminView: React.FC = () => {
                           <div className="text-[10px] text-neutral-400 mt-0.5">
                             {formatFsTimestamp(ord.createdAt)}
                           </div>
-                          {ord.estimatedDeliveryDate && (
-                            <div className="text-[10px] font-bold text-red-600 mt-0.5 flex items-center gap-1">
-                              <Calendar className="w-3 h-3 shrink-0" />
-                              <span>Est: {ord.estimatedDeliveryDate}</span>
-                            </div>
-                          )}
                         </td>
                         <td className="py-3 px-4">
                           <div className="font-bold text-neutral-900">{ord.custName}</div>
@@ -2443,6 +2614,106 @@ export const AdminView: React.FC = () => {
                           }`}>
                             {ord.payStatus}
                           </span>
+                        </td>
+                        <td className="py-3 px-4 space-y-1.5 min-w-[195px]">
+                          {deliveryDraft !== undefined ? (
+                            <div className="bg-neutral-50 border border-neutral-200 p-2 rounded-xs space-y-1.5">
+                              <input
+                                type="date"
+                                aria-label={`Delivery date for ${ord.txnid}`}
+                                value={deliveryDraft}
+                                onChange={(e) =>
+                                  setInlineDeliveryDrafts((prev) => ({
+                                    ...prev,
+                                    [ord.docId]: e.target.value
+                                  }))
+                                }
+                                className="w-full text-[11px] px-2 py-1 border border-neutral-300 bg-white font-medium text-neutral-900"
+                              />
+                              <div className="flex items-center gap-1">
+                                {[3, 5, 7].map((daysOffset) => (
+                                  <button
+                                    key={daysOffset}
+                                    type="button"
+                                    onClick={() =>
+                                      setInlineDeliveryDrafts((prev) => ({
+                                        ...prev,
+                                        [ord.docId]: addDaysToIso(undefined, daysOffset)
+                                      }))
+                                    }
+                                    className="px-1.5 py-0.5 text-[10px] font-bold bg-white hover:bg-neutral-900 hover:text-white border border-neutral-300 rounded-xs cursor-pointer"
+                                  >
+                                    +{daysOffset}d
+                                  </button>
+                                ))}
+                              </div>
+                              <div className="flex gap-1">
+                                <button
+                                  type="button"
+                                  disabled={isDeliverySaving}
+                                  onClick={() => handleSaveInlineDelivery(ord)}
+                                  className="flex-1 bg-neutral-900 hover:bg-red-600 text-white text-[10px] font-bold py-1 px-2 uppercase rounded-xs cursor-pointer flex items-center justify-center gap-1"
+                                >
+                                  {isDeliverySaving && <Loader2 className="w-3 h-3 animate-spin" />}
+                                  <span>{isDeliverySaving ? 'Saving...' : 'Save'}</span>
+                                </button>
+                                {ord.estimatedDeliveryDate && (
+                                  <button
+                                    type="button"
+                                    disabled={isDeliverySaving}
+                                    onClick={() => handleSaveInlineDelivery(ord, '')}
+                                    className="px-2 py-1 text-[10px] border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 font-bold rounded-xs cursor-pointer"
+                                  >
+                                    Clear
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setInlineDeliveryDrafts((prev) => {
+                                      const c = { ...prev };
+                                      delete c[ord.docId];
+                                      return c;
+                                    })
+                                  }
+                                  className="px-2 py-1 text-[10px] border border-neutral-300 bg-white text-neutral-600 rounded-xs cursor-pointer"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="space-y-1.5">
+                              <div className="flex items-center gap-1.5">
+                                <Calendar className={`w-3.5 h-3.5 shrink-0 ${formattedDelivery ? 'text-red-600' : 'text-neutral-400'}`} />
+                                <span className={`text-[11px] font-bold ${formattedDelivery ? 'text-neutral-900' : 'text-neutral-400'}`}>
+                                  {formattedDelivery || 'Auto (+7 days)'}
+                                </span>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenInlineDelivery(ord)}
+                                  className={`px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-xs border cursor-pointer transition-colors ${
+                                    formattedDelivery
+                                      ? 'bg-neutral-100 hover:bg-neutral-900 text-neutral-800 hover:text-white border-neutral-300'
+                                      : 'bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border-red-200'
+                                  }`}
+                                >
+                                  {formattedDelivery ? 'Change Date' : '+ Add Date'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => navigateTo('tracking', { query: ord.txnid })}
+                                  title="Verify live on customer Order Tracking page"
+                                  className="px-2 py-0.5 text-[10px] font-bold text-neutral-600 hover:text-neutral-950 bg-white border border-neutral-200 rounded-xs inline-flex items-center gap-1 cursor-pointer"
+                                >
+                                  <span>Track</span>
+                                  <ExternalLink className="w-2.5 h-2.5" />
+                                </button>
+                              </div>
+                            </div>
+                          )}
                         </td>
                         <td className="py-3 px-4 space-y-1.5">
                           <div className="flex items-center gap-1.5">
@@ -2544,7 +2815,7 @@ export const AdminView: React.FC = () => {
                   })}
                   {filteredFsOrders.length === 0 && (
                     <tr>
-                      <td colSpan={8} className="py-10 text-center text-neutral-400">
+                      <td colSpan={9} className="py-10 text-center text-neutral-400">
                         {fsOrdersLoading ? 'Loading Firestore orders...' : 'No orders matching your filters.'}
                       </td>
                     </tr>
@@ -3273,17 +3544,41 @@ export const AdminView: React.FC = () => {
               )}
 
               <div>
-                <label className="block font-semibold text-neutral-700 mb-1">
-                  Estimated Delivery Date
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block font-semibold text-neutral-700">
+                    Estimated Delivery Date (Google DB &amp; Live Tracking)
+                  </label>
+                  {fsEstimatedDelivery && (
+                    <button
+                      type="button"
+                      onClick={() => setFsEstimatedDelivery('')}
+                      className="text-[10px] font-bold uppercase text-red-600 hover:underline cursor-pointer"
+                    >
+                      Clear Date
+                    </button>
+                  )}
+                </div>
                 <input
                   type="date"
-                  value={/^\d{4}-\d{2}-\d{2}$/.test(fsEstimatedDelivery) ? fsEstimatedDelivery : ''}
+                  value={toDateInputValue(fsEstimatedDelivery)}
                   onChange={(e) => setFsEstimatedDelivery(e.target.value)}
                   className="w-full p-2.5 border border-neutral-300 font-medium text-neutral-900 bg-white"
                 />
-                <p className="text-[10px] text-neutral-500 mt-1">
-                  Leave empty to keep the automatic +7 calendar day estimate from order date.
+                <div className="flex items-center gap-1.5 mt-2">
+                  <span className="text-[10px] text-neutral-500 font-semibold">Quick set:</span>
+                  {[3, 5, 7, 10].map((daysOffset) => (
+                    <button
+                      key={daysOffset}
+                      type="button"
+                      onClick={() => setFsEstimatedDelivery(addDaysToIso(undefined, daysOffset))}
+                      className="px-2 py-0.5 text-[10px] font-bold bg-neutral-100 hover:bg-neutral-900 hover:text-white border border-neutral-200 rounded-xs cursor-pointer"
+                    >
+                      +{daysOffset} days
+                    </button>
+                  ))}
+                </div>
+                <p className="text-[10px] text-neutral-500 mt-1.5">
+                  Saves directly to Google Cloud Firestore and updates the customer&apos;s live tracking page in real time. Leave empty to use the automatic +7 day estimate.
                 </p>
               </div>
 

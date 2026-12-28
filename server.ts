@@ -1280,9 +1280,23 @@ app.get('/api/orders/track/:query', (req: Request, res: Response) => {
 
   matched.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
 
-  // Normalize estimatedDeliveryDate to createdAt + 7 days (e.g. 23rd -> 30th) unless pre-book dispatch note
+  // Preserve explicit estimatedDeliveryDate (formatting YYYY-MM-DD cleanly); otherwise default to createdAt + 7 days
   const normalized = matched.map(o => {
-    const hasPreBook = (o.items || []).some(it => it.isPreBook || String(o.estimatedDeliveryDate || '').toLowerCase().includes('dispatches on'));
+    const rawEst = String(o.estimatedDeliveryDate || '').trim();
+    if (rawEst) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(rawEst)) {
+        const parsed = new Date(`${rawEst}T12:00:00`);
+        if (!Number.isNaN(parsed.getTime())) {
+          return {
+            ...o,
+            hasCustomDeliveryDate: true,
+            estimatedDeliveryDate: parsed.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+          };
+        }
+      }
+      return { ...o, hasCustomDeliveryDate: true };
+    }
+    const hasPreBook = (o.items || []).some(it => it.isPreBook);
     if (hasPreBook || !o.createdAt) return o;
     const base = new Date(o.createdAt);
     if (Number.isNaN(base.getTime())) return o;
@@ -1321,14 +1335,21 @@ app.get('/api/orders/export/csv', requireAdminAuth, (req: Request, res: Response
 
 // Admin: Update Order Status (Pending -> Confirmed -> Processing -> Packed -> Shipped -> Out for Delivery -> Delivered / Cancelled / Delayed / On Hold)
 app.put('/api/orders/:id/status', requireAdminAuth, (req: Request, res: Response) => {
-  const { status, courierName, trackingNumber, note, reason } = req.body;
+  const { status, courierName, trackingNumber, note, reason, estimatedDeliveryDate } = req.body;
   if (!status) {
     return res.status(400).json({ error: 'Status is required' });
   }
 
   const existing = dbService.getOrderByIdOrNumber(req.params.id);
   const previousStatus = existing?.orderStatus;
-  const updated = dbService.updateOrderStatus(req.params.id, status, courierName, trackingNumber, note);
+  const updated = dbService.updateOrderStatus(
+    req.params.id,
+    status,
+    courierName,
+    trackingNumber,
+    note,
+    estimatedDeliveryDate !== undefined ? String(estimatedDeliveryDate).trim().slice(0, 40) : undefined
+  );
   if (!updated) {
     return res.status(404).json({ error: 'Order not found' });
   }
@@ -1350,6 +1371,10 @@ app.put('/api/orders', requireAdminAuth, async (req: Request, res: Response) => 
   const newStatus = String(req.body?.status || req.body?.orderStatus || 'Processing').trim();
   const courier = String(req.body?.courier || req.body?.courierName || '').trim();
   const tracking = String(req.body?.tracking || req.body?.trackingNumber || '').trim();
+  const hasEstimatedDeliveryField = req.body?.estimatedDeliveryDate !== undefined;
+  const estimatedDeliveryDate = hasEstimatedDeliveryField
+    ? String(req.body.estimatedDeliveryDate ?? '').trim().slice(0, 40)
+    : undefined;
   const note = req.body?.note ? String(req.body.note).slice(0, 500) : undefined;
   const reason = req.body?.reason ? String(req.body.reason).slice(0, 500) : undefined;
 
@@ -1373,7 +1398,14 @@ app.put('/api/orders', requireAdminAuth, async (req: Request, res: Response) => 
   };
   const mappedLocalStatus = statusMap[newStatus.toLowerCase()] || undefined;
   const updatedLocal = localOrder && mappedLocalStatus
-    ? dbService.updateOrderStatus(localOrder.id, mappedLocalStatus, courier || undefined, tracking || undefined, note)
+    ? dbService.updateOrderStatus(
+        localOrder.id,
+        mappedLocalStatus,
+        courier || undefined,
+        tracking || undefined,
+        note,
+        estimatedDeliveryDate
+      )
     : localOrder;
 
   const fsSnapshot = await fetchOrderFromFirestore(orderId);
@@ -1383,6 +1415,10 @@ app.put('/api/orders', requireAdminAuth, async (req: Request, res: Response) => 
         orderStatus: newStatus,
         courierName: courier || fsSnapshot.courierName,
         trackingNumber: tracking || fsSnapshot.trackingNumber,
+        estimatedDeliveryDate:
+          estimatedDeliveryDate !== undefined
+            ? (estimatedDeliveryDate || undefined)
+            : fsSnapshot.estimatedDeliveryDate,
       }
     : updatedLocal
       ? orderToEmailSnapshot(updatedLocal)
@@ -1398,7 +1434,14 @@ app.put('/api/orders', requireAdminAuth, async (req: Request, res: Response) => 
     }).catch((err) => console.warn('[server] Order PUT email note:', err));
   }
 
-  return res.json({ success: true, orderId, status: newStatus, courier, tracking });
+  return res.json({
+    success: true,
+    orderId,
+    status: newStatus,
+    courier,
+    tracking,
+    ...(hasEstimatedDeliveryField ? { estimatedDeliveryDate } : {}),
+  });
 });
 
 // Customer: Submit prescription details / book optometrist eye exam appointment post-checkout

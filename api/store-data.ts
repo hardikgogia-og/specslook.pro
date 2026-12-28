@@ -317,6 +317,7 @@ function formatFsOrderToOrder(docId: string, fields: any): any {
     trackingNumber: tracking || undefined,
     trackingUrl: trackingUrl || undefined,
     estimatedDeliveryDate: estDate,
+    hasCustomDeliveryDate: Boolean(rawCustomEst),
     timeline: [
       {
         status: 'Pending',
@@ -462,9 +463,22 @@ export default async function handler(req: any, res: any) {
     };
 
     const normalizeDeliveryDate = (o: any) => {
+      const estStr = String(o.estimatedDeliveryDate || '').trim();
+      if (estStr) {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(estStr)) {
+          const parsed = new Date(`${estStr}T12:00:00`);
+          if (!Number.isNaN(parsed.getTime())) {
+            return {
+              ...o,
+              hasCustomDeliveryDate: true,
+              estimatedDeliveryDate: parsed.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+            };
+          }
+        }
+        return { ...o, hasCustomDeliveryDate: true };
+      }
       const hasPreBook = Array.isArray(o.items) && o.items.some((it: any) => it?.isPreBook);
-      const estStr = String(o.estimatedDeliveryDate || '');
-      if (hasPreBook || estStr.toLowerCase().includes('dispatches on') || !o.createdAt) return o;
+      if (hasPreBook || !o.createdAt) return o;
       const base = new Date(o.createdAt);
       if (Number.isNaN(base.getTime())) return o;
       base.setHours(0, 0, 0, 0);
@@ -535,6 +549,10 @@ export default async function handler(req: any, res: any) {
       const newStatus = String(body.status || body.orderStatus || 'Processing').trim();
       const courier = String(body.courier || '').trim();
       const tracking = String(body.tracking || '').trim();
+      const hasEstimatedDeliveryField = body.estimatedDeliveryDate !== undefined;
+      const estimatedDeliveryDate = hasEstimatedDeliveryField
+        ? String(body.estimatedDeliveryDate ?? '').trim().slice(0, 40)
+        : undefined;
 
       if (orderId) {
         const existingLocal =
@@ -551,6 +569,12 @@ export default async function handler(req: any, res: any) {
           orderStatus: newStatus,
           courierName: courier || existing.courierName,
           trackingNumber: tracking || existing.trackingNumber,
+          ...(hasEstimatedDeliveryField
+            ? {
+                estimatedDeliveryDate: estimatedDeliveryDate || undefined,
+                hasCustomDeliveryDate: Boolean(estimatedDeliveryDate),
+              }
+            : {}),
           trackingUrl: tracking
             ? (courier.toLowerCase().includes('bluedart')
                 ? `https://www.bluedart.com/tracking?trackNumber=${encodeURIComponent(tracking)}`
@@ -561,7 +585,13 @@ export default async function handler(req: any, res: any) {
             {
               status: newStatus,
               timestamp: new Date().toISOString(),
-              note: courier ? `Updated shipping: ${courier} (${tracking})` : `Order status updated to ${newStatus}`
+              note: courier
+                ? `Updated shipping: ${courier} (${tracking})`
+                : hasEstimatedDeliveryField && (!previousStatus || previousStatus.toLowerCase() === newStatus.toLowerCase())
+                ? (estimatedDeliveryDate
+                    ? `Updated estimated delivery date to ${estimatedDeliveryDate}`
+                    : 'Cleared custom estimated delivery date')
+                : `Order status updated to ${newStatus}`
             }
           ]
         };
@@ -604,7 +634,8 @@ export default async function handler(req: any, res: any) {
         orderId,
         status: newStatus,
         courier,
-        tracking
+        tracking,
+        ...(hasEstimatedDeliveryField ? { estimatedDeliveryDate } : {}),
       });
     }
 

@@ -96,6 +96,32 @@ export function getEstimatedDeliveryIso(
   return toIsoDateString(getEstimatedDeliveryDate(createdAt, days));
 }
 
+export function formatDisplayDeliveryDate(raw?: string | Date | number | null): string | null {
+  if (!raw) return null;
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    if (trimmed.toLowerCase().includes('dispatches')) return trimmed;
+    const parsed = parseDateLocal(trimmed);
+    return parsed ? formatRestockDate(parsed) : trimmed;
+  }
+  const parsed = parseDateLocal(raw);
+  return parsed ? formatRestockDate(parsed) : null;
+}
+
+export function toDateInputValue(raw?: string | Date | number | null): string {
+  if (!raw) return '';
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+    const parsed = parseDateLocal(trimmed);
+    return parsed ? toIsoDateString(parsed) : '';
+  }
+  const parsed = parseDateLocal(raw);
+  return parsed ? toIsoDateString(parsed) : '';
+}
+
 export function normalizePhoneDigits(phone?: string | null): string {
   return String(phone || '').replace(/\D/g, '');
 }
