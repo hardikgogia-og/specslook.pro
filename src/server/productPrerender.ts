@@ -15,7 +15,7 @@ const SITE_DOMAIN = 'https://www.specslook.com';
 export function renderProductHtml(baseHtml: string, product: Product, providedReviews: Review[] = []): string {
   const canonicalUrl = `${SITE_DOMAIN}/product/${encodeURIComponent(product.slug)}/`;
   const pageTitle = `${product.name} | Specslook Eyewear`;
-  const rawDescription = product.shortDescription || product.description || `Shop ${product.name} handcrafted with Japanese titanium and Italian acetate. Complimentary shipping above ₹999 and 7-day doorstep returns across India.`;
+  const rawDescription = product.shortDescription || product.description || `Shop ${product.name} handcrafted with Japanese titanium and Italian acetate. Complimentary shipping above ₹999 and easy returns across India.`;
   const metaDescription = rawDescription.replace(/"/g, '&quot;').replace(/\n+/g, ' ').substring(0, 160);
 
   // Merge product reviews (ensuring all 6-in-1 verified reviews are always available for crawlers)
@@ -137,7 +137,7 @@ export function renderProductHtml(baseHtml: string, product: Product, providedRe
         returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
         merchantReturnDays: 7,
         returnMethod: 'https://schema.org/ReturnByMail',
-        returnFees: 'https://schema.org/FreeReturn'
+        returnFees: 'https://schema.org/ReturnShippingFees'
       }
     },
     aggregateRating: {
@@ -314,8 +314,8 @@ export function renderProductHtml(baseHtml: string, product: Product, providedRe
             ${product.specifications?.lensMaterial ? `<p><strong>Lens Material:</strong> ${escapeHtml(product.specifications.lensMaterial)}</p>` : ''}
             ${product.specifications?.uvProtection ? `<p><strong>UV Protection:</strong> ${escapeHtml(product.specifications.uvProtection)}</p>` : ''}
             <p><strong>Shipping:</strong> Complimentary Express Delivery Above &#8377;999 Across India (2-4 Days)</p>
-            <p><strong>Returns:</strong> 7-Day Free Doorstep Returns</p>
-            <p><strong>Warranty:</strong> 1-Year Comprehensive Manufacturer Warranty</p>
+            <p><strong>Returns:</strong> Easy Returns (subject to Specslook team inspection)</p>
+            <p><strong>Warranty:</strong> Up to 1-Year Manufacturing Defect Warranty (depending on product; physical damage excluded)</p>
           </div>
         </div>
       </div>

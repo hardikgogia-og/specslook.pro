@@ -231,7 +231,7 @@ export const ProductDetailView: React.FC = () => {
 
         updateSEO({
           title: `${found.name} | Specslook Eyewear`,
-          description: found.shortDescription || found.description || `Shop ${found.name} handcrafted with Japanese titanium & Italian acetate. Complimentary shipping above ₹999 & 7-day doorstep returns.`,
+          description: found.shortDescription || found.description || `Shop ${found.name} handcrafted with Japanese titanium & Italian acetate. Complimentary shipping above ₹999 & easy returns.`,
           canonicalPath: `/product/${found.slug}/`,
           ogImage: found.images?.[0],
           ogType: 'product',
@@ -300,7 +300,7 @@ export const ProductDetailView: React.FC = () => {
 
       updateSEO({
         title: `${product.name} | Specslook Eyewear`,
-        description: product.shortDescription || product.description || `Shop ${product.name} handcrafted with Japanese titanium & Italian acetate. Complimentary shipping above ₹999 & 7-day doorstep returns.`,
+        description: product.shortDescription || product.description || `Shop ${product.name} handcrafted with Japanese titanium & Italian acetate. Complimentary shipping above ₹999 & easy returns.`,
         canonicalPath: `/product/${product.slug}/`,
         ogImage: product.images?.[0],
         ogType: 'product',
@@ -1036,7 +1036,7 @@ export const ProductDetailView: React.FC = () => {
                     <span className="bg-emerald-600 text-white text-[9px] px-1.5 py-0.2 rounded-xs font-semibold">100% SECURE</span>
                   </div>
                   <div className="text-[11px] text-emerald-800">
-                    Fast, encrypted checkout with complimentary insured express shipping &amp; 7-day returns.
+                    Fast, encrypted checkout with complimentary insured express shipping &amp; easy returns.
                   </div>
                 </div>
               </div>
@@ -1112,15 +1112,15 @@ export const ProductDetailView: React.FC = () => {
             <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-xs flex items-start gap-3">
               <RotateCcw className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
               <div>
-                <span className="text-[11px] uppercase text-neutral-500 font-bold block">7-Day Easy Returns</span>
-                <span className="text-xs font-semibold text-neutral-900 mt-0.5 block">Doorstep pickup</span>
+                <span className="text-[11px] uppercase text-neutral-500 font-bold block">Easy Returns</span>
+                <span className="text-xs font-semibold text-neutral-900 mt-0.5 block">Subject to inspection</span>
               </div>
             </div>
             <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-xs flex items-start gap-3">
               <ShieldCheck className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
               <div>
-                <span className="text-[11px] uppercase text-neutral-500 font-bold block">Optical Warranty</span>
-                <span className="text-xs font-semibold text-neutral-900 mt-0.5 block">1-Year authenticity card</span>
+                <span className="text-[11px] uppercase text-neutral-500 font-bold block">Manufacturing Warranty</span>
+                <span className="text-xs font-semibold text-neutral-900 mt-0.5 block">Up to 1 year (product dependent)</span>
               </div>
             </div>
           </div>

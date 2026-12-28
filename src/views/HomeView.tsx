@@ -619,15 +619,15 @@ export const HomeView: React.FC = () => {
               </p>
             </div>
 
-            {/* Doorstep Trial */}
+            {/* Doorstep Eye Exam */}
             <div className="p-6 bg-neutral-950/90 border-t-2 border-[#00DF1D] rounded-xs space-y-2 backdrop-blur-xs">
               <div className="flex items-center gap-2 text-[#00DF1D] font-black text-sm uppercase tracking-wider">
                 <ShieldCheck className="w-4 h-4 text-[#00DF1D]" />
-                7-Day Free Returns
+                Doorstep Eye Test
               </div>
-              <h3 className="text-base font-black uppercase text-white">Risk-Free Guarantee</h3>
+              <h3 className="text-base font-black uppercase text-white">14-Point Digital Exam</h3>
               <p className="text-xs text-neutral-400 leading-relaxed">
-                If the size or fit isn't 100% comfortable, our courier will pick it up from your doorstep for free.
+                Certified optometrists bring Zeiss diagnostic equipment and 100+ frames straight to your home or office.
               </p>
             </div>
 
@@ -635,11 +635,11 @@ export const HomeView: React.FC = () => {
             <div className="p-6 bg-neutral-950/90 border-t-2 border-[#EA1D24] rounded-xs space-y-2 backdrop-blur-xs">
               <div className="flex items-center gap-2 text-[#EA1D24] font-black text-sm uppercase tracking-wider">
                 <Award className="w-4 h-4 text-[#EA1D24]" />
-                1-Year Warranty
+                Up to 1-Year Warranty
               </div>
               <h3 className="text-base font-black uppercase text-white">Certified Genuine</h3>
               <p className="text-xs text-neutral-400 leading-relaxed">
-                Each Specslook order includes an embossed case, microfiber cloth, and holographic warranty card.
+                Covers manufacturing defects depending on the product. Includes embossed case, microfiber cloth, and authenticity card.
               </p>
             </div>
           </div>

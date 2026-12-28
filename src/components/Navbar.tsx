@@ -91,7 +91,7 @@ export const Navbar: React.FC = () => {
               256-BIT ENCRYPTED SECURE CHECKOUT
             </span>
             <span className="text-neutral-600">•</span>
-            <span className="text-neutral-300">7-DAY FREE RETURNS &bull; ONLINE PREPAID</span>
+            <span className="text-neutral-300">EASY RETURNS &bull; ONLINE PREPAID</span>
             <span className="text-neutral-600">•</span>
             <span className="text-white">EYEGLASSES &amp; SUNGLASSES FOR MEN, WOMEN &amp; KIDS</span>
           </div>
@@ -114,7 +114,7 @@ export const Navbar: React.FC = () => {
               256-BIT ENCRYPTED SECURE CHECKOUT
             </span>
             <span className="text-neutral-600">•</span>
-            <span className="text-neutral-300">7-DAY FREE RETURNS &bull; ONLINE PREPAID</span>
+            <span className="text-neutral-300">EASY RETURNS &bull; ONLINE PREPAID</span>
             <span className="text-neutral-600">•</span>
             <span className="text-white">EYEGLASSES &amp; SUNGLASSES FOR MEN, WOMEN &amp; KIDS</span>
           </div>

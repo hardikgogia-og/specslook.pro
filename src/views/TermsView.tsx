@@ -55,13 +55,13 @@ export const TermsView: React.FC = () => {
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="p-4 bg-neutral-50 border border-neutral-200/80 rounded-xs">
             <ShieldCheck className="w-5 h-5 text-red-600 mb-2" />
-            <h4 className="font-bold text-xs uppercase tracking-wider text-neutral-900">1-Year Warranty</h4>
-            <p className="text-[11px] text-neutral-600 mt-1">Full coverage on manufacturing defects, frame plating, and hinges.</p>
+            <h4 className="font-bold text-xs uppercase tracking-wider text-neutral-900">Up to 1-Year Warranty</h4>
+            <p className="text-[11px] text-neutral-600 mt-1">Manufacturing defects only, depending on the product. Physical damage is not covered.</p>
           </div>
           <div className="p-4 bg-neutral-50 border border-neutral-200/80 rounded-xs">
             <RotateCcw className="w-5 h-5 text-red-600 mb-2" />
-            <h4 className="font-bold text-xs uppercase tracking-wider text-neutral-900">7-Day Returns</h4>
-            <p className="text-[11px] text-neutral-600 mt-1">Hassle-free exchange on unused frames and lens power accuracy guarantee.</p>
+            <h4 className="font-bold text-xs uppercase tracking-wider text-neutral-900">Easy Returns</h4>
+            <p className="text-[11px] text-neutral-600 mt-1">Eligible return requests subject to Specslook inspection and final team approval.</p>
           </div>
           <div className="p-4 bg-neutral-50 border border-neutral-200/80 rounded-xs">
             <Truck className="w-5 h-5 text-red-600 mb-2" />
@@ -170,17 +170,20 @@ export const TermsView: React.FC = () => {
         <section className="space-y-4 text-neutral-700 leading-relaxed border-t border-neutral-100 pt-8">
           <h2 className="text-xl sm:text-2xl font-black text-neutral-950 uppercase tracking-tight flex items-center gap-2.5">
             <span className="text-red-600 text-sm font-mono">06.</span>
-            <span>7-Day Return Policy & 1-Year Limited Warranty</span>
+            <span>Easy Return Policy &amp; Limited Manufacturing Warranty</span>
           </h2>
           <div className="space-y-3 text-sm text-neutral-600">
             <p>
-              <strong>7-Day Frame Return & Exchange:</strong> If you are not completely satisfied with the aesthetic fit, style, or comfort of your frame, you may initiate a return or exchange within 7 days of delivery. The item must be returned in unworn condition, in its original hardshell case, accompanied by the microfibre cleaning cloth and invoice.
+              <strong>Easy Returns &amp; Eligibility:</strong> Customers may initiate an Easy Return or exchange request for eligible non-custom items within 7 days of delivery. To qualify, the product must be completely unused, unworn, unaltered, and returned in its original hardshell case accompanied by the microfibre cleaning cloth, original tags, and invoice. Custom prescription lenses, clearance/promotional items, and products showing signs of wear or missing accessories are ineligible.
             </p>
             <p>
-              <strong>1-Year Manufacturer Warranty:</strong> All Specslook frames carry a comprehensive 12-month manufacturer warranty covering hinge breakage, soldering fractures, and plating peeling under normal usage. The warranty excludes accidental drops, vehicular crushing, deep lens scratching caused by abrasive fabrics, or chemical exposure.
+              <strong>Limited Warranty (Manufacturing Defects Only — Up to 1 Year):</strong> Specslook provides a limited warranty covering <strong>only verified manufacturing defects for up to 1 year depending on the specific product</strong> (actual warranty duration and coverage vary by frame model and category). <strong>Physical damage is strictly not covered</strong> under this warranty—including accidental drops, breakage, bending, crushing, frame warping from heat, deep lens scratches, chemical/perfume/sweat corrosion, improper handling, unauthorized third-party repairs, or normal wear and tear.
             </p>
             <p>
-              <strong>Refund Processing:</strong> Refunds for approved returns are credited back to your original payment source within 5 to 7 banking days upon receipt and inspection of the returned parcel.
+              <strong>Final Decision &amp; Specslook Team Discretion:</strong> All return, exchange, refund, and warranty requests undergo thorough physical quality inspection by the <strong>Specslook team</strong>. The <strong>final and binding decision</strong> on eligibility, defect classification, return acceptance, or replacement rests solely with the Specslook team. If any issue, usage mark, physical damage, missing component, or policy discrepancy is found during evaluation—or if Specslook determines the item does not meet return or warranty conditions—<strong>Specslook reserves the absolute right to reject the return or warranty claim at its sole discretion, and Specslook shall bear no liability, obligation, claim, or issues whatsoever in the event a return or warranty request is rejected.</strong>
+            </p>
+            <p>
+              <strong>Refund Processing:</strong> Refunds apply solely to return requests approved after physical inspection and final clearance by the Specslook team, and are credited back to the original payment source within 5 to 7 banking days.
             </p>
           </div>
         </section>

@@ -931,11 +931,11 @@ export const LensSelectionDrawer: React.FC<LensSelectionDrawerProps> = ({
               <div className="grid grid-cols-2 gap-2 text-[11px] text-neutral-600">
                 <div className="p-2.5 bg-neutral-50 border border-neutral-200 rounded-xs flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>1-Year Lens Coating Warranty</span>
+                  <span>Up to 1-Year Mfg. Defect Warranty</span>
                 </div>
                 <div className="p-2.5 bg-neutral-50 border border-neutral-200 rounded-xs flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>7-Day Hassle-Free Returns</span>
+                  <span>Easy Returns</span>
                 </div>
               </div>
             </div>

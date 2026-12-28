@@ -563,7 +563,7 @@ export function renderHomeHtml(baseHtml: string, products: Product[]): string {
           <article class="border-b border-neutral-100 pb-3">
             <h4 class="font-bold text-sm text-neutral-900 mb-1">What is the official website for Specslook?</h4>
             <p class="text-neutral-600 leading-relaxed">
-              The verified official website is <a href="https://www.specslook.com/" class="text-red-600 font-bold hover:underline">https://www.specslook.com</a>. Customers should always place orders directly through specslook.com to receive genuine frames backed by our 1-year craftsmanship warranty.
+              The verified official website is <a href="https://www.specslook.com/" class="text-red-600 font-bold hover:underline">https://www.specslook.com</a>. Customers should always place orders directly through specslook.com to receive genuine frames backed by our up to 1-year manufacturing-defect warranty (depending on the product).
             </p>
           </article>
           <article class="border-b border-neutral-100 pb-3">
@@ -575,7 +575,7 @@ export function renderHomeHtml(baseHtml: string, products: Product[]): string {
           <article class="pb-1">
             <h4 class="font-bold text-sm text-neutral-900 mb-1">What are Specslook's shipping, returns, and pre-booking policies?</h4>
             <p class="text-neutral-600 leading-relaxed">
-              Specslook offers complimentary express insured shipping on every order above &#8377;999 across India (2-4 days delivery) and 7-day free doorstep returns. Sold-out frames can be pre-booked online at full payment with a fixed restock and dispatch date. Active public offer (NEW YEAR SALE): code <strong>SPECS27</strong> gives flat 10% off on orders above &#8377;1,999.
+              Specslook offers complimentary express insured shipping on every order above &#8377;999 across India (2-4 days delivery) and easy returns subject to Specslook team inspection. Sold-out frames can be pre-booked online at full payment with a fixed restock and dispatch date. Active public offer (NEW YEAR SALE): code <strong>SPECS27</strong> gives flat 10% off on orders above &#8377;1,999.
             </p>
           </article>
         </div>
@@ -984,10 +984,10 @@ export function renderStaticPageHtml(
         <p>Welcome to Specslook. By placing an order, booking a home eye test, or accessing specslook.com, you agree to these Terms and Conditions.</p>
         <h3 class="font-bold text-neutral-900 text-base">1. Prescription Accuracy</h3>
         <p>All prescription lenses are fabricated to the precise measurements supplied by the customer or measured during our authorized home eye examination.</p>
-        <h3 class="font-bold text-neutral-900 text-base">2. 1-Year Craftsmanship Warranty</h3>
-        <p>Every Specslook titanium and acetate frame is backed by a 1-year warranty against manufacturing defects.</p>
-        <h3 class="font-bold text-neutral-900 text-base">3. Returns &amp; Exchanges</h3>
-        <p>Non-custom items can be returned within 7 days of delivery in pristine original packaging.</p>
+        <h3 class="font-bold text-neutral-900 text-base">2. Limited Warranty (Manufacturing Defects Only &mdash; Up to 1 Year)</h3>
+        <p>Every Specslook frame carries a limited warranty covering only manufacturing defects for up to 1 year depending on the product. Physical damage is not covered under any circumstances (including accidental drops, breakage, bending, crushing, lens scratches, misuse, or wear and tear).</p>
+        <h3 class="font-bold text-neutral-900 text-base">3. Easy Returns &amp; Final Team Decision</h3>
+        <p>Eligible unused non-custom items may be requested for Easy Returns within 7 days of delivery in pristine original packaging. All return and warranty requests undergo physical inspection, and the final decision rests solely with the Specslook team. Specslook reserves the absolute right to reject any return or claim if any issue or policy non-compliance is identified, with zero liability or issues arising from rejection.</p>
       </div>
     `;
   } else if (pageKey === 'privacy') {
