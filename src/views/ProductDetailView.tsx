@@ -27,6 +27,8 @@ import { LensSelectionDrawer } from '../components/LensSelectionDrawer.tsx';
 import { updateSEO } from '../utils/seo.ts';
 import { trackViewContent } from '../utils/analytics.ts';
 import { getProductRestockInfo } from '../utils/preBook.ts';
+import { FormattedDescription } from '../components/FormattedDescription.tsx';
+import { plainTextFromDescription } from '../utils/descriptionFormat.ts';
 import { SPECSLOOK_6IN1_PRODUCT_ID, SPECSLOOK_6IN1_REVIEWS } from '../data/specslook6in1Reviews.ts';
 
 export const ProductDetailView: React.FC = () => {
@@ -231,7 +233,7 @@ export const ProductDetailView: React.FC = () => {
 
         updateSEO({
           title: `${found.name} | Specslook Eyewear`,
-          description: found.shortDescription || found.description || `Shop ${found.name} handcrafted with Japanese titanium & Italian acetate. Complimentary shipping above ₹999 & easy returns.`,
+          description: plainTextFromDescription(found.shortDescription || found.description) || `Shop ${found.name} handcrafted with Japanese titanium & Italian acetate. Complimentary shipping above ₹999 & easy returns.`,
           canonicalPath: `/product/${found.slug}/`,
           ogImage: found.images?.[0],
           ogType: 'product',
@@ -300,7 +302,7 @@ export const ProductDetailView: React.FC = () => {
 
       updateSEO({
         title: `${product.name} | Specslook Eyewear`,
-        description: product.shortDescription || product.description || `Shop ${product.name} handcrafted with Japanese titanium & Italian acetate. Complimentary shipping above ₹999 & easy returns.`,
+        description: plainTextFromDescription(product.shortDescription || product.description) || `Shop ${product.name} handcrafted with Japanese titanium & Italian acetate. Complimentary shipping above ₹999 & easy returns.`,
         canonicalPath: `/product/${product.slug}/`,
         ogImage: product.images?.[0],
         ogType: 'product',
@@ -1065,7 +1067,7 @@ export const ProductDetailView: React.FC = () => {
             {/* Description Paragraph */}
             <div className="pt-4 border-t border-neutral-200">
               <h3 className="font-bold text-xs uppercase tracking-wider text-neutral-900 mb-2">Description</h3>
-              <p className="text-xs text-neutral-600 leading-relaxed">{product.description}</p>
+              <FormattedDescription description={product.description} />
             </div>
           </div>
         </div>

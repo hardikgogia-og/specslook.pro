@@ -4,12 +4,13 @@ import type { Product, Review } from '../types.ts';
 import { dbService } from './db.ts';
 import { SPECSLOOK_6IN1_PRODUCT_ID, SPECSLOOK_6IN1_REVIEWS } from '../data/specslook6in1Reviews.ts';
 import { getProductRestockInfo } from '../utils/preBook.ts';
+import { plainTextFromDescription } from '../utils/descriptionFormat.ts';
 
 export const SITE_DOMAIN = 'https://www.specslook.com';
 
 function cleanText(str?: string): string {
   if (!str) return '';
-  return str.replace(/\s+/g, ' ').trim();
+  return plainTextFromDescription(str);
 }
 
 function getAllReviewsForProduct(product: Product, allReviews: Review[]): Review[] {

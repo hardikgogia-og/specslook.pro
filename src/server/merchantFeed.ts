@@ -1,4 +1,5 @@
 import type { Product } from '../types.ts';
+import { plainTextFromDescription } from '../utils/descriptionFormat.ts';
 
 const SITE_DOMAIN = 'https://www.specslook.com';
 
@@ -201,7 +202,7 @@ export function generateMerchantFeedXml(products: Product[]): string {
 
     const id = escapeXml(p.id);
     const title = wrapCdata(p.name);
-    const rawDesc = p.description || p.shortDescription || `${p.name} luxury eyewear handcrafted with Japanese titanium & Italian acetate.`;
+    const rawDesc = plainTextFromDescription(p.description || p.shortDescription) || `${p.name} luxury eyewear handcrafted with Japanese titanium & Italian acetate.`;
     const description = wrapCdata(rawDesc);
     const link = `${SITE_DOMAIN}/product/${encodeURIComponent(p.slug)}/`;
 

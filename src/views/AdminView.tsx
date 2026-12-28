@@ -52,6 +52,8 @@ import {
 import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
 import type { QueryDocumentSnapshot, DocumentData } from 'firebase/firestore';
 import { GoogleMerchantDashboard } from '../components/admin/GoogleMerchantDashboard.tsx';
+import { RichDescriptionEditor } from '../components/admin/RichDescriptionEditor.tsx';
+import { plainTextFromDescription } from '../utils/descriptionFormat.ts';
 import { useStore } from '../context/StoreContext.tsx';
 import { compressImageFile } from '../utils/apiHelper.ts';
 import { testGitHubConnectionDirect } from '../utils/githubGitService.ts';
@@ -1037,7 +1039,9 @@ export const AdminView: React.FC = () => {
       price: Number(productFormData.price) || 4990,
       salePrice: Number(productFormData.salePrice) || 3990,
       stock: Number(productFormData.stock) >= 0 ? Number(productFormData.stock) : 10,
-      description: productFormData.description || 'Handcrafted luxury eyewear with precision optics.',
+      description: plainTextFromDescription(productFormData.description)
+        ? productFormData.description
+        : 'Handcrafted luxury eyewear with precision optics.',
       shortDescription: productFormData.shortDescription || productFormData.name,
       images: finalImages,
       specifications: {
@@ -1106,10 +1110,19 @@ export const AdminView: React.FC = () => {
 
   const handleOpenEditProduct = (prod: Product) => {
     setEditingProductId(prod.id);
+    const rawCategory = (prod.category || 'Eyeglasses').trim();
+    const catLower = rawCategory.toLowerCase();
+    const normalizedCategory = catLower.includes('attachment') || catLower.includes('clip')
+      ? 'Attachments'
+      : catLower.includes('eyeglass')
+        ? 'Eyeglasses'
+        : catLower.includes('sunglass')
+          ? 'Sunglasses'
+          : rawCategory;
     setProductFormData({
       name: prod.name || '',
       sku: prod.sku || '',
-      category: prod.category || 'Eyeglasses',
+      category: normalizedCategory,
       price: prod.price || 4990,
       salePrice: prod.salePrice || 3990,
       stock: prod.stock !== undefined ? prod.stock : 10,
@@ -1840,7 +1853,7 @@ export const AdminView: React.FC = () => {
                   {activeAdminProducts.length}
                 </div>
                 <div className="mt-1 text-[11px] text-neutral-500">
-                  Across Sunglasses &amp; Optical
+                  Across Sunglasses, Eyeglasses &amp; Attachments
                 </div>
               </div>
 
@@ -3158,8 +3171,9 @@ export const AdminView: React.FC = () => {
                     onChange={(e) => setProductFormData({ ...productFormData, category: e.target.value })}
                     className="w-full p-2.5 border border-neutral-300 bg-white"
                   >
-                    <option>Sunglasses</option>
-                    <option>Eyeglasses</option>
+                    <option value="Sunglasses">Sunglasses</option>
+                    <option value="Eyeglasses">Eyeglasses</option>
+                    <option value="Attachments">Attachments</option>
                   </select>
                 </div>
 
@@ -3230,12 +3244,10 @@ export const AdminView: React.FC = () => {
 
               <div>
                 <label className="block font-semibold text-neutral-700 mb-1">Description</label>
-                <textarea
-                  rows={3}
-                  required
+                <RichDescriptionEditor
                   value={productFormData.description}
-                  onChange={(e) => setProductFormData({ ...productFormData, description: e.target.value })}
-                  className="w-full p-2.5 border border-neutral-300"
+                  onChange={(htmlVal) => setProductFormData((prev) => ({ ...prev, description: htmlVal }))}
+                  resetSignal={`${isProductModalOpen}-${editingProductId || 'new'}`}
                 />
               </div>
 

@@ -1,4 +1,5 @@
 import type { Product, Review } from '../types.ts';
+import { plainTextFromDescription } from './descriptionFormat.ts';
 
 export const SITE_DOMAIN = 'https://www.specslook.com';
 export const SITE_NAME = 'Specslook';
@@ -282,7 +283,7 @@ export function updateJsonLd(params: {
       '@id': `${SITE_DOMAIN}/product/${product.slug}/#product`,
       name: product.name,
       image: allImages,
-      description: product.shortDescription || product.description || `Specslook ${product.name}`,
+      description: plainTextFromDescription(product.shortDescription || product.description) || `Specslook ${product.name}`,
       sku: product.sku || `SL-${product.id}`,
       mpn: product.sku || `SL-${product.id}`,
       brand: {

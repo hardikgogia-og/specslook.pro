@@ -59,7 +59,7 @@ export default function handler(req: any, res: any) {
       return `    <item>
       <g:id>${escapeXml(p.id)}</g:id>
       <title>${escapeXml(p.name)}</title>
-      <description>${escapeXml(p.description || p.shortDescription || p.name)}</description>
+      <description>${escapeXml(String(p.description || p.shortDescription || p.name).replace(/<br\s*\/?>/gi, ' ').replace(/<\/(p|div|li|h[1-6]|ul|ol)>/gi, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim())}</description>
       <link>${escapeXml(link)}</link>
       <g:image_link>${escapeXml(imageLink)}</g:image_link>
       <g:brand>${escapeXml(p.brand || 'Specslook')}</g:brand>

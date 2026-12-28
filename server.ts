@@ -2,6 +2,7 @@ import 'dotenv/config';
 import express from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import path from 'path';
+import http from 'http';
 import fs from 'fs';
 import crypto from 'crypto';
 import cors from 'cors';
@@ -2799,12 +2800,17 @@ export function isValidFrontendRoute(rawPath: string): boolean {
 async function startServer() {
   const isDistBundle = typeof __filename !== 'undefined' && __filename.includes('dist');
   const isProduction = process.env.NODE_ENV === 'production' || isDistBundle;
+  const primaryHttpServer = http.createServer(app);
 
   if (!isProduction) {
     try {
       const { createServer: createViteServer } = await import('vite');
+      const disableHmr = process.env.DISABLE_HMR === 'true';
       const vite = await createViteServer({
-        server: { middlewareMode: true },
+        server: {
+          middlewareMode: true,
+          hmr: disableHmr ? false : { server: primaryHttpServer },
+        },
         appType: 'spa'
       });
 
@@ -2946,6 +2952,25 @@ async function startServer() {
         next();
       });
 
+      if (vite.config.server.hmr === false) {
+        app.get('/@vite/client', async (_req: Request, res: Response, next: NextFunction) => {
+          try {
+            const transformed = await vite.transformRequest('/@vite/client');
+            if (transformed?.code) {
+              const patched = transformed.code.replace(
+                'transport.connect(createHMRHandler(handleMessage));',
+                '/* HMR disabled: WebSocket connection skipped */'
+              );
+              res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+              return res.send(patched);
+            }
+          } catch {
+            // Fall back to default Vite client middleware
+          }
+          next();
+        });
+      }
+
       app.use(vite.middlewares);
     } catch (err) {
       console.warn('Vite dev middleware failed to load, falling back to static files:', err);
@@ -3060,7 +3085,7 @@ async function startServer() {
   }
 
   // Primary port 3000 required for AI Studio local reverse proxy
-  const primaryServer = app.listen(PORT, '0.0.0.0', () => {
+  const primaryServer = primaryHttpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Specslook Luxury Eyewear Server active on port ${PORT}`);
   });
   primaryServer.on('error', (err: any) => {

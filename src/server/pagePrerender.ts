@@ -1,6 +1,7 @@
 import type { Product } from '../types.ts';
 import { resolvePublicImageUrl } from './merchantFeed.ts';
 import { LENS_GUIDE_FAQS, LENS_GUIDE_META, buildLensGuideSchemas } from '../data/lensGuideFaqs.ts';
+import { plainTextFromDescription } from '../utils/descriptionFormat.ts';
 
 const SITE_DOMAIN = 'https://www.specslook.com';
 const LOGO_URL = `${SITE_DOMAIN}/shop-logopng.png`;
@@ -497,7 +498,7 @@ export function renderHomeHtml(baseHtml: string, products: Product[]): string {
                 <img src="${resolvePublicImageUrl(p.images?.[0] || null)}" alt="${p.name}" width="300" height="200" class="w-full h-44 object-contain object-center mb-3 bg-white p-1 rounded-xs" loading="lazy" />
                 <h3 class="font-bold text-sm text-neutral-900 hover:text-red-600 line-clamp-1 mb-1">${p.name}</h3>
               </a>
-              <p class="text-xs text-neutral-500 line-clamp-2 mb-3">${p.shortDescription || p.description}</p>
+              <p class="text-xs text-neutral-500 line-clamp-2 mb-3">${plainTextFromDescription(p.shortDescription || p.description)}</p>
               <div class="flex items-center justify-between pt-2 border-t border-neutral-100">
                 <span class="font-black text-sm text-neutral-950">&#8377;${(p.salePrice || p.price).toFixed(2)}</span>
                 <a href="/product/${encodeURIComponent(p.slug)}/" class="text-[11px] font-bold text-red-600 uppercase hover:underline">View Specs &rarr;</a>
@@ -520,7 +521,7 @@ export function renderHomeHtml(baseHtml: string, products: Product[]): string {
                 <img src="${resolvePublicImageUrl(p.images?.[0] || null)}" alt="${p.name}" width="300" height="200" class="w-full h-44 object-contain object-center mb-3 bg-white p-1 rounded-xs" loading="lazy" />
                 <h3 class="font-bold text-sm text-neutral-900 hover:text-red-600 line-clamp-1 mb-1">${p.name}</h3>
               </a>
-              <p class="text-xs text-neutral-500 line-clamp-2 mb-3">${p.shortDescription || p.description}</p>
+              <p class="text-xs text-neutral-500 line-clamp-2 mb-3">${plainTextFromDescription(p.shortDescription || p.description)}</p>
               <div class="flex items-center justify-between pt-2 border-t border-neutral-100">
                 <span class="font-black text-sm text-neutral-950">&#8377;${(p.salePrice || p.price).toFixed(2)}</span>
                 <a href="/product/${encodeURIComponent(p.slug)}/" class="text-[11px] font-bold text-red-600 uppercase hover:underline">Explore Shades &rarr;</a>
@@ -734,7 +735,7 @@ export function renderCategoryHtml(baseHtml: string, config: CategoryPageConfig,
                   <div class="text-[10px] font-bold uppercase text-red-600 tracking-wider mb-1">${p.specifications?.gender || p.category}</div>
                   <h2 class="font-bold text-sm text-neutral-900 hover:text-red-600 line-clamp-1 mb-1.5">${p.name}</h2>
                 </a>
-                <p class="text-xs text-neutral-500 line-clamp-2 mb-4">${p.shortDescription || p.description}</p>
+                <p class="text-xs text-neutral-500 line-clamp-2 mb-4">${plainTextFromDescription(p.shortDescription || p.description)}</p>
                 <div class="pt-3 border-t border-neutral-100 flex items-center justify-between">
                   <div>
                     <span class="font-black text-sm text-neutral-950">&#8377;${price.toFixed(2)}</span>

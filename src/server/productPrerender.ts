@@ -3,6 +3,7 @@ import { resolvePublicImageUrl } from './merchantFeed.ts';
 import { replaceRootContainer } from './pagePrerender.ts';
 import { SPECSLOOK_6IN1_PRODUCT_ID, SPECSLOOK_6IN1_REVIEWS } from '../data/specslook6in1Reviews.ts';
 import { getProductRestockInfo } from '../utils/preBook.ts';
+import { formatDescriptionToSafeHtml, plainTextFromDescription } from '../utils/descriptionFormat.ts';
 
 const SITE_DOMAIN = 'https://www.specslook.com';
 
@@ -15,7 +16,7 @@ const SITE_DOMAIN = 'https://www.specslook.com';
 export function renderProductHtml(baseHtml: string, product: Product, providedReviews: Review[] = []): string {
   const canonicalUrl = `${SITE_DOMAIN}/product/${encodeURIComponent(product.slug)}/`;
   const pageTitle = `${product.name} | Specslook Eyewear`;
-  const rawDescription = product.shortDescription || product.description || `Shop ${product.name} handcrafted with Japanese titanium and Italian acetate. Complimentary shipping above ₹999 and easy returns across India.`;
+  const rawDescription = plainTextFromDescription(product.shortDescription || product.description) || `Shop ${product.name} handcrafted with Japanese titanium and Italian acetate. Complimentary shipping above ₹999 and easy returns across India.`;
   const metaDescription = rawDescription.replace(/"/g, '&quot;').replace(/\n+/g, ' ').substring(0, 160);
 
   // Merge product reviews (ensuring all 6-in-1 verified reviews are always available for crawlers)
@@ -80,7 +81,7 @@ export function renderProductHtml(baseHtml: string, product: Product, providedRe
     name: product.name,
     url: canonicalUrl,
     image: allImages,
-    description: product.shortDescription || product.description || `Specslook ${product.name}`,
+    description: plainTextFromDescription(product.shortDescription || product.description) || `Specslook ${product.name}`,
     sku: product.sku || `SL-${product.id}`,
     mpn: product.sku || `SL-${product.id}`,
     brand: {
@@ -302,8 +303,8 @@ export function renderProductHtml(baseHtml: string, product: Product, providedRe
             </span>
           </div>
 
-          <div class="prose text-sm text-neutral-700 leading-relaxed">
-            <p>${escapeHtml(product.description || product.shortDescription || '')}</p>
+          <div class="prose text-sm text-neutral-700 leading-relaxed space-y-2">
+            ${formatDescriptionToSafeHtml(product.description || product.shortDescription || '')}
           </div>
 
           <div class="border-t border-neutral-200 pt-4 space-y-2 text-xs text-neutral-600">

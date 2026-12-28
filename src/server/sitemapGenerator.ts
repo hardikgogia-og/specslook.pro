@@ -4,6 +4,7 @@ import type { Product } from '../types.ts';
 import { dbService } from './db.ts';
 import { escapeXml, resolvePublicImageUrl } from './merchantFeed.ts';
 import { CATEGORY_CONFIGS } from './pagePrerender.ts';
+import { plainTextFromDescription } from '../utils/descriptionFormat.ts';
 
 export const SITE_DOMAIN = 'https://www.specslook.com';
 
@@ -88,7 +89,7 @@ export function getSitemapEntries(products: Product[], baseUrl = SITE_DOMAIN): {
             productImages.push({
               loc: resolvedImg,
               title: p.name,
-              caption: `Specslook ${p.name} - ${p.shortDescription || p.description || 'Luxury Eyewear'}`
+              caption: `Specslook ${p.name} - ${plainTextFromDescription(p.shortDescription || p.description) || 'Luxury Eyewear'}`
             });
           }
         });
