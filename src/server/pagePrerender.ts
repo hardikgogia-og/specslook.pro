@@ -954,7 +954,13 @@ export function renderStaticPageHtml(
       <p class="text-base text-neutral-700 leading-relaxed mb-8">
         Expert optical insights, frame styling guidance, and precision lens technology from the Specslook optical team.
       </p>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 my-8">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 my-8">
+        <article class="border border-neutral-200 p-5 rounded-xs bg-white">
+          <p class="text-xs font-bold text-red-600 uppercase mb-1">Optical Guide</p>
+          <h2 class="font-bold text-base text-neutral-900 mb-2"><a href="/lens-guide/" class="hover:text-red-600">Complete Eyeglass Lens Guide</a></h2>
+          <p class="text-xs text-neutral-600 mb-4">Compare SL Anti Glare, BluPro UV, BluUltra UV &amp; PhotoUV by refractive index, coatings, and pricing.</p>
+          <a href="/lens-guide/" class="text-xs font-bold text-red-600 uppercase">Read Lens Guide &rarr;</a>
+        </article>
         <article class="border border-neutral-200 p-5 rounded-xs bg-white">
           <p class="text-xs font-bold text-red-600 uppercase mb-1">Style Heritage</p>
           <h2 class="font-bold text-base text-neutral-900 mb-2"><a href="/blog/the-legendary-aviator-style-history/" class="hover:text-red-600">The Legendary Aviator Style History</a></h2>

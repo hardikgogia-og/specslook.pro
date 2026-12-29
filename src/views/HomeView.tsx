@@ -28,7 +28,7 @@ import eyeglassKidImg from '../assets/images/eyeglass_kid_left_1789315413137.web
 import sunglassManImg from '../assets/images/sunglass_man_face_1789314497936.webp';
 import sunglassWomanImg from '../assets/images/sunglass_woman_face_1789314512198.webp';
 import sunglassKidImg from '../assets/images/sunglass_kid_smile_1789314525399.webp';
-import { getBlogImage } from '../data/blogImages.ts';
+import { blogImages, getBlogImage } from '../data/blogImages.ts';
 import { getStoreImage } from '../data/storeImages.ts';
 
 export const HomeView: React.FC = () => {
@@ -851,8 +851,46 @@ export const HomeView: React.FC = () => {
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {blogs.map((post) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <a
+              href="/lens-guide/"
+              onClick={(e) => {
+                if (!e.ctrlKey && !e.metaKey) {
+                  e.preventDefault();
+                  navigateTo('lens-guide');
+                }
+              }}
+              className="group bg-white border border-neutral-200 rounded-xs overflow-hidden cursor-pointer hover:shadow-md transition-all block"
+            >
+              <div className="aspect-16/9 bg-neutral-100 overflow-hidden relative">
+                <img
+                  src={blogImages['lens-guide']}
+                  alt="The Complete Specslook Eyeglass Lens Guide"
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <div className="absolute top-2.5 left-2.5">
+                  <span className="bg-red-600 text-white text-[10px] font-black uppercase px-2 py-0.5 rounded-xs tracking-wider">
+                    Optical Guide
+                  </span>
+                </div>
+              </div>
+              <div className="p-5">
+                <div className="flex items-center justify-between text-[11px] text-neutral-500 mb-2">
+                  <span className="font-bold text-red-600 uppercase">Lens Guide</span>
+                  <span>12 min read</span>
+                </div>
+                <h3 className="font-extrabold text-sm sm:text-base text-neutral-900 group-hover:text-red-600 transition-colors line-clamp-2">
+                  The Complete Eyeglass Lens Guide: Coatings, Blue-Light &amp; Index
+                </h3>
+                <p className="text-xs text-neutral-500 mt-2 line-clamp-2">
+                  Compare SL Anti Glare, BluPro UV, BluUltra UV &amp; Gen 8 PhotoUV by refractive index, protection, and price.
+                </p>
+              </div>
+            </a>
+
+            {blogs.slice(0, 3).map((post) => (
               <div
                 key={post.id}
                 onClick={() => navigateTo('blog-post', { slug: post.slug })}

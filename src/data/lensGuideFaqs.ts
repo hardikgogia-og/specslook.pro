@@ -50,7 +50,7 @@ export const LENS_GUIDE_META = {
   title: 'Specslook Lens Guide (2026): Compare SL Anti Glare, BluPro UV, BluUltra UV & PhotoUV',
   description:
     "Complete guide to prescription eyewear lenses in India. Compare Specslook's SL Anti Glare, SL BluPro UV, SL BluUltra UV, and Gen 8 PhotoUV lenses by refractive index, blue-light filtration, hydrophobic coatings, and price.",
-  canonicalUrl: 'https://specslook.com/lens-guide/'
+  canonicalUrl: 'https://www.specslook.com/lens-guide/'
 };
 
 export function buildLensGuideSchemas() {
@@ -66,12 +66,12 @@ export function buildLensGuideSchemas() {
       author: {
         '@type': 'Organization',
         name: 'Specslook Optical Experts',
-        url: 'https://specslook.com'
+        url: 'https://www.specslook.com'
       },
       publisher: {
         '@type': 'Organization',
         name: 'Specslook',
-        url: 'https://specslook.com',
+        url: 'https://www.specslook.com',
         logo: {
           '@type': 'ImageObject',
           url: 'https://www.specslook.com/shop-logopng.png'

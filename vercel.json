@@ -149,8 +149,36 @@
       "destination": "/api/legacy-handler"
     },
     {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap?type=index"
+    },
+    {
+      "source": "/sitemap-pages.xml",
+      "destination": "/api/sitemap?type=pages"
+    },
+    {
+      "source": "/sitemap-categories.xml",
+      "destination": "/api/sitemap?type=categories"
+    },
+    {
+      "source": "/sitemap-blog.xml",
+      "destination": "/api/sitemap?type=blog"
+    },
+    {
+      "source": "/sitemap-images.xml",
+      "destination": "/api/sitemap?type=images"
+    },
+    {
+      "source": "/sitemap-products-:page.xml",
+      "destination": "/api/sitemap?type=products&page=:page"
+    },
+    {
       "source": "/merchant-feed",
       "destination": "/api/merchant-feed"
+    },
+    {
+      "source": "/product-reviews-feed",
+      "destination": "/api/product-reviews-feed"
     },
     {
       "source": "/api/payments/payu/(.*)",

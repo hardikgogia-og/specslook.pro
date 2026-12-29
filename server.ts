@@ -13,8 +13,23 @@ import { generateMerchantFeedXml, getMerchantDiagnostics } from './src/server/me
 import { extractAndPersistDataUri, probeImageUrlAccessible } from './src/server/productImages.ts';
 import { renderProductHtml } from './src/server/productPrerender.ts';
 import { renderHomeHtml, renderCategoryHtml, renderStaticPageHtml, render404Html, isSpamOrHackedPath, CATEGORY_CONFIGS } from './src/server/pagePrerender.ts';
-import { generateSitemapXml, saveSitemapFiles, SITE_DOMAIN } from './src/server/sitemapGenerator.ts';
-import { generateLlmsTxt, generateLlmsFullTxt } from './src/server/llmsGenerator.ts';
+import { getEnterpriseSitemapBundle, saveSitemapFiles, SITE_DOMAIN } from './src/server/sitemapGenerator.ts';
+import { generateLlmsTxt, generateLlmsFullTxt, saveLlmsFiles } from './src/server/llmsGenerator.ts';
+import {
+  deleteProductReviewFromMerchantApi,
+  generateProductReviewsFeedXml,
+  getMerchantReviewsStatus,
+  saveProductReviewsFeedFiles,
+  syncAllProductReviewsToMerchantApi,
+  syncProductReviewToMerchantApi
+} from './src/server/merchantReviews.ts';
+import {
+  deleteProductFromMerchantApi,
+  getMerchantProductsStatus,
+  saveMerchantFeedFiles,
+  syncAllProductsToMerchantApi,
+  syncProductToMerchantApi
+} from './src/server/merchantProducts.ts';
 import {
   getPayUConfig,
   generatePayURequestHash,
@@ -352,40 +367,125 @@ app.get(['/api/merchant-diagnostics', '/api/admin/merchant-diagnostics', '/merch
   }
 });
 
-// 3. Dynamic XML Sitemap (Automatically includes ALL active products, categories, static & blog URLs)
-app.get(['/sitemap.xml', '/api/sitemap.xml', '/api/sitemap'], (req: Request, res: Response) => {
+// 2.5 Google Merchant Center Product Reviews Feed XML (v2.3) & Data Source 10808654970 Status/Sync
+app.get(['/product-reviews-feed.xml', '/product-reviews-feed', '/api/product-reviews-feed.xml', '/api/product-reviews-feed'], (_req: Request, res: Response) => {
   try {
-    const rawHost = (req.headers && (req.headers['x-forwarded-host'] || req.headers['host'])) || 'www.specslook.com';
-    const baseUrl = typeof rawHost === 'string' && rawHost.includes('specslook.com')
-      ? SITE_DOMAIN
-      : (typeof rawHost === 'string' && rawHost.startsWith('localhost') ? `http://${rawHost}` : SITE_DOMAIN);
-
-    const products = dbService.getProducts();
-    const result = generateSitemapXml(products, { baseUrl, includeImages: true });
-
+    const xml = generateProductReviewsFeedXml(dbService.getAllReviews(), dbService.getProducts());
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, max-age=1800, stale-while-revalidate=3600');
+    res.setHeader('Cache-Control', 'public, max-age=900, stale-while-revalidate=1800');
     res.setHeader('X-Robots-Tag', 'all');
-    return res.send(result.xml);
+    return res.send(xml);
   } catch (err: any) {
-    console.error('Error generating dynamic sitemap:', err);
+    console.error('Error generating product reviews feed:', err);
+    return res.status(500).send('Error generating product reviews feed');
+  }
+});
 
-    // Fallback to static sitemap on disk
+app.get(['/api/merchant-reviews/status', '/api/admin/merchant-reviews/status'], requireAdminAuth, (_req: Request, res: Response) => {
+  return res.json(getMerchantReviewsStatus(dbService.getAllReviews(), dbService.getProducts()));
+});
+
+app.post(['/api/merchant-reviews/sync', '/api/admin/merchant-reviews/sync'], requireAdminAuth, async (_req: Request, res: Response) => {
+  try {
+    const products = dbService.getProducts();
+    const reviews = dbService.getAllReviews();
+    const feedInfo = saveProductReviewsFeedFiles(reviews, products);
+    saveLlmsFiles({ products, reviews });
+    const syncResult = await syncAllProductReviewsToMerchantApi(reviews, products);
+    return res.json({
+      success: true,
+      feed: feedInfo,
+      sync: syncResult,
+      status: getMerchantReviewsStatus(reviews, products)
+    });
+  } catch (err: any) {
+    return res.status(500).json({ error: err?.message || 'Failed to sync product reviews' });
+  }
+});
+
+// 2.6 Google Merchant Center Products Data Source 10808299676 (SPECSLOOK WEBSITE) Status & Sync
+app.get(['/api/merchant-products/status', '/api/admin/merchant-products/status'], requireAdminAuth, (_req: Request, res: Response) => {
+  return res.json(getMerchantProductsStatus(dbService.getProducts()));
+});
+
+app.post(['/api/merchant-products/sync', '/api/admin/merchant-products/sync'], requireAdminAuth, async (_req: Request, res: Response) => {
+  try {
+    const products = dbService.getProducts();
+    const reviews = dbService.getAllReviews();
+    const feedInfo = saveMerchantFeedFiles(products);
+    saveSitemapFiles({ products });
+    saveLlmsFiles({ products, reviews });
+    const syncResult = await syncAllProductsToMerchantApi(products);
+    return res.json({
+      success: true,
+      feed: feedInfo,
+      sync: syncResult,
+      status: getMerchantProductsStatus(products)
+    });
+  } catch (err: any) {
+    return res.status(500).json({ error: err?.message || 'Failed to sync products to Google Merchant Center' });
+  }
+});
+
+// 3. Enterprise XML Sitemap Architecture (Sitemap Index + Pages, Categories, Blog, Sharded Products, Images)
+function sendSitemapXmlResponse(res: Response, xml: string) {
+  res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=1800, stale-while-revalidate=3600');
+  res.setHeader('X-Robots-Tag', 'all');
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  return res.status(200).send(xml);
+}
+
+function serveNamedSitemap(filename: string, res: Response) {
+  try {
+    const bundle = getEnterpriseSitemapBundle({ baseUrl: SITE_DOMAIN });
+    const xml = bundle.files[filename];
+    if (!xml) {
+      return res.status(404).type('text/plain').send(`Sitemap not found: ${filename}`);
+    }
+    return sendSitemapXmlResponse(res, xml);
+  } catch (err: any) {
+    console.error(`Error generating ${filename}:`, err);
     try {
-      const publicPath = path.join(process.cwd(), 'public', 'sitemap.xml');
-      const distPath = path.join(process.cwd(), 'dist', 'sitemap.xml');
+      const publicPath = path.join(process.cwd(), 'public', filename);
+      const distPath = path.join(process.cwd(), 'dist', filename);
       const targetPath = fs.existsSync(publicPath) ? publicPath : (fs.existsSync(distPath) ? distPath : null);
       if (targetPath) {
-        const fileContent = fs.readFileSync(targetPath, 'utf8');
-        res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-        return res.send(fileContent);
+        return sendSitemapXmlResponse(res, fs.readFileSync(targetPath, 'utf8'));
       }
     } catch (diskErr) {
-      console.warn('Fallback disk read failed for sitemap:', diskErr);
+      console.warn(`Fallback disk read failed for ${filename}:`, diskErr);
     }
-
-    return res.status(500).send('Error generating dynamic sitemap');
+    return res.status(500).send(`Error generating sitemap: ${filename}`);
   }
+}
+
+app.get(['/sitemap.xml', '/api/sitemap.xml', '/api/sitemap'], (_req: Request, res: Response) => {
+  return serveNamedSitemap('sitemap.xml', res);
+});
+
+app.get(['/sitemap-pages.xml', '/api/sitemap-pages.xml'], (_req: Request, res: Response) => {
+  return serveNamedSitemap('sitemap-pages.xml', res);
+});
+
+app.get(['/sitemap-categories.xml', '/api/sitemap-categories.xml'], (_req: Request, res: Response) => {
+  return serveNamedSitemap('sitemap-categories.xml', res);
+});
+
+app.get(['/sitemap-blog.xml', '/api/sitemap-blog.xml'], (_req: Request, res: Response) => {
+  return serveNamedSitemap('sitemap-blog.xml', res);
+});
+
+app.get(['/sitemap-images.xml', '/api/sitemap-images.xml'], (_req: Request, res: Response) => {
+  return serveNamedSitemap('sitemap-images.xml', res);
+});
+
+app.get(['/sitemap-products-:page.xml', '/api/sitemap-products-:page.xml'], (req: Request, res: Response) => {
+  const pageNum = parseInt(String(req.params.page || ''), 10);
+  if (!Number.isFinite(pageNum) || pageNum < 1) {
+    return res.status(404).type('text/plain').send('Invalid product sitemap page');
+  }
+  return serveNamedSitemap(`sitemap-products-${pageNum}.xml`, res);
 });
 
 // 4. Robots.txt (Unblocked for Googlebot, Google-Extended/Gemini, and AI search crawlers)
@@ -1025,8 +1125,10 @@ app.post('/api/products', requireAdminAuth, async (req: Request, res: Response) 
     setTimeout(() => {
       try {
         saveSitemapFiles();
+        saveMerchantFeedFiles(dbService.getProducts());
+        void syncProductToMerchantApi(product);
       } catch (smErr) {
-        console.warn('Background sitemap auto-refresh warning:', smErr);
+        console.warn('Background sitemap/merchant auto-refresh warning:', smErr);
       }
     }, 100);
     return res.status(201).json(product);
@@ -1048,8 +1150,10 @@ app.put('/api/products/:id', requireAdminAuth, async (req: Request, res: Respons
     setTimeout(() => {
       try {
         saveSitemapFiles();
+        saveMerchantFeedFiles(dbService.getProducts());
+        void syncProductToMerchantApi(updated);
       } catch (smErr) {
-        console.warn('Background sitemap auto-refresh warning:', smErr);
+        console.warn('Background sitemap/merchant auto-refresh warning:', smErr);
       }
     }, 100);
     return res.json(updated);
@@ -1068,11 +1172,14 @@ app.delete('/api/products/:id', requireAdminAuth, async (req: Request, res: Resp
     if (!deleted) {
       return res.status(404).json({ error: 'Product not found' });
     }
+    const deletedId = req.params.id;
     setTimeout(() => {
       try {
         saveSitemapFiles();
+        saveMerchantFeedFiles(dbService.getProducts());
+        void deleteProductFromMerchantApi(deletedId);
       } catch (smErr) {
-        console.warn('Background sitemap auto-refresh warning:', smErr);
+        console.warn('Background sitemap/merchant auto-refresh warning:', smErr);
       }
     }, 100);
     return res.json({ success: true, message: 'Product deleted successfully' });
@@ -1082,19 +1189,45 @@ app.delete('/api/products/:id', requireAdminAuth, async (req: Request, res: Resp
   }
 });
 
-// Admin: Trigger on-demand XML Sitemap regeneration
+// Admin: Get Enterprise Sitemap Status & Child Sitemap Breakdown
+app.get(['/api/sitemap/status', '/api/admin/sitemap/status'], requireAdminAuth, (_req: Request, res: Response) => {
+  const bundle = getEnterpriseSitemapBundle({ baseUrl: SITE_DOMAIN });
+  return res.json({
+    indexUrl: `${SITE_DOMAIN}/sitemap.xml`,
+    generatedAt: bundle.generatedAt,
+    counts: bundle.counts,
+    files: Object.entries(bundle.files).map(([name, xml]) => ({
+      name,
+      url: `${SITE_DOMAIN}/${name}`,
+      bytes: Buffer.byteLength(xml, 'utf8'),
+    })),
+    productShards: bundle.productShards.map((s) => ({
+      filename: s.filename,
+      url: `${SITE_DOMAIN}/${s.filename}`,
+      urlCount: s.urlCount,
+      imageCount: s.imageCount,
+      bytes: s.bytes,
+      lastmod: s.lastmod,
+    })),
+  });
+});
+
+// Admin: Trigger on-demand XML Sitemap Index & Shards regeneration
 app.post('/api/admin/sitemap/regenerate', requireAdminAuth, async (_req: Request, res: Response) => {
   try {
-    const { urlCount, result, publicPath, distPath } = saveSitemapFiles();
+    const { urlCount, result, publicPath, distPath, writtenFiles } = saveSitemapFiles();
     return res.json({
       success: true,
-      message: 'XML sitemap successfully regenerated',
+      message: 'Enterprise XML sitemap index and sub-sitemaps successfully regenerated',
       urlCount,
+      writtenFiles,
       breakdown: {
         staticPages: result.staticCount,
         categories: result.categoryCount,
         products: result.productCount,
-        blogs: result.blogCount
+        blogs: result.blogCount,
+        images: result.imageCount,
+        productShards: result.shardCount,
       },
       publicPath,
       distPath
@@ -2561,20 +2694,33 @@ app.get('/api/categories', (req: Request, res: Response) => {
   return res.json(dbService.getCategories());
 });
 
+function refreshSitemapsInBackground() {
+  setTimeout(() => {
+    try {
+      saveSitemapFiles();
+    } catch (smErr) {
+      console.warn('Background sitemap auto-refresh warning:', smErr);
+    }
+  }, 50);
+}
+
 app.post('/api/categories', requireAdminAuth, (req: Request, res: Response) => {
   const cat = dbService.createCategory(req.body);
+  refreshSitemapsInBackground();
   return res.status(201).json(cat);
 });
 
 app.put('/api/categories/:id', requireAdminAuth, (req: Request, res: Response) => {
   const updated = dbService.updateCategory(req.params.id, req.body);
   if (!updated) return res.status(404).json({ error: 'Category not found' });
+  refreshSitemapsInBackground();
   return res.json(updated);
 });
 
 app.delete('/api/categories/:id', requireAdminAuth, (req: Request, res: Response) => {
   const deleted = dbService.deleteCategory(req.params.id);
   if (!deleted) return res.status(404).json({ error: 'Category not found' });
+  refreshSitemapsInBackground();
   return res.json({ success: true });
 });
 
@@ -2615,18 +2761,21 @@ app.get('/api/blogs/:slug', (req: Request, res: Response) => {
 
 app.post('/api/blogs', requireAdminAuth, (req: Request, res: Response) => {
   const blog = dbService.createBlog(req.body);
+  refreshSitemapsInBackground();
   return res.status(201).json(blog);
 });
 
 app.put('/api/blogs/:id', requireAdminAuth, (req: Request, res: Response) => {
   const updated = dbService.updateBlog(req.params.id, req.body);
   if (!updated) return res.status(404).json({ error: 'Blog not found' });
+  refreshSitemapsInBackground();
   return res.json(updated);
 });
 
 app.delete('/api/blogs/:id', requireAdminAuth, (req: Request, res: Response) => {
   const deleted = dbService.deleteBlog(req.params.id);
   if (!deleted) return res.status(404).json({ error: 'Blog not found' });
+  refreshSitemapsInBackground();
   return res.json({ success: true });
 });
 
@@ -2652,7 +2801,22 @@ app.delete('/api/banners/:id', requireAdminAuth, (req: Request, res: Response) =
   return res.json({ success: true });
 });
 
-// Reviews
+// Reviews (automatically refreshes Google Merchant Product Reviews feed & syncs to Data Source 10808654970)
+function refreshReviewFeedsInBackground() {
+  try {
+    const products = dbService.getProducts();
+    const reviews = dbService.getAllReviews();
+    saveProductReviewsFeedFiles(reviews, products);
+    saveLlmsFiles({ products, reviews });
+  } catch (err) {
+    console.warn('Could not refresh review feed files (non-fatal):', err);
+  }
+}
+
+app.get('/api/reviews', (_req: Request, res: Response) => {
+  return res.json(dbService.getAllReviews());
+});
+
 app.post('/api/products/:id/reviews', (req: Request, res: Response) => {
   const { customerName, rating, title, comment } = req.body;
   if (!customerName || !rating || !comment) {
@@ -2660,13 +2824,40 @@ app.post('/api/products/:id/reviews', (req: Request, res: Response) => {
   }
   const review = dbService.addReview({
     productId: req.params.id,
-    customerName,
-    rating: Number(rating),
-    title: title || 'Verified Experience',
-    comment,
+    customerName: String(customerName).trim(),
+    rating: Math.min(5, Math.max(1, Number(rating) || 5)),
+    title: String(title || 'Verified Experience').trim(),
+    comment: String(comment).trim(),
     verifiedPurchase: true
   });
+  refreshReviewFeedsInBackground();
+  const prod = dbService.getProductByIdOrSlug(review.productId);
+  syncProductReviewToMerchantApi(review, prod).catch(() => {});
   return res.status(201).json(review);
+});
+
+app.put('/api/reviews/:id', requireAdminAuth, (req: Request, res: Response) => {
+  const { customerName, rating, title, comment, verifiedPurchase } = req.body || {};
+  const updated = dbService.updateReview(req.params.id, {
+    ...(customerName !== undefined ? { customerName: String(customerName).trim() } : {}),
+    ...(rating !== undefined ? { rating: Number(rating) } : {}),
+    ...(title !== undefined ? { title: String(title).trim() } : {}),
+    ...(comment !== undefined ? { comment: String(comment).trim() } : {}),
+    ...(verifiedPurchase !== undefined ? { verifiedPurchase: Boolean(verifiedPurchase) } : {})
+  });
+  if (!updated) return res.status(404).json({ error: 'Review not found' });
+  refreshReviewFeedsInBackground();
+  const prod = dbService.getProductByIdOrSlug(updated.productId);
+  syncProductReviewToMerchantApi(updated, prod).catch(() => {});
+  return res.json(updated);
+});
+
+app.delete('/api/reviews/:id', requireAdminAuth, (req: Request, res: Response) => {
+  const deleted = dbService.deleteReview(req.params.id);
+  if (!deleted) return res.status(404).json({ error: 'Review not found' });
+  refreshReviewFeedsInBackground();
+  deleteProductReviewFromMerchantApi(deleted.id).catch(() => {});
+  return res.json({ success: true, deleted });
 });
 
 // Customers list for Admin
@@ -2735,6 +2926,9 @@ function findCategoryConfig(urlPath: string) {
   }
   if (clean === 'product-category/polarized' || clean === 'polarized') {
     return CATEGORY_CONFIGS['polarized'];
+  }
+  if (clean === 'product-category/blue-light-blockers' || clean === 'blue-light-blockers') {
+    return CATEGORY_CONFIGS['blue-light-blockers'];
   }
   return null;
 }

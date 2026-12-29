@@ -3,7 +3,9 @@ Allow: /
 Allow: /uploads/
 Allow: /assets/
 Allow: /merchant-feed.xml
+Allow: /product-reviews-feed.xml
 Allow: /sitemap.xml
+Allow: /sitemap-*.xml
 Allow: /llms.txt
 Allow: /llms-full.txt
 Disallow: /admin
@@ -13,45 +15,60 @@ Disallow: /account/
 Disallow: /tracking/
 Disallow: /order-confirmation/
 Disallow: /confirmation/
+Disallow: /try-on/
 
 User-agent: Googlebot
 Allow: /
 Allow: /uploads/
 Allow: /assets/
 Allow: /merchant-feed.xml
+Allow: /product-reviews-feed.xml
 Allow: /sitemap.xml
+Allow: /sitemap-*.xml
 Allow: /llms.txt
 Allow: /llms-full.txt
 Disallow: /admin
 Disallow: /api/
 Disallow: /checkout/
 Disallow: /account/
+Disallow: /tracking/
+Disallow: /order-confirmation/
+Disallow: /confirmation/
+Disallow: /try-on/
 
 User-agent: Googlebot-Image
 Allow: /
 Allow: /uploads/
 Allow: /assets/
+Allow: /sitemap.xml
+Allow: /sitemap-images.xml
+Allow: /sitemap-products-*.xml
 
 User-agent: Google-Extended
 Allow: /
 Allow: /llms.txt
 Allow: /llms-full.txt
 Allow: /sitemap.xml
+Allow: /sitemap-*.xml
 Allow: /merchant-feed.xml
+Allow: /product-reviews-feed.xml
 Disallow: /admin
 Disallow: /api/
 Disallow: /checkout/
 Disallow: /account/
+Disallow: /try-on/
 
 User-agent: Bingbot
 Allow: /
 Allow: /llms.txt
 Allow: /llms-full.txt
 Allow: /sitemap.xml
+Allow: /sitemap-*.xml
 Disallow: /admin
 Disallow: /api/
 Disallow: /checkout/
 Disallow: /account/
+Disallow: /try-on/
 
 User-agent: GPTBot
 Allow: /

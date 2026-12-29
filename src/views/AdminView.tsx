@@ -3130,7 +3130,7 @@ export const AdminView: React.FC = () => {
 
         {/* TAB 9: GOOGLE MERCHANT CENTER & GOOGLE SHOPPING FEED */}
         {activeTab === 'google-merchant' && (
-          <GoogleMerchantDashboard products={adminProducts} />
+          <GoogleMerchantDashboard products={adminProducts} adminToken={adminToken} />
         )}
       </div>
 

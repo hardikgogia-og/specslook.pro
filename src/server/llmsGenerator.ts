@@ -92,6 +92,7 @@ export function generateLlmsTxt(products: Product[], allReviews: Review[] = []):
     `- [Full Catalog & All Customer Reviews (llms-full.txt)](${SITE_DOMAIN}/llms-full.txt)`,
     `- [XML Sitemap](${SITE_DOMAIN}/sitemap.xml)`,
     `- [Google Merchant Feed](${SITE_DOMAIN}/merchant-feed.xml)`,
+    `- [Google Merchant Product Reviews Feed](${SITE_DOMAIN}/product-reviews-feed.xml)`,
     ''
   ];
 

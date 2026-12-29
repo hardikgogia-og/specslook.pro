@@ -12,7 +12,8 @@ import {
   Layers,
   Image as ImageIcon,
   Tag,
-  ShoppingBag
+  ShoppingBag,
+  Star
 } from 'lucide-react';
 
 interface DiagnosticResult {
@@ -41,31 +42,131 @@ interface DiagnosticResult {
   }>;
 }
 
-interface Props {
-  products: Product[];
+interface ProductSyncStatus {
+  sourceName: string;
+  sourceId: string;
+  sourceType: string;
+  contentType: string;
+  countries: string;
+  marketingMethods: string;
+  feedUrl: string;
+  apiReady: boolean;
+  totalProducts: number;
+  eligibleProducts: number;
+  syncState?: {
+    lastSyncedAt: string | null;
+    lastStatus: string;
+    lastMessage: string;
+  };
 }
 
-export const GoogleMerchantDashboard: React.FC<Props> = ({ products }) => {
+interface ReviewSyncStatus {
+  sourceName: string;
+  sourceId: string;
+  sourceType: string;
+  contentType: string;
+  feedUrl: string;
+  apiReady: boolean;
+  totalReviews: number;
+  productsWithReviews: number;
+  syncState?: {
+    lastSyncedAt: string | null;
+    lastStatus: string;
+    lastMessage: string;
+  };
+}
+
+interface Props {
+  products: Product[];
+  adminToken?: string;
+}
+
+export const GoogleMerchantDashboard: React.FC<Props> = ({ products, adminToken }) => {
   const [data, setData] = useState<DiagnosticResult | null>(null);
+  const [productStatus, setProductStatus] = useState<ProductSyncStatus | null>(null);
+  const [syncingProducts, setSyncingProducts] = useState(false);
+  const [productSyncNote, setProductSyncNote] = useState('');
+  const [reviewStatus, setReviewStatus] = useState<ReviewSyncStatus | null>(null);
+  const [syncingReviews, setSyncingReviews] = useState(false);
+  const [reviewSyncNote, setReviewSyncNote] = useState('');
   const [loading, setLoading] = useState(false);
   const [copiedFeed, setCopiedFeed] = useState(false);
   const [copiedSitemap, setCopiedSitemap] = useState(false);
 
   const feedUrl = 'https://www.specslook.com/merchant-feed.xml';
+  const reviewsFeedUrl = 'https://www.specslook.com/product-reviews-feed.xml';
   const sitemapUrl = 'https://www.specslook.com/sitemap.xml';
+
+  const authHeaders: Record<string, string> = adminToken ? { Authorization: `Bearer ${adminToken}` } : {};
 
   const fetchDiagnostics = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/merchant-diagnostics');
-      if (res.ok) {
-        const json = await res.json();
+      const [diagRes, prodRes, revRes] = await Promise.all([
+        fetch('/api/merchant-diagnostics'),
+        fetch('/api/admin/merchant-products/status', { headers: authHeaders, credentials: 'include' }).catch(() => null),
+        fetch('/api/admin/merchant-reviews/status', { headers: authHeaders, credentials: 'include' }).catch(() => null),
+      ]);
+      if (diagRes.ok) {
+        const json = await diagRes.json();
         setData(json);
+      }
+      if (prodRes && prodRes.ok) {
+        setProductStatus(await prodRes.json());
+      }
+      if (revRes && revRes.ok) {
+        setReviewStatus(await revRes.json());
       }
     } catch (err) {
       console.warn('Could not fetch merchant diagnostics API:', err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSyncProducts = async () => {
+    setSyncingProducts(true);
+    setProductSyncNote('');
+    try {
+      const res = await fetch('/api/admin/merchant-products/sync', {
+        method: 'POST',
+        headers: authHeaders,
+        credentials: 'include',
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json) {
+        if (json.status) setProductStatus(json.status);
+        setProductSyncNote(json.sync?.message || 'Merchant products feed refreshed.');
+      } else {
+        setProductSyncNote(json?.error || 'Could not sync products.');
+      }
+    } catch {
+      setProductSyncNote('Network error while syncing products.');
+    } finally {
+      setSyncingProducts(false);
+    }
+  };
+
+  const handleSyncReviews = async () => {
+    setSyncingReviews(true);
+    setReviewSyncNote('');
+    try {
+      const res = await fetch('/api/admin/merchant-reviews/sync', {
+        method: 'POST',
+        headers: authHeaders,
+        credentials: 'include',
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json) {
+        if (json.status) setReviewStatus(json.status);
+        setReviewSyncNote(json.sync?.message || 'Product reviews feed refreshed.');
+      } else {
+        setReviewSyncNote(json?.error || 'Could not sync reviews.');
+      }
+    } catch {
+      setReviewSyncNote('Network error while syncing product reviews.');
+    } finally {
+      setSyncingReviews(false);
     }
   };
 
@@ -186,6 +287,82 @@ export const GoogleMerchantDashboard: React.FC<Props> = ({ products }) => {
               Includes all active product pages, canonical links, categories, and franchise URLs.
             </p>
           </div>
+        </div>
+        {/* Products Data Source (Merchant API) */}
+        <div className="mt-4 pt-4 border-t border-neutral-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <ShoppingBag className="w-4 h-4 text-emerald-400" />
+              <span className="font-bold uppercase tracking-wider text-emerald-300">
+                Products Data Source
+              </span>
+              <span className="font-mono text-[11px] bg-neutral-800 text-neutral-200 px-2 py-0.5 rounded-xs">
+                {productStatus?.sourceName || 'SPECSLOOK WEBSITE'}
+              </span>
+              <span className="font-mono text-[11px] bg-neutral-800 text-neutral-300 px-2 py-0.5 rounded-xs">
+                ID: {productStatus?.sourceId || '10808299676'}
+              </span>
+              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-xs ${productStatus?.apiReady ? 'bg-emerald-900/60 text-emerald-300' : 'bg-amber-900/50 text-amber-300'}`}>
+                {productStatus?.apiReady ? 'API Connected' : 'Feed Live • API Keys Pending'}
+              </span>
+            </div>
+            <p className="text-[11px] text-neutral-400">
+              {productStatus ? `${productStatus.eligibleProducts}/${productStatus.totalProducts} products eligible` : `${eligible}/${total} products eligible`} &bull; {productStatus?.countries || 'India'} &bull; {productStatus?.marketingMethods || 'Free listings, Shopping ads, +2 more'} &bull; XML:{' '}
+              <a href={feedUrl} target="_blank" rel="noopener noreferrer" className="text-neutral-200 underline font-mono">
+                /merchant-feed.xml
+              </a>
+            </p>
+            {productSyncNote && (
+              <p className="text-[11px] text-emerald-200">{productSyncNote}</p>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={handleSyncProducts}
+            disabled={syncingProducts}
+            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white rounded-xs text-xs font-bold flex items-center gap-2 transition-colors self-start md:self-auto shrink-0 cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${syncingProducts ? 'animate-spin' : ''}`} />
+            <span>{syncingProducts ? 'Syncing Products...' : 'Sync All Products'}</span>
+          </button>
+        </div>
+        {/* Product Reviews Data Source (Merchant API) */}
+        <div className="mt-4 pt-4 border-t border-neutral-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <Star className="w-4 h-4 text-amber-400" />
+              <span className="font-bold uppercase tracking-wider text-amber-300">
+                Product Reviews Data Source
+              </span>
+              <span className="font-mono text-[11px] bg-neutral-800 text-neutral-200 px-2 py-0.5 rounded-xs">
+                {reviewStatus?.sourceName || 'WEBSITE-SPECSLOOK.COM'}
+              </span>
+              <span className="font-mono text-[11px] bg-neutral-800 text-neutral-300 px-2 py-0.5 rounded-xs">
+                ID: {reviewStatus?.sourceId || '10808654970'}
+              </span>
+              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-xs ${reviewStatus?.apiReady ? 'bg-emerald-900/60 text-emerald-300' : 'bg-amber-900/50 text-amber-300'}`}>
+                {reviewStatus?.apiReady ? 'API Connected' : 'Feed Live • API Keys Pending'}
+              </span>
+            </div>
+            <p className="text-[11px] text-neutral-400">
+              {reviewStatus ? `${reviewStatus.totalReviews} reviews across ${reviewStatus.productsWithReviews} products` : 'Auto-synced with all site reviews'} &bull; XML feed:{' '}
+              <a href={reviewsFeedUrl} target="_blank" rel="noopener noreferrer" className="text-neutral-200 underline font-mono">
+                /product-reviews-feed.xml
+              </a>
+            </p>
+            {reviewSyncNote && (
+              <p className="text-[11px] text-amber-200">{reviewSyncNote}</p>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={handleSyncReviews}
+            disabled={syncingReviews}
+            className="px-4 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white rounded-xs text-xs font-bold flex items-center gap-2 transition-colors self-start md:self-auto shrink-0 cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${syncingReviews ? 'animate-spin' : ''}`} />
+            <span>{syncingReviews ? 'Syncing Reviews...' : 'Sync All Reviews'}</span>
+          </button>
         </div>
       </div>
 

@@ -172,7 +172,11 @@ export const LensGuideView: React.FC = () => {
               Home
             </a>
             <span>/</span>
-            <span className="text-neutral-950 font-bold">Lens Guide & Optical Comparison</span>
+            <a href="/blog/" onClick={(e) => { e.preventDefault(); navigateTo('blog'); }} className="hover:text-neutral-950 transition-colors">
+              Journal
+            </a>
+            <span>/</span>
+            <span className="text-neutral-950 font-bold">Lens Guide &amp; Optical Comparison</span>
           </nav>
         </div>
       </div>

@@ -1961,32 +1961,69 @@ class DatabaseService {
 
   // Reviews
   public getAllReviews(): Review[] {
+    if (!Array.isArray(this.data.reviews)) {
+      this.data.reviews = [];
+    }
     return this.data.reviews;
   }
 
   public getProductReviews(productId: string): Review[] {
-    return this.data.reviews.filter(r => r.productId === productId);
+    return this.getAllReviews().filter(r => r.productId === productId);
+  }
+
+  private recalculateProductRating(productId: string): void {
+    const prod = this.getProductByIdOrSlug(productId);
+    if (!prod) return;
+    const prodReviews = this.getAllReviews().filter(
+      r => r.productId === prod.id || r.productId === prod.slug
+    );
+    if (prodReviews.length > 0) {
+      const avg = prodReviews.reduce((sum, r) => sum + Number(r.rating || 5), 0) / prodReviews.length;
+      prod.rating = Math.round(avg * 10) / 10;
+      prod.reviewsCount = Math.max(prod.reviewsCount || 0, prodReviews.length);
+    }
   }
 
   public addReview(reviewData: Omit<Review, 'id' | 'createdAt'>): Review {
+    if (!Array.isArray(this.data.reviews)) {
+      this.data.reviews = [];
+    }
+    const matchedProd = this.getProductByIdOrSlug(reviewData.productId);
+    const normalizedProductId = matchedProd ? matchedProd.id : reviewData.productId;
     const newRev: Review = {
       ...reviewData,
+      productId: normalizedProductId,
       id: `rev-${Date.now().toString(36)}`,
       createdAt: new Date().toISOString().split('T')[0]
     };
     this.data.reviews.unshift(newRev);
-
-    // Recalculate product rating
-    const prodReviews = this.data.reviews.filter(r => r.productId === reviewData.productId);
-    const prod = this.getProductByIdOrSlug(reviewData.productId);
-    if (prod) {
-      const avg = prodReviews.reduce((sum, r) => sum + r.rating, 0) / prodReviews.length;
-      prod.rating = Math.round(avg * 10) / 10;
-      prod.reviewsCount = Math.max((prod.reviewsCount || 0) + 1, prodReviews.length);
-    }
-
+    this.recalculateProductRating(normalizedProductId);
     this.saveData();
     return newRev;
+  }
+
+  public updateReview(id: string, updates: Partial<Pick<Review, 'customerName' | 'rating' | 'title' | 'comment' | 'verifiedPurchase'>>): Review | null {
+    const reviews = this.getAllReviews();
+    const idx = reviews.findIndex(r => r.id === id);
+    if (idx === -1) return null;
+    reviews[idx] = {
+      ...reviews[idx],
+      ...updates,
+      ...(updates.rating !== undefined ? { rating: Math.min(5, Math.max(1, Number(updates.rating) || 5)) } : {})
+    };
+    this.recalculateProductRating(reviews[idx].productId);
+    this.saveData();
+    return reviews[idx];
+  }
+
+  public deleteReview(id: string): Review | null {
+    const reviews = this.getAllReviews();
+    const idx = reviews.findIndex(r => r.id === id);
+    if (idx === -1) return null;
+    const [removed] = reviews.splice(idx, 1);
+    this.recalculateProductRating(removed.productId);
+    this.saveData();
+    return removed;
   }
 
   // Customers

@@ -4,6 +4,7 @@ import { dbService } from '../src/server/db.ts';
 import { generateMerchantFeedXml } from '../src/server/merchantFeed.ts';
 import { saveSitemapFiles } from '../src/server/sitemapGenerator.ts';
 import { saveLlmsFiles } from '../src/server/llmsGenerator.ts';
+import { saveProductReviewsFeedFiles } from '../src/server/merchantReviews.ts';
 
 export function generateFeeds() {
   const products = dbService.getProducts();
@@ -25,11 +26,15 @@ export function generateFeeds() {
   }
   console.log(`✅ Generated merchant-feed.xml (${feedXml.length} bytes, ${products.length} products)`);
 
-  // 2. XML Sitemap (Product, Category, Static, and Blog URLs with Google Image extensions)
-  const { urlCount, result } = saveSitemapFiles({ products });
-  console.log(`✅ Generated sitemap.xml (${result.xml.length} bytes, ${urlCount} total canonical URLs)`);
+  // 2. Enterprise XML Sitemap Index & Child Sitemaps (Pages, Categories, Blog, Sharded Products, Images)
+  const { urlCount, result, writtenFiles } = saveSitemapFiles({ products });
+  console.log(`✅ Generated sitemap.xml index + ${writtenFiles.length - 1} sub-sitemaps (${urlCount} canonical URLs, ${result.imageCount} images)`);
 
-  // 3. AI & Gemini Crawler Manifests (llms.txt & llms-full.txt with all products & verified reviews)
+  // 3. Google Merchant Center Product Reviews Feed XML (v2.3 — Data Source 10808654970)
+  const reviewFeed = saveProductReviewsFeedFiles(reviews, products);
+  console.log(`✅ Generated product-reviews-feed.xml (${reviewFeed.bytes} bytes, ${reviewFeed.count} reviews)`);
+
+  // 4. AI & Gemini Crawler Manifests (llms.txt & llms-full.txt with all products & verified reviews)
   const llms = saveLlmsFiles({ products, reviews });
   console.log(`✅ Generated llms.txt (${llms.llmsBytes} bytes) & llms-full.txt (${llms.llmsFullBytes} bytes)`);
 }

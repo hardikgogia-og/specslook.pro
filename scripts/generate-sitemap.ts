@@ -12,15 +12,17 @@ export function runSitemapGeneration() {
 
   try {
     const products = dbService.getProducts();
-    const { urlCount, result, publicPath, distPath } = saveSitemapFiles({ products });
+    const { urlCount, result, publicPath, distPath, writtenFiles } = saveSitemapFiles({ products });
 
-    console.log(`✅ Successfully generated sitemap.xml in ${Date.now() - startTime}ms:`);
+    console.log(`✅ Successfully generated enterprise sitemap index & sub-sitemaps in ${Date.now() - startTime}ms:`);
     console.log(`   • Total indexed URLs: ${urlCount}`);
-    console.log(`   • Core static pages:  ${result.staticCount}`);
-    console.log(`   • Category pages:     ${result.categoryCount}`);
-    console.log(`   • Individual products:${result.productCount}`);
-    console.log(`   • Eyecare blog posts: ${result.blogCount}`);
-    console.log(`   • Written to:         ${publicPath}`);
+    console.log(`   • Core static pages:  ${result.staticCount} (sitemap-pages.xml)`);
+    console.log(`   • Category pages:     ${result.categoryCount} (sitemap-categories.xml)`);
+    console.log(`   • Eyecare blog posts: ${result.blogCount} (sitemap-blog.xml)`);
+    console.log(`   • Individual products:${result.productCount} across ${result.shardCount} shard(s)`);
+    console.log(`   • Product images:     ${result.imageCount} (sitemap-images.xml)`);
+    console.log(`   • Written files (${writtenFiles.length}): ${writtenFiles.join(', ')}`);
+    console.log(`   • Index path:         ${publicPath}`);
     if (distPath) {
       console.log(`   • Mirrored to:        ${distPath}`);
     }
