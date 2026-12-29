@@ -21,6 +21,7 @@ import {
 } from '../types.ts';
 import { initialProducts, initialCategories } from '../data/seedData.ts';
 import { SPECSLOOK_6IN1_REVIEWS } from '../data/specslook6in1Reviews.ts';
+import { normalizeProductImagesForStorage, type PersistedImageFile } from './productImages.ts';
 import {
   AUTO_RESTOCK_DAYS,
   addDaysToIso,
@@ -708,6 +709,34 @@ class DatabaseService {
 
         if (!Array.isArray(parsed.products) || parsed.products.length === 0) {
           parsed.products = [...seedData.products];
+        } else {
+          // System-level safeguard: automatically extract any embedded Base64 data URIs to public/uploads/
+          let cleanedEmbeddedImages = false;
+          for (const p of parsed.products) {
+            if (Array.isArray(p.images) && p.images.some((img: unknown) => typeof img === 'string' && /^(data|blob|file|javascript):/i.test(img.trim()))) {
+              const norm = normalizeProductImagesForStorage(p.images, p.slug || p.id || 'product');
+              p.images = norm.images;
+              cleanedEmbeddedImages = true;
+            }
+            if (Array.isArray(p.variants)) {
+              for (const v of p.variants) {
+                if (Array.isArray(v?.images) && v.images.some((img: unknown) => typeof img === 'string' && /^(data|blob|file|javascript):/i.test(img.trim()))) {
+                  const norm = normalizeProductImagesForStorage(v.images, `${p.slug || p.id}_v`);
+                  v.images = norm.images;
+                  cleanedEmbeddedImages = true;
+                }
+              }
+            }
+          }
+          if (cleanedEmbeddedImages) {
+            try {
+              const serialized = JSON.stringify(parsed, null, 2);
+              fs.writeFileSync(rootDbFile, serialized, 'utf-8');
+              if (fs.existsSync(path.dirname(publicDbFile))) {
+                fs.writeFileSync(publicDbFile, serialized, 'utf-8');
+              }
+            } catch {}
+          }
         }
 
         if (Array.isArray(parsed.coupons)) {
@@ -903,6 +932,78 @@ class DatabaseService {
       success: true,
       sha: newSha,
       message: `Committed update to GitHub repository ${owner}/${repo}`
+    };
+  }
+
+  /**
+   * Commits an uploaded binary image file directly to public/uploads/<filename> on GitHub
+   * so product records always store short HTTPS URLs (/uploads/<filename>) instead of base64 blobs.
+   */
+  public async uploadImageToGitHub(
+    filename: string,
+    buffer: Buffer,
+    gitOptions?: GitSyncOptions
+  ): Promise<{ success: boolean; url?: string; sha?: string; message?: string }> {
+    const rawToken = gitOptions?.gitToken?.trim();
+    const rawRepo = gitOptions?.gitRepo?.trim();
+    if (!rawToken || !rawRepo) {
+      return { success: false, message: 'GitHub token or repo not provided' };
+    }
+    const parsedRepo = parseGitHubRepo(rawRepo);
+    if (!parsedRepo) {
+      return { success: false, message: `Invalid GitHub repo "${rawRepo}"` };
+    }
+    const safeName = path.basename(filename).replace(/[^a-zA-Z0-9._-]/g, '_');
+    const { owner, repo } = parsedRepo;
+    const cleanToken = rawToken.replace(/^(bearer|token)\s+/i, '').trim();
+    const filePath = `public/uploads/${safeName}`;
+    const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${filePath}`;
+
+    let currentSha: string | undefined;
+    try {
+      const checkRes = await fetch(apiUrl, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${cleanToken}`,
+          'Accept': 'application/vnd.github.v3+json',
+          'User-Agent': 'Specslook-Headless-Store/1.0'
+        }
+      });
+      if (checkRes.status === 200) {
+        const existing: any = await checkRes.json().catch(() => ({}));
+        currentSha = existing?.sha;
+      }
+    } catch {}
+
+    const putBody: Record<string, any> = {
+      message: `chore(media): Upload product image ${safeName} via Specslook Admin`,
+      content: buffer.toString('base64')
+    };
+    if (currentSha) putBody.sha = currentSha;
+
+    const putRes = await fetch(apiUrl, {
+      method: 'PUT',
+      headers: {
+        'Authorization': `Bearer ${cleanToken}`,
+        'Accept': 'application/vnd.github.v3+json',
+        'Content-Type': 'application/json',
+        'User-Agent': 'Specslook-Headless-Store/1.0'
+      },
+      body: JSON.stringify(putBody)
+    });
+
+    if (!putRes.ok) {
+      const errJson: any = await putRes.json().catch(() => ({}));
+      console.warn('[GitHub Media Upload Warning]:', putRes.status, errJson?.message);
+      return { success: false, message: errJson?.message || `HTTP ${putRes.status}` };
+    }
+
+    const result: any = await putRes.json().catch(() => ({}));
+    return {
+      success: true,
+      url: `/uploads/${safeName}`,
+      sha: result?.content?.sha || result?.commit?.sha,
+      message: `Uploaded ${safeName} to GitHub ${owner}/${repo}`
     };
   }
 
@@ -1142,10 +1243,22 @@ class DatabaseService {
     gitOptions?: GitSyncOptions
   ): Promise<Product> {
     const id = `prod-${Date.now().toString(36)}`;
+    const slug = (productData.slug || productData.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')).replace(/^-+|-+$/g, '') || id;
+
+    // Centralized safeguard: extract any Base64 data URIs into real files in public/uploads/
+    const imgNorm = normalizeProductImagesForStorage(productData.images, slug);
+    for (const file of imgNorm.extractedFiles) {
+      if (file.buffer && gitOptions?.gitToken && gitOptions?.gitRepo) {
+        await this.uploadImageToGitHub(file.filename, file.buffer, gitOptions).catch(() => {});
+      }
+    }
+
     const newProduct: Product = {
       ...productData,
       id,
-      slug: productData.slug || productData.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      slug,
+      sku: productData.sku?.trim() || `SL-${id.toUpperCase()}`,
+      images: imgNorm.images,
       variants: [],
       createdAt: new Date().toISOString()
     };
@@ -1179,13 +1292,29 @@ class DatabaseService {
     };
 
     const prevProduct = this.data.products[index];
-    const nextStock = updates.stock !== undefined ? Number(updates.stock) : Number(prevProduct.stock);
+    const hintSlug = (updates.slug || prevProduct.slug || prevProduct.id || 'product');
+    const extractedToSync: PersistedImageFile[] = [];
+
+    let sanitizedUpdates: Partial<Product> = { ...updates };
+    if (Array.isArray(updates.images)) {
+      const imgNorm = normalizeProductImagesForStorage(updates.images, hintSlug);
+      sanitizedUpdates.images = imgNorm.images;
+      extractedToSync.push(...imgNorm.extractedFiles);
+    }
+
+    for (const file of extractedToSync) {
+      if (file.buffer && gitOptions?.gitToken && gitOptions?.gitRepo) {
+        await this.uploadImageToGitHub(file.filename, file.buffer, gitOptions).catch(() => {});
+      }
+    }
+
+    const nextStock = sanitizedUpdates.stock !== undefined ? Number(sanitizedUpdates.stock) : Number(prevProduct.stock);
     const todayIso = toIsoDateString(new Date());
 
     // Lock restockDate once when product goes out of stock; preserve it while still sold out; clear when restocked
-    let soldOutAt = updates.soldOutAt !== undefined ? updates.soldOutAt : prevProduct.soldOutAt;
-    let restockDate = updates.restockDate !== undefined ? updates.restockDate : prevProduct.restockDate;
-    let preBook = updates.preBook !== undefined ? updates.preBook : prevProduct.preBook;
+    let soldOutAt = sanitizedUpdates.soldOutAt !== undefined ? sanitizedUpdates.soldOutAt : prevProduct.soldOutAt;
+    let restockDate = sanitizedUpdates.restockDate !== undefined ? sanitizedUpdates.restockDate : prevProduct.restockDate;
+    let preBook = sanitizedUpdates.preBook !== undefined ? sanitizedUpdates.preBook : prevProduct.preBook;
 
     if (nextStock <= 0) {
       if (!soldOutAt) {
@@ -1194,9 +1323,9 @@ class DatabaseService {
       if (!restockDate) {
         restockDate = addDaysToIso(soldOutAt, AUTO_RESTOCK_DAYS);
       }
-      const info = getProductRestockInfo({ ...prevProduct, ...updates, stock: nextStock, soldOutAt, restockDate });
+      const info = getProductRestockInfo({ ...prevProduct, ...sanitizedUpdates, stock: nextStock, soldOutAt, restockDate });
       preBook = { enabled: true, restockLabel: info.restockNumeric };
-    } else if (nextStock > 0 && updates.stock !== undefined && Number(prevProduct.stock) <= 0) {
+    } else if (nextStock > 0 && sanitizedUpdates.stock !== undefined && Number(prevProduct.stock) <= 0) {
       soldOutAt = undefined;
       restockDate = undefined;
       preBook = undefined;
@@ -1204,7 +1333,7 @@ class DatabaseService {
 
     this.data.products[index] = {
       ...prevProduct,
-      ...updates,
+      ...sanitizedUpdates,
       stock: nextStock,
       soldOutAt,
       restockDate,

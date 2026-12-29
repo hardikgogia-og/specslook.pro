@@ -1,5 +1,5 @@
 import type { Product, Review } from '../types.ts';
-import { resolvePublicImageUrl } from './merchantFeed.ts';
+import { getSafeProductImageList } from '../utils/imageUrl.ts';
 import { replaceRootContainer } from './pagePrerender.ts';
 import { SPECSLOOK_6IN1_PRODUCT_ID, SPECSLOOK_6IN1_REVIEWS } from '../data/specslook6in1Reviews.ts';
 import { getProductRestockInfo } from '../utils/preBook.ts';
@@ -30,10 +30,7 @@ export function renderProductHtml(baseHtml: string, product: Product, providedRe
     }
   }
 
-  const primaryImage = resolvePublicImageUrl(product.images && product.images.length > 0 ? product.images[0] : null);
-  const allImages = (product.images && product.images.length > 0)
-    ? product.images.map(img => resolvePublicImageUrl(img))
-    : [primaryImage];
+  const { primary: primaryImage, all: allImages } = getSafeProductImageList(product);
 
   const currentPrice = typeof product.salePrice === 'number' && product.salePrice > 0 && product.salePrice < product.price
     ? product.salePrice

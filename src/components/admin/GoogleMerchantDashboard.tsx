@@ -23,6 +23,8 @@ interface DiagnosticResult {
   missingTitles: Array<{ id: string; name: string }>;
   missingValidUrls: Array<{ id: string; name: string }>;
   outOfStock: Array<{ id: string; name: string; stock: number }>;
+  imageIssuesCount?: number;
+  warningProductsCount?: number;
   productsSummary: Array<{
     id: string;
     name: string;
@@ -32,8 +34,10 @@ interface DiagnosticResult {
     stock: number;
     availability: string;
     image: string;
+    additionalImagesCount?: number;
     isEligible: boolean;
     issues: string[];
+    warnings?: string[];
   }>;
 }
 
@@ -459,12 +463,19 @@ export const GoogleMerchantDashboard: React.FC<Props> = ({ products }) => {
                   </td>
                   <td className="py-3 px-3 text-right">
                     {p.isEligible ? (
-                      <span className="inline-flex items-center gap-1 text-emerald-700 text-[11px] font-bold">
-                        <Check className="w-3.5 h-3.5 text-emerald-600" />
-                        Valid
-                      </span>
+                      p.warnings && p.warnings.length > 0 ? (
+                        <span className="inline-flex items-center gap-1 text-amber-700 text-[11px] font-bold" title={p.warnings.join(' | ')}>
+                          <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+                          Valid (Warn)
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-emerald-700 text-[11px] font-bold">
+                          <Check className="w-3.5 h-3.5 text-emerald-600" />
+                          Valid
+                        </span>
+                      )
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-red-600 text-[11px] font-bold" title={p.issues.join(', ')}>
+                      <span className="inline-flex items-center gap-1 text-red-600 text-[11px] font-bold" title={p.issues.join(' | ')}>
                         <AlertTriangle className="w-3.5 h-3.5" />
                         Issues
                       </span>

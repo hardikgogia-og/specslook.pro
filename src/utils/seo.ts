@@ -1,5 +1,6 @@
 import type { Product, Review } from '../types.ts';
 import { plainTextFromDescription } from './descriptionFormat.ts';
+import { getSafeProductImageList, resolvePublicImageUrl } from './imageUrl.ts';
 
 export const SITE_DOMAIN = 'https://www.specslook.com';
 export const SITE_NAME = 'Specslook';
@@ -36,6 +37,8 @@ export function updateSEO(options: SEOOptions): void {
     breadcrumbs,
     customSchemas
   } = options;
+
+  const safeOgImage = resolvePublicImageUrl(ogImage);
 
   // 1. Page Title
   document.title = title;
@@ -79,7 +82,7 @@ export function updateSEO(options: SEOOptions): void {
   setMeta('og:description', description, true);
   setMeta('og:url', canonicalUrl, true);
   setMeta('og:type', ogType, true);
-  setMeta('og:image', ogImage, true);
+  setMeta('og:image', safeOgImage, true);
   setMeta('og:site_name', SITE_NAME, true);
   setMeta('og:locale', 'en_IN', true);
 
@@ -87,7 +90,7 @@ export function updateSEO(options: SEOOptions): void {
   setMeta('twitter:card', 'summary_large_image');
   setMeta('twitter:title', title);
   setMeta('twitter:description', description);
-  setMeta('twitter:image', ogImage);
+  setMeta('twitter:image', safeOgImage);
 
   // 6. Schema.org JSON-LD Structured Data
   updateJsonLd({
@@ -271,11 +274,7 @@ export function updateJsonLd(params: {
   // 4. Product & Genuine Offer Schema
   if (product) {
     const offerPrice = product.salePrice && product.salePrice < product.price ? product.salePrice : product.price;
-    const rawImage = product.images && product.images.length > 0 ? product.images[0] : DEFAULT_OG_IMAGE;
-    const imageUrl = rawImage.startsWith('http') ? rawImage : `${SITE_DOMAIN}${rawImage.startsWith('/') ? '' : '/'}${rawImage}`;
-    const allImages = (product.images && product.images.length > 0)
-      ? product.images.map(img => img.startsWith('http') ? img : `${SITE_DOMAIN}${img.startsWith('/') ? '' : '/'}${img}`)
-      : [imageUrl];
+    const { all: allImages } = getSafeProductImageList(product);
 
     const productSchema: any = {
       '@context': 'https://schema.org',

@@ -2,7 +2,8 @@ import fs from 'fs';
 import path from 'path';
 import type { Product } from '../types.ts';
 import { dbService } from './db.ts';
-import { escapeXml, resolvePublicImageUrl } from './merchantFeed.ts';
+import { escapeXml } from './merchantFeed.ts';
+import { validateProductImagesForFeed } from './productImages.ts';
 import { CATEGORY_CONFIGS } from './pagePrerender.ts';
 import { plainTextFromDescription } from '../utils/descriptionFormat.ts';
 
@@ -81,19 +82,14 @@ export function getSitemapEntries(products: Product[], baseUrl = SITE_DOMAIN): {
       const canonicalProductUrl = `${baseUrl}/product/${encodeURIComponent(p.slug)}/`;
       const productImages: Array<{ loc: string; title?: string; caption?: string }> = [];
 
-      if (p.images && p.images.length > 0) {
-        // Include up to 4 high-res product photos for Google Image indexation
-        p.images.slice(0, 4).forEach(img => {
-          const resolvedImg = resolvePublicImageUrl(img);
-          if (resolvedImg) {
-            productImages.push({
-              loc: resolvedImg,
-              title: p.name,
-              caption: `Specslook ${p.name} - ${plainTextFromDescription(p.shortDescription || p.description) || 'Luxury Eyewear'}`
-            });
-          }
+      const imgAudit = validateProductImagesForFeed(p);
+      imgAudit.all.slice(0, 4).forEach(resolvedImg => {
+        productImages.push({
+          loc: resolvedImg,
+          title: p.name,
+          caption: `Specslook ${p.name} - ${plainTextFromDescription(p.shortDescription || p.description) || 'Luxury Eyewear'}`
         });
-      }
+      });
 
       const modDate = p.updatedAt
         ? p.updatedAt.split('T')[0]

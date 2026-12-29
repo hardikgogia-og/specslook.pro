@@ -10,6 +10,7 @@ import compression from 'compression';
 import { dbService } from './src/server/db.ts';
 import { renderFranchiseHtml } from './src/server/franchisePrerender.ts';
 import { generateMerchantFeedXml, getMerchantDiagnostics } from './src/server/merchantFeed.ts';
+import { extractAndPersistDataUri, probeImageUrlAccessible } from './src/server/productImages.ts';
 import { renderProductHtml } from './src/server/productPrerender.ts';
 import { renderHomeHtml, renderCategoryHtml, renderStaticPageHtml, render404Html, isSpamOrHackedPath, CATEGORY_CONFIGS } from './src/server/pagePrerender.ts';
 import { generateSitemapXml, saveSitemapFiles, SITE_DOMAIN } from './src/server/sitemapGenerator.ts';
@@ -301,11 +302,49 @@ app.get(['/merchant-feed.xml', '/merchant-feed', '/api/merchant-feed.xml', '/api
   }
 });
 
-// 2. Google Merchant Center Diagnostics Route
-app.get(['/api/merchant-diagnostics', '/api/admin/merchant-diagnostics', '/merchant-diagnostics'], (_req: Request, res: Response) => {
+// 2. Google Merchant Center Diagnostics Route (add ?verify=true to live-probe external image URLs)
+app.get(['/api/merchant-diagnostics', '/api/admin/merchant-diagnostics', '/merchant-diagnostics'], async (req: Request, res: Response) => {
   try {
     const products = dbService.getProducts();
     const diagnostics = getMerchantDiagnostics(products);
+
+    if (String(req.query.verify || '').toLowerCase() === 'true') {
+      const externalUrls = new Set<string>();
+      for (const item of diagnostics.productsSummary) {
+        if (item.image && /^https:\/\//i.test(item.image) && !item.image.startsWith('https://www.specslook.com/uploads/')) {
+          externalUrls.add(item.image);
+        }
+      }
+      const probeEntries = await Promise.all(
+        Array.from(externalUrls).slice(0, 40).map(async (u) => [u, await probeImageUrlAccessible(u, 4000)] as const)
+      );
+      const probeMap = new Map(probeEntries);
+      const inaccessibleImages = probeEntries
+        .filter(([, result]) => !result.ok)
+        .map(([url, result]) => ({ url, status: result.status, contentType: result.contentType, reason: result.reason }));
+
+      res.setHeader('Cache-Control', 'no-cache');
+      return res.json({
+        ...diagnostics,
+        liveCheck: {
+          checkedCount: probeEntries.length,
+          inaccessibleCount: inaccessibleImages.length,
+          inaccessibleImages,
+        },
+        productsSummary: diagnostics.productsSummary.map((item) => {
+          const probe = probeMap.get(item.image);
+          if (probe && !probe.ok) {
+            return {
+              ...item,
+              isEligible: false,
+              issues: [...item.issues, `Inaccessible Image (${probe.reason || probe.status})`],
+            };
+          }
+          return item;
+        }),
+      });
+    }
+
     res.setHeader('Cache-Control', 'no-cache');
     return res.json(diagnostics);
   } catch (err: any) {
@@ -1078,91 +1117,34 @@ app.post('/api/admin/github-test', requireAdminAuth, async (req: Request, res: R
   }
 });
 
-// Helper to save base64 uploaded image from local system to disk
-function saveUploadedBase64Image(payload: string, rawFilename?: string): { url: string; filename: string; size: number } {
-  if (!payload || typeof payload !== 'string') {
-    throw new Error('Invalid image payload');
-  }
-
-  // If already an HTTP URL or local static URL, return as-is
-  if (payload.startsWith('http://') || payload.startsWith('https://') || payload.startsWith('/uploads/')) {
-    return { url: payload, filename: rawFilename || 'product-image.jpg', size: 0 };
-  }
-
-  try {
-    let extension = 'jpg';
-    let buffer: Buffer;
-
-    const matches = payload.match(/^data:([A-Za-z-+\/]+);base64,(.+)$/);
-    if (matches && matches.length === 3) {
-      const mimeType = matches[1];
-      const base64Data = matches[2];
-      buffer = Buffer.from(base64Data, 'base64');
-      if (mimeType.includes('png')) extension = 'png';
-      else if (mimeType.includes('webp')) extension = 'webp';
-      else if (mimeType.includes('gif')) extension = 'gif';
-      else if (mimeType.includes('svg')) extension = 'svg';
-    } else {
-      buffer = Buffer.from(payload, 'base64');
-    }
-
-    // Clean name prefix
-    const cleanBase = rawFilename
-      ? path.basename(rawFilename, path.extname(rawFilename)).replace(/[^a-zA-Z0-9_-]/g, '_').substring(0, 30)
-      : 'specslook_product';
-
-    const uniqueName = `${cleanBase}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${extension}`;
-    const targetFile = path.join(uploadsDir, uniqueName);
-    fs.writeFileSync(targetFile, buffer);
-
-    // Also mirror to dist/uploads if production dist folder exists
-    const distUploadsDir = path.join(process.cwd(), 'dist', 'uploads');
-    try {
-      if (fs.existsSync(path.join(process.cwd(), 'dist'))) {
-        if (!fs.existsSync(distUploadsDir)) {
-          fs.mkdirSync(distUploadsDir, { recursive: true });
-        }
-        fs.writeFileSync(path.join(distUploadsDir, uniqueName), buffer);
-      }
-    } catch (mirrorErr) {
-      console.warn('Could not mirror upload to dist/uploads (non-fatal):', mirrorErr);
-    }
-
-    // Also mirror to /tmp/uploads for container/serverless environments
-    try {
-      const tmpUploadsDir = path.join('/tmp', 'uploads');
-      if (!fs.existsSync(tmpUploadsDir)) {
-        fs.mkdirSync(tmpUploadsDir, { recursive: true });
-      }
-      fs.writeFileSync(path.join(tmpUploadsDir, uniqueName), buffer);
-    } catch {}
-
-    return {
-      url: `/uploads/${uniqueName}`,
-      filename: uniqueName,
-      size: buffer.length
-    };
-  } catch (err: any) {
-    console.error('Error writing uploaded file to disk, falling back to data URI:', err);
-    // Fallback gracefully to data URI so user upload never fails
-    return {
-      url: payload,
-      filename: rawFilename || 'uploaded-product.jpg',
-      size: payload.length
-    };
-  }
+// Helper delegating all uploaded product images to the centralized productImages.ts pipeline
+function saveUploadedBase64Image(payload: string, rawFilename?: string): { url: string; filename: string; size: number; buffer?: Buffer } {
+  const persisted = extractAndPersistDataUri(payload, rawFilename);
+  return {
+    url: persisted.url,
+    filename: persisted.filename,
+    size: persisted.size,
+    buffer: persisted.buffer
+  };
 }
 
 // Handle Photo Uploads from Admin System (Single or Multiple)
-app.post(['/api/upload', '/upload'], requireAdminAuth, (req: Request, res: Response) => {
+app.post(['/api/upload', '/upload'], requireAdminAuth, async (req: Request, res: Response) => {
   try {
     const { imageBase64, filename, images } = req.body;
+    const gitToken = (req.headers['x-github-token'] as string) || '';
+    const gitRepo = (req.headers['x-github-repo'] as string) || '';
 
     // Support batch uploads array
     if (Array.isArray(images) && images.length > 0) {
-      const results = images.map((item: any) =>
-        saveUploadedBase64Image(item.imageBase64 || item.url || item, item.filename)
-      );
+      const results = [];
+      for (const item of images) {
+        const saved = saveUploadedBase64Image(item.imageBase64 || item.url || item, item.filename);
+        if (saved.buffer && gitToken && gitRepo) {
+          await dbService.uploadImageToGitHub(saved.filename, saved.buffer, { gitToken, gitRepo }).catch(() => {});
+        }
+        results.push({ url: saved.url, filename: saved.filename, size: saved.size });
+      }
       return res.json({
         success: true,
         images: results
@@ -1174,6 +1156,9 @@ app.post(['/api/upload', '/upload'], requireAdminAuth, (req: Request, res: Respo
     }
 
     const saved = saveUploadedBase64Image(imageBase64, filename);
+    if (saved.buffer && gitToken && gitRepo) {
+      await dbService.uploadImageToGitHub(saved.filename, saved.buffer, { gitToken, gitRepo }).catch(() => {});
+    }
     return res.json({
       success: true,
       url: saved.url,
@@ -1200,6 +1185,12 @@ app.post(['/api/products/:id/upload-image', '/products/:id/upload-image'], requi
     }
 
     const saved = saveUploadedBase64Image(imageBase64, filename);
+    const gitToken = (req.headers['x-github-token'] as string) || '';
+    const gitRepo = (req.headers['x-github-repo'] as string) || '';
+
+    if (saved.buffer && gitToken && gitRepo) {
+      await dbService.uploadImageToGitHub(saved.filename, saved.buffer, { gitToken, gitRepo }).catch(() => {});
+    }
 
     // Enter the image into the product's images in database
     const currentImages = Array.isArray(product.images) ? [...product.images] : [];
@@ -1211,8 +1202,6 @@ app.post(['/api/products/:id/upload-image', '/products/:id/upload-image'], requi
       ? [saved.url, ...currentImages.filter(img => img !== saved.url && !img.includes('photo-1572635196237-14b3f281503f'))]
       : [...currentImages.filter(img => img !== saved.url), saved.url];
 
-    const gitToken = (req.headers['x-github-token'] as string) || '';
-    const gitRepo = (req.headers['x-github-repo'] as string) || '';
     const updatedProduct = await dbService.updateProduct(product.id, { images: updatedImages }, { gitToken, gitRepo });
 
     return res.json({

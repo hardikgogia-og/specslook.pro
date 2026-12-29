@@ -1212,8 +1212,7 @@ export const AdminView: React.FC = () => {
               if (resData.product) {
                 latestProduct = resData.product;
               }
-              // If server provided an external CDN or cloud URL, use it; otherwise retain self-contained base64
-              if (resData.url && !resData.url.startsWith('/uploads/')) {
+              if (resData.url && !resData.url.startsWith('data:')) {
                 uploadedUrl = resData.url;
               }
             }
@@ -1224,14 +1223,18 @@ export const AdminView: React.FC = () => {
           newImages.push(uploadedUrl);
         }
 
-        // Synchronize product in context and local store
-        const existingProd = adminProducts.find(p => p.id === targetProductId);
-        if (existingProd) {
-          const combinedImages = isPrimary
-            ? [...newImages, ...existingProd.images]
-            : [...existingProd.images, ...newImages];
-          await updateProduct(targetProductId, { images: combinedImages });
-          setAdminProducts(prev => prev.map(p => p.id === targetProductId ? { ...p, images: combinedImages } : p));
+        // Only push via updateProduct if the direct upload endpoint didn't already persist it
+        if (!latestProduct) {
+          const existingProd = adminProducts.find(p => p.id === targetProductId);
+          if (existingProd) {
+            const combinedImages = isPrimary
+              ? [...newImages, ...existingProd.images]
+              : [...existingProd.images, ...newImages];
+            await updateProduct(targetProductId, { images: combinedImages });
+            setAdminProducts(prev => prev.map(p => p.id === targetProductId ? { ...p, images: combinedImages } : p));
+          }
+        } else {
+          setAdminProducts(prev => prev.map(p => p.id === targetProductId ? latestProduct! : p));
         }
 
         showToast(`Saved ${validImageFiles.length} photo(s) directly into product database & live store!`, 'success');
@@ -1257,11 +1260,18 @@ export const AdminView: React.FC = () => {
 
           let photoUrl = base64;
           try {
+            const gitHeaders: Record<string, string> = {};
+            const pat = (githubPat || localStorage.getItem('specslook_github_pat') || '').trim();
+            const repo = (githubRepo || localStorage.getItem('specslook_github_repo') || '').trim();
+            if (pat) gitHeaders['x-github-token'] = pat;
+            if (repo) gitHeaders['x-github-repo'] = repo;
+
             const res = await fetch('/api/upload', {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
-                Authorization: `Bearer ${adminToken}`
+                Authorization: `Bearer ${adminToken}`,
+                ...gitHeaders
               },
               credentials: 'include',
               body: JSON.stringify({
@@ -1272,7 +1282,7 @@ export const AdminView: React.FC = () => {
 
             if (res.ok) {
               const data = await res.json();
-              if (data.url && !data.url.startsWith('/uploads/')) photoUrl = data.url;
+              if (data.url && !data.url.startsWith('data:')) photoUrl = data.url;
             }
           } catch (err) {
             console.warn('API /api/upload unavailable, using compressed data URI:', err);

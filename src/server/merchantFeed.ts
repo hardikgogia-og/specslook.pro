@@ -1,7 +1,18 @@
 import type { Product } from '../types.ts';
 import { plainTextFromDescription } from '../utils/descriptionFormat.ts';
+import {
+  DEFAULT_PUBLIC_IMAGE_URL,
+  SITE_DOMAIN,
+  isValidPublicImageCandidate,
+  resolvePublicImageUrl,
+  truncateAtWordBoundary,
+  validateProductImagesForFeed,
+} from './productImages.ts';
 
-const SITE_DOMAIN = 'https://www.specslook.com';
+export { resolvePublicImageUrl, isValidPublicImageCandidate };
+
+export const MAX_MERCHANT_TITLE_LENGTH = 150;
+export const MAX_MERCHANT_DESCRIPTION_LENGTH = 5000;
 
 /**
  * Escapes characters for safe inclusion inside XML attributes/nodes
@@ -27,26 +38,6 @@ export function wrapCdata(str: string | undefined | null): string {
 }
 
 /**
- * Resolves a product image into an absolute HTTPS public URL suitable for Google Merchant Center
- */
-export function resolvePublicImageUrl(img: string | undefined | null): string {
-  if (!img || typeof img !== 'string') {
-    return `${SITE_DOMAIN}/shop-logopng.png`;
-  }
-  const trimmed = img.trim();
-  if (trimmed.startsWith('https://')) {
-    return trimmed;
-  }
-  if (trimmed.startsWith('http://')) {
-    return trimmed.replace(/^http:\/\//i, 'https://');
-  }
-  if (trimmed.startsWith('/')) {
-    return `${SITE_DOMAIN}${trimmed}`;
-  }
-  return `${SITE_DOMAIN}/${trimmed}`;
-}
-
-/**
  * Maps Specslook categories to standard Google Product Categories
  */
 export function getGoogleProductCategory(product: Product): string {
@@ -60,7 +51,6 @@ export function getGoogleProductCategory(product: Product): string {
   if (cat.includes('contact') || sub.includes('contact') || name.includes('contact lens')) {
     return 'Health & Beauty > Personal Care > Vision Care > Contact Lenses';
   }
-  // Default for Eyeglasses, Frames, Reading Glasses, Computer Glasses, Blue Light Blockers
   return 'Apparel & Accessories > Clothing Accessories > Eye Care > Eyeglasses';
 }
 
@@ -102,6 +92,8 @@ export interface MerchantDiagnosticResult {
   missingTitles: Array<{ id: string; name: string }>;
   missingValidUrls: Array<{ id: string; name: string }>;
   outOfStock: Array<{ id: string; name: string; stock: number }>;
+  imageIssuesCount: number;
+  warningProductsCount: number;
   productsSummary: Array<{
     id: string;
     name: string;
@@ -111,8 +103,10 @@ export interface MerchantDiagnosticResult {
     stock: number;
     availability: string;
     image: string;
+    additionalImagesCount: number;
     isEligible: boolean;
     issues: string[];
+    warnings: string[];
   }>;
 }
 
@@ -122,59 +116,92 @@ export function getMerchantDiagnostics(products: Product[]): MerchantDiagnosticR
   const missingTitles: Array<{ id: string; name: string }> = [];
   const missingValidUrls: Array<{ id: string; name: string }> = [];
   const outOfStock: Array<{ id: string; name: string; stock: number }> = [];
+  let imageIssuesCount = 0;
+  let warningProductsCount = 0;
 
   const productsSummary = products.map((p) => {
     const issues: string[] = [];
+    const warnings: string[] = [];
 
     // Title check
-    if (!p.name || !p.name.trim()) {
-      missingTitles.push({ id: p.id, name: p.name || '(Empty Name)' });
+    const cleanTitle = (p.name || '').replace(/\s+/g, ' ').trim();
+    if (!cleanTitle) {
+      missingTitles.push({ id: p.id, name: '(Empty Name)' });
       issues.push('Missing Title');
+    } else if (cleanTitle.length > MAX_MERCHANT_TITLE_LENGTH) {
+      warnings.push(`Title exceeds ${MAX_MERCHANT_TITLE_LENGTH} chars (trimmed cleanly in feed)`);
+    }
+
+    // Description check
+    const plainDesc = plainTextFromDescription(p.description || p.shortDescription);
+    if (!plainDesc) {
+      warnings.push('Missing Description (fallback text used in feed)');
+    } else if (plainDesc.length > MAX_MERCHANT_DESCRIPTION_LENGTH) {
+      warnings.push(`Description exceeds ${MAX_MERCHANT_DESCRIPTION_LENGTH} chars (trimmed cleanly in feed)`);
     }
 
     // Price check
     if (typeof p.price !== 'number' || isNaN(p.price) || p.price <= 0) {
-      missingPrices.push({ id: p.id, name: p.name || p.id });
+      missingPrices.push({ id: p.id, name: cleanTitle || p.id });
       issues.push('Invalid or Missing Price');
     }
 
     // URL/Slug check
     if (!p.slug || !p.slug.trim()) {
-      missingValidUrls.push({ id: p.id, name: p.name || p.id });
+      missingValidUrls.push({ id: p.id, name: cleanTitle || p.id });
       issues.push('Missing Canonical Slug/URL');
     }
 
-    // Image check
-    const primaryImg = p.images && p.images.length > 0 ? p.images[0] : '';
-    if (!primaryImg || primaryImg.trim().length === 0 || primaryImg.startsWith('data:')) {
-      missingImages.push({ id: p.id, name: p.name || p.id });
-      issues.push('Missing Public Image URL');
+    // Centralized image validation (Base64, missing file, format, private/expiring, length)
+    const imgAudit = validateProductImagesForFeed(p);
+    if (!imgAudit.hasValidPrimaryImage) {
+      missingImages.push({ id: p.id, name: cleanTitle || p.id });
+      issues.push('Missing Valid Public Image URL');
+    }
+    if (imgAudit.errors.length > 0) {
+      imageIssuesCount++;
+      for (const err of imgAudit.errors) {
+        if (imgAudit.hasValidPrimaryImage) {
+          warnings.push(err);
+        } else if (!issues.includes(err)) {
+          issues.push(err);
+        }
+      }
+    }
+    warnings.push(...imgAudit.warnings);
+
+    // Identifier check
+    if (!p.sku || !p.sku.trim()) {
+      warnings.push('Missing SKU (product ID used as fallback MPN)');
     }
 
     // Stock check
     const stock = typeof p.stock === 'number' ? p.stock : 0;
     if (stock <= 0) {
-      outOfStock.push({ id: p.id, name: p.name || p.id, stock });
+      outOfStock.push({ id: p.id, name: cleanTitle || p.id, stock });
     }
 
     const availability = stock > 0 ? 'in_stock' : 'out_of_stock';
     const isEligible = issues.length === 0;
+    if (warnings.length > 0) warningProductsCount++;
 
     return {
       id: p.id,
-      name: p.name,
+      name: cleanTitle || p.name,
       slug: p.slug,
       price: p.price,
-      salePrice: p.salePrice && p.salePrice < p.price ? p.salePrice : undefined,
+      salePrice: p.salePrice && p.salePrice > 0 && p.salePrice < p.price ? p.salePrice : undefined,
       stock,
       availability,
-      image: resolvePublicImageUrl(primaryImg),
+      image: imgAudit.primary || DEFAULT_PUBLIC_IMAGE_URL,
+      additionalImagesCount: imgAudit.additional.length,
       isEligible,
-      issues
+      issues,
+      warnings: Array.from(new Set(warnings)),
     };
   });
 
-  const includedInFeed = productsSummary.filter(p => p.isEligible).length;
+  const includedInFeed = productsSummary.filter((p) => p.isEligible).length;
 
   return {
     totalProducts: products.length,
@@ -184,13 +211,15 @@ export function getMerchantDiagnostics(products: Product[]): MerchantDiagnosticR
     missingTitles,
     missingValidUrls,
     outOfStock,
-    productsSummary
+    imageIssuesCount,
+    warningProductsCount,
+    productsSummary,
   };
 }
 
 /**
  * Generates official Google Merchant Center RSS 2.0 Product Feed XML
- * Follows Google Shopping XML specification with xmlns:g="http://base.google.com/ns/1.0"
+ * Uses centralized image & attribute validation for 100% compliance across all products.
  */
 export function generateMerchantFeedXml(products: Product[]): string {
   const itemsXml: string[] = [];
@@ -200,26 +229,20 @@ export function generateMerchantFeedXml(products: Product[]): string {
     if (!p.id || !p.name || !p.slug) continue;
     if (typeof p.price !== 'number' || isNaN(p.price) || p.price <= 0) continue;
 
-    const id = escapeXml(p.id);
-    const title = wrapCdata(p.name);
-    const rawDesc = plainTextFromDescription(p.description || p.shortDescription) || `${p.name} luxury eyewear handcrafted with Japanese titanium & Italian acetate.`;
-    const description = wrapCdata(rawDesc);
-    const link = `${SITE_DOMAIN}/product/${encodeURIComponent(p.slug)}/`;
+    const id = escapeXml(String(p.id).trim().slice(0, 50));
+    const title = wrapCdata(truncateAtWordBoundary(p.name, MAX_MERCHANT_TITLE_LENGTH));
+    const rawDesc =
+      plainTextFromDescription(p.description || p.shortDescription) ||
+      `${p.name} luxury eyewear handcrafted with Japanese titanium & Italian acetate.`;
+    const description = wrapCdata(truncateAtWordBoundary(rawDesc, MAX_MERCHANT_DESCRIPTION_LENGTH));
+    const link = `${SITE_DOMAIN}/product/${encodeURIComponent(p.slug.trim())}/`;
 
-    // 2. Images: Primary image must be HTTPS public URL
-    const primaryImg = p.images && p.images.length > 0 ? p.images[0] : null;
-    const imageLink = escapeXml(resolvePublicImageUrl(primaryImg));
-
-    // Additional images (up to 10)
-    const additionalImagesXml: string[] = [];
-    if (Array.isArray(p.images) && p.images.length > 1) {
-      for (let i = 1; i < Math.min(p.images.length, 11); i++) {
-        const addImg = p.images[i];
-        if (addImg && !addImg.startsWith('data:')) {
-          additionalImagesXml.push(`      <g:additional_image_link>${escapeXml(resolvePublicImageUrl(addImg))}</g:additional_image_link>`);
-        }
-      }
-    }
+    // 2. Centralized image validation: never emits data:/blob:/missing/oversized URLs
+    const imgAudit = validateProductImagesForFeed(p);
+    const imageLink = escapeXml(imgAudit.primary);
+    const additionalImagesXml = imgAudit.additional.map(
+      (url) => `      <g:additional_image_link>${escapeXml(url)}</g:additional_image_link>`
+    );
 
     // 3. Pricing: INR format e.g. "1499.00 INR"
     const priceFormatted = `${p.price.toFixed(2)} INR`;
@@ -238,26 +261,27 @@ export function generateMerchantFeedXml(products: Product[]): string {
     const googleCategory = escapeXml(getGoogleProductCategory(p));
 
     const categoryHierarchy = ['Eyewear', p.category, p.subcategory].filter(Boolean).join(' > ');
-    const productType = escapeXml(categoryHierarchy);
+    const productType = escapeXml(truncateAtWordBoundary(categoryHierarchy, 750));
 
     // 6. Identifiers (SKU, MPN, GTIN)
-    const sku = p.sku ? escapeXml(p.sku) : id;
-    const mpn = p.sku ? escapeXml(p.sku) : id;
+    const sku = p.sku ? escapeXml(p.sku.trim().slice(0, 70)) : id;
+    const mpn = p.sku ? escapeXml(p.sku.trim().slice(0, 70)) : id;
 
-    // Check genuine GTIN
     const rawGtin = (p as any).gtin || (p as any).barcode;
     let gtinXml = '';
     if (isValidGtin(rawGtin)) {
       gtinXml = `\n      <g:gtin>${escapeXml(rawGtin.trim())}</g:gtin>`;
     } else {
-      // NEVER invent GTINs - declare identifier_exists: no per Google Shopping policy
       gtinXml = `\n      <g:identifier_exists>no</g:identifier_exists>`;
     }
 
     // 7. Demographics & attributes
     const gender = getGoogleGender(p);
-    const ageGroup = (p.category || '').toLowerCase().includes('kid') || (p.name || '').toLowerCase().includes('kid') ? 'kids' : 'adult';
-    const color = p.specifications?.frameMaterial ? escapeXml(p.specifications.frameMaterial) : '';
+    const ageGroup =
+      (p.category || '').toLowerCase().includes('kid') || (p.name || '').toLowerCase().includes('kid')
+        ? 'kids'
+        : 'adult';
+    const material = p.specifications?.frameMaterial ? escapeXml(p.specifications.frameMaterial.trim().slice(0, 200)) : '';
 
     itemsXml.push(`    <item>
       <g:id>${id}</g:id>
@@ -274,7 +298,7 @@ export function generateMerchantFeedXml(products: Product[]): string {
       <g:sku>${sku}</g:sku>
       <g:mpn>${mpn}</g:mpn>${gtinXml}
       <g:gender>${gender}</g:gender>
-      <g:age_group>${ageGroup}</g:age_group>${color ? `\n      <g:material>${color}</g:material>` : ''}
+      <g:age_group>${ageGroup}</g:age_group>${material ? `\n      <g:material>${material}</g:material>` : ''}
       <g:shipping>
         <g:country>IN</g:country>
         <g:service>Standard Free Express Delivery</g:service>

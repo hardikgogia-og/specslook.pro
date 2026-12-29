@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { getSafeProductImageList, truncateAtWordBoundary } from '../src/utils/imageUrl.ts';
 
 function escapeXml(unsafe: string): string {
   return String(unsafe || '')
@@ -33,12 +34,12 @@ export default function handler(req: any, res: any) {
     const targetFile = fs.existsSync(publicPath) ? publicPath : (fs.existsSync(distPath) ? distPath : null);
     if (targetFile) {
       const content = fs.readFileSync(targetFile, 'utf8');
-      if (content && content.includes('<rss')) {
+      if (content && content.includes('<rss') && !/data:image\//i.test(content)) {
         return sendXmlResponse(res, content);
       }
     }
 
-    // 2. Second priority: Generate from specslook_db.json
+    // 2. Second priority: Generate from specslook_db.json using centralized image URL validation
     const dbFile = path.join(process.cwd(), 'data', 'specslook_db.json');
     const pubDbFile = path.join(process.cwd(), 'public', 'data', 'specslook_db.json');
     const dbTarget = fs.existsSync(dbFile) ? dbFile : (fs.existsSync(pubDbFile) ? pubDbFile : null);
@@ -50,27 +51,40 @@ export default function handler(req: any, res: any) {
       }
     }
 
-    const itemsXml = products.map((p: any) => {
-      const link = `https://www.specslook.com/product/${p.slug || p.id}/`;
-      const price = Number(p.salePrice || p.price || 1999);
-      const originalPrice = Number(p.price || price);
-      const imageLink = p.images?.[0] || 'https://www.specslook.com/shop-logopng.png';
+    const itemsXml = products
+      .filter((p: any) => p?.id && p?.name && Number(p?.price) > 0)
+      .map((p: any) => {
+        const link = `https://www.specslook.com/product/${encodeURIComponent(p.slug || p.id)}/`;
+        const originalPrice = Number(p.price || p.salePrice || 1999);
+        const salePrice = Number(p.salePrice || 0);
+        const hasSale = salePrice > 0 && salePrice < originalPrice;
+        const { primary, additional } = getSafeProductImageList(p);
+        const additionalXml = additional
+          .map((u) => `\n      <g:additional_image_link>${escapeXml(u)}</g:additional_image_link>`)
+          .join('');
+        const cleanTitle = truncateAtWordBoundary(p.name, 150);
+        const rawDesc = String(p.description || p.shortDescription || p.name)
+          .replace(/<br\s*\/?>/gi, ' ')
+          .replace(/<\/(p|div|li|h[1-6]|ul|ol)>/gi, ' ')
+          .replace(/<[^>]+>/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+        const cleanDesc = truncateAtWordBoundary(rawDesc, 5000);
 
-      return `    <item>
+        return `    <item>
       <g:id>${escapeXml(p.id)}</g:id>
-      <title>${escapeXml(p.name)}</title>
-      <description>${escapeXml(String(p.description || p.shortDescription || p.name).replace(/<br\s*\/?>/gi, ' ').replace(/<\/(p|div|li|h[1-6]|ul|ol)>/gi, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim())}</description>
-      <link>${escapeXml(link)}</link>
-      <g:image_link>${escapeXml(imageLink)}</g:image_link>
+      <g:title>${escapeXml(cleanTitle)}</g:title>
+      <g:description>${escapeXml(cleanDesc)}</g:description>
+      <g:link>${escapeXml(link)}</g:link>
+      <g:image_link>${escapeXml(primary)}</g:image_link>${additionalXml}
       <g:brand>${escapeXml(p.brand || 'Specslook')}</g:brand>
       <g:condition>new</g:condition>
-      <g:availability>${(p.stock ?? 10) > 0 ? 'in_stock' : 'out_of_stock'}</g:availability>
-      <g:price>${originalPrice.toFixed(2)} INR</g:price>
-      <g:sale_price>${price.toFixed(2)} INR</g:sale_price>
-      <g:google_product_category>178</g:google_product_category>
+      <g:availability>${(p.stock ?? 0) > 0 ? 'in_stock' : 'out_of_stock'}</g:availability>
+      <g:price>${originalPrice.toFixed(2)} INR</g:price>${hasSale ? `\n      <g:sale_price>${salePrice.toFixed(2)} INR</g:sale_price>` : ''}
+      <g:google_product_category>Apparel &amp; Accessories &gt; Clothing Accessories &gt; Eye Care &gt; Eyeglasses</g:google_product_category>
       <g:product_type>${escapeXml(p.category || 'Eyewear')}</g:product_type>
     </item>`;
-    }).join('\n');
+      }).join('\n');
 
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss xmlns:g="http://base.google.com/ns/1.0" version="2.0">
