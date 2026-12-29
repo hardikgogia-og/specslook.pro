@@ -43,9 +43,27 @@ let isPixelInitialized = false;
 export function initAnalytics(): void {
   if (typeof window === 'undefined') return;
 
-  // 1. Google Analytics 4
+  // 1. Google Tag / GA4 (Reuse existing head Google tag GTM-5XFVRTDK; never inject duplicate Google tags)
+  const existingGoogleTag = Boolean(
+    document.querySelector('script[src*="googletagmanager.com/"]') || typeof window.gtag === 'function'
+  );
   const gaId = getGaMeasurementId();
-  if (gaId && !isGaInitialized) {
+
+  if (existingGoogleTag) {
+    window.dataLayer = window.dataLayer || [];
+    if (typeof window.gtag !== 'function') {
+      window.gtag = function gtag() {
+        window.dataLayer?.push(arguments);
+      };
+    }
+    if (gaId && !isGaInitialized) {
+      window.gtag('config', gaId, {
+        send_page_view: false,
+        currency: 'INR'
+      });
+    }
+    isGaInitialized = true;
+  } else if (gaId && !isGaInitialized) {
     try {
       window.dataLayer = window.dataLayer || [];
       window.gtag = function gtag() {
