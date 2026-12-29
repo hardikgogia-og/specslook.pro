@@ -3,7 +3,7 @@
     {
       "name": "Specslook Black Jacke 4-in-1 Wayfarer Large",
       "sku": "SL- BJ81122",
-      "category": "Sunglasses",
+      "category": "Attachments",
       "price": 3499,
       "salePrice": 1499,
       "stock": 2,
@@ -1468,7 +1468,7 @@
       "name": "Sunglasses",
       "description": "Iconic silhouettes, legendary crystal lenses, 100% UV400 shield and high-contrast polarization.",
       "image": "https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=800&q=80",
-      "itemCount": 12,
+      "itemCount": 13,
       "featured": true
     },
     {
@@ -1504,7 +1504,7 @@
       "name": "Sunglasses for Men",
       "description": "Commanding Aviators, high-definition Polarized Wayfarers, and sports wraparounds with glare cancellation.",
       "image": "https://images.unsplash.com/photo-1508296695146-257a814070b4?auto=format&fit=crop&w=800&q=80",
-      "itemCount": 8,
+      "itemCount": 9,
       "featured": true
     },
     {
@@ -1513,7 +1513,7 @@
       "name": "Sunglasses for Women",
       "description": "High-fashion oversized butterflies, gradient cat-eyes, and metallic accents with 100% UV400 defense.",
       "image": "https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=800&q=80",
-      "itemCount": 9,
+      "itemCount": 10,
       "featured": true
     },
     {
@@ -1531,7 +1531,7 @@
       "name": "Attachments",
       "description": "Convertible 6-in-1 and 2-in-1 magnetic clip-on frames that switch seamlessly from optical eyeglasses to sunglasses in 1 second.",
       "image": "https://images.unsplash.com/photo-1591076482161-42ce6da69f67?auto=format&fit=crop&w=800&q=80",
-      "itemCount": 2,
+      "itemCount": 3,
       "featured": true
     },
     {
@@ -1540,7 +1540,7 @@
       "name": "Polarized",
       "description": "High-definition polarized optics that eliminate 99.9% of blinding road, water, and outdoor glare.",
       "image": "https://images.unsplash.com/photo-1508296695146-257a814070b4?auto=format&fit=crop&w=800&q=80",
-      "itemCount": 12,
+      "itemCount": 14,
       "featured": true
     },
     {
@@ -1568,7 +1568,7 @@
         "Custom Prescription Lens Lab",
         "Complimentary Ultrasonic Cleaning"
       ],
-      "image": "/assets/sl1_store-C5_lgjrB.webp"
+      "image": "/src/assets/images/sl1_store.webp"
     },
     {
       "id": "store-sl2",
@@ -1584,7 +1584,7 @@
         "Zero-Power Blue Cut Testing Bar",
         "Same-Day Lens Dispensing"
       ],
-      "image": "/assets/sl2_store-CF9guA2k.webp"
+      "image": "/src/assets/images/sl2_store.webp"
     },
     {
       "id": "store-sl3",
@@ -1600,7 +1600,7 @@
         "Polarized Glare Simulator",
         "VIP Doorstep Trial Service"
       ],
-      "image": "/assets/sl3_store-CrUOxiH-.webp"
+      "image": "/src/assets/images/sl3_store.webp"
     },
     {
       "id": "store-sl4",
@@ -1616,7 +1616,7 @@
         "High-Index Ultra-Thin Lenses",
         "Contact Lens Solutions Bar"
       ],
-      "image": "/assets/sl4_store-1_eWwo-p.webp"
+      "image": "/src/assets/images/sl4_store.webp"
     },
     {
       "id": "store-sl5",
@@ -1632,7 +1632,7 @@
         "Bespoke Laser Monogramming",
         "Valet Parking Available"
       ],
-      "image": "/assets/sl5_store-BPoaKloe.webp"
+      "image": "/src/assets/images/sl5_store.webp"
     }
   ]
 }
