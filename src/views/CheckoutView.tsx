@@ -96,12 +96,12 @@ export const CheckoutView: React.FC = () => {
     odSph: drawerRx?.odSph || '0.00',
     odCyl: drawerRx?.odCyl || '0.00',
     odAxis: drawerRx?.odAxis || '0°',
-    odAdd: drawerRx?.odAdd || drawerNearAdd?.odAdd || '+1.00',
+    odAdd: drawerRx?.odAdd || drawerNearAdd?.odAdd || '',
     osSph: drawerRx?.osSph || '0.00',
     osCyl: drawerRx?.osCyl || '0.00',
     osAxis: drawerRx?.osAxis || '0°',
-    osAdd: drawerRx?.osAdd || drawerNearAdd?.osAdd || '+1.00',
-    pd: drawerRx?.pd || '63 mm (Standard)'
+    osAdd: drawerRx?.osAdd || drawerNearAdd?.osAdd || '',
+    pd: drawerRx?.pd || ''
   });
   const [rxPhotoDataUrl, setRxPhotoDataUrl] = useState('');
   const [rxPhotoFileName, setRxPhotoFileName] = useState('');
@@ -438,7 +438,7 @@ export const CheckoutView: React.FC = () => {
               axis: rxManual.osAxis,
               ...(hasBifocalOrProgressive && rxManual.osAdd ? { add: rxManual.osAdd } : {})
             },
-            pd: rxManual.pd
+            pd: rxManual.pd || ''
           }
         : null;
 
@@ -470,7 +470,7 @@ export const CheckoutView: React.FC = () => {
                 ...(itemIsMultifocal && manualSnapshot.os.add ? { add: manualSnapshot.os.add } : {})
               }
             : { sph: '0.00', cyl: '0.00', axis: '0°' },
-          pd: manualSnapshot ? manualSnapshot.pd : '63 mm (Standard)',
+          pd: manualSnapshot ? manualSnapshot.pd : '',
           rxPhoto: rxMode === 'upload' ? rxPhotoDataUrl : '',
           rxUrl: ''
         };
@@ -490,7 +490,7 @@ export const CheckoutView: React.FC = () => {
             axis: item.prescription?.osAxis || '0°',
             ...(osAddVal ? { add: osAddVal } : {})
           },
-          pd: item.prescription?.pd || '63 mm (Standard)',
+          pd: item.prescription?.pd || '',
           rxPhoto: '',
           rxUrl: ''
         };
@@ -517,11 +517,6 @@ export const CheckoutView: React.FC = () => {
     if (validationError) {
       setErrorMessage(validationError);
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-
-    if (rxMode === 'upload' && !rxPhotoDataUrl) {
-      setErrorMessage('Please upload your prescription photo or choose "Provide Later / Store Exam".');
       return;
     }
 
@@ -879,7 +874,10 @@ export const CheckoutView: React.FC = () => {
                         : 'border-neutral-200 bg-neutral-50 text-neutral-700 hover:border-neutral-400'
                     }`}
                   >
-                    Provide Later / Exam
+                    <span className="block">Share Power Post-Checkout</span>
+                    <span className={`block text-[10px] font-medium mt-0.5 ${rxMode === 'later' ? 'text-neutral-300' : 'text-neutral-500'}`}>
+                      Preselected • Share after order
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -890,7 +888,10 @@ export const CheckoutView: React.FC = () => {
                         : 'border-neutral-200 bg-neutral-50 text-neutral-700 hover:border-neutral-400'
                     }`}
                   >
-                    {hasBifocalOrProgressive ? 'Enter Power (SPH / CYL / ADD)' : 'Enter Power (SPH / CYL)'}
+                    <span className="block">Select Power</span>
+                    <span className={`block text-[10px] font-medium mt-0.5 ${rxMode === 'manual' ? 'text-neutral-300' : 'text-neutral-500'}`}>
+                      {hasBifocalOrProgressive ? 'SPH / CYL / ADD (optional)' : 'SPH / CYL (optional)'}
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -901,9 +902,18 @@ export const CheckoutView: React.FC = () => {
                         : 'border-neutral-200 bg-neutral-50 text-neutral-700 hover:border-neutral-400'
                     }`}
                   >
-                    Upload Rx Photo
+                    <span className="block">Doctor's Prescription</span>
+                    <span className={`block text-[10px] font-medium mt-0.5 ${rxMode === 'upload' ? 'text-neutral-300' : 'text-neutral-500'}`}>
+                      Upload slip photo (optional)
+                    </span>
                   </button>
                 </div>
+
+                {rxMode === 'later' && (
+                  <p className="text-[11px] text-neutral-600 bg-amber-50/70 border border-amber-200 px-3 py-2 rounded-xs">
+                    No prescription required right now. After completing your order, you can share your power by selecting numbers, uploading your doctor's prescription, or booking an eye exam.
+                  </p>
+                )}
 
                 {rxMode === 'manual' && (
                   <div className="bg-neutral-50 border border-neutral-200 p-4 rounded-xs space-y-3 text-xs">
@@ -953,6 +963,8 @@ export const CheckoutView: React.FC = () => {
                               <PositiveAddDropdown
                                 value={rxManual.odAdd}
                                 onChange={val => setRxManual(prev => ({ ...prev, odAdd: val }))}
+                                allowDefer
+                                deferLabel="Optional / Leave Blank"
                                 ariaLabelPrefix="Right Eye Near ADD"
                               />
                             </div>
@@ -1005,6 +1017,8 @@ export const CheckoutView: React.FC = () => {
                               <PositiveAddDropdown
                                 value={rxManual.osAdd}
                                 onChange={val => setRxManual(prev => ({ ...prev, osAdd: val }))}
+                                allowDefer
+                                deferLabel="Optional / Leave Blank"
                                 ariaLabelPrefix="Left Eye Near ADD"
                               />
                             </div>
@@ -1015,17 +1029,21 @@ export const CheckoutView: React.FC = () => {
 
                     <div className="max-w-xs">
                       <label className="block text-[10px] font-bold text-neutral-600 uppercase mb-1">
-                        Pupillary Distance (PD)
+                        Pupillary Distance (PD) — Optional
                       </label>
                       <select
                         value={rxManual.pd}
                         onChange={e => setRxManual(prev => ({ ...prev, pd: e.target.value }))}
                         className="w-full p-2 border border-neutral-300 rounded-xs font-mono text-xs font-bold bg-white text-neutral-900"
                       >
+                        <option value="">Optional / Not Sure (Skip)</option>
                         {PD_OPTIONS.map(opt => (
                           <option key={`co-pd-${opt}`} value={opt}>{opt}</option>
                         ))}
                       </select>
+                      <p className="text-[10px] text-neutral-500 mt-1">
+                        Leave blank if unsure — you can still complete your order without filling PD or power.
+                      </p>
                     </div>
                   </div>
                 )}

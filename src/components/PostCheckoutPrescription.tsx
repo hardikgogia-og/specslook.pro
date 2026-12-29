@@ -101,17 +101,21 @@ export const PostCheckoutPrescription: React.FC<Props> = ({ order, onUpdated }) 
   const [odCyl, setOdCyl] = useState<string>(existingPrescription?.manualPower?.odCyl || '0.00');
   const [odAxis, setOdAxis] = useState<string>(existingPrescription?.manualPower?.odAxis || '0°');
   const [odAdd, setOdAdd] = useState<string>(
-    existingPrescription?.manualPower?.odAdd || (hasBifocalOrProgressive ? '+1.00' : 'None')
+    existingPrescription?.manualPower?.odAdd && existingPrescription.manualPower.odAdd !== 'None'
+      ? existingPrescription.manualPower.odAdd
+      : ''
   );
 
   const [osSph, setOsSph] = useState<string>(existingPrescription?.manualPower?.osSph || '0.00');
   const [osCyl, setOsCyl] = useState<string>(existingPrescription?.manualPower?.osCyl || '0.00');
   const [osAxis, setOsAxis] = useState<string>(existingPrescription?.manualPower?.osAxis || '0°');
   const [osAdd, setOsAdd] = useState<string>(
-    existingPrescription?.manualPower?.osAdd || (hasBifocalOrProgressive ? '+1.00' : 'None')
+    existingPrescription?.manualPower?.osAdd && existingPrescription.manualPower.osAdd !== 'None'
+      ? existingPrescription.manualPower.osAdd
+      : ''
   );
 
-  const [pd, setPd] = useState<string>(existingPrescription?.manualPower?.pd || '63 mm (Standard)');
+  const [pd, setPd] = useState<string>(existingPrescription?.manualPower?.pd || '');
   const [manualNotes, setManualNotes] = useState<string>(existingPrescription?.manualPower?.notes || '');
 
   // Option C: Optometrist Appointment State
@@ -188,12 +192,12 @@ export const PostCheckoutPrescription: React.FC<Props> = ({ order, onUpdated }) 
           odSph,
           odCyl,
           odAxis,
-          ...(hasBifocalOrProgressive ? { odAdd } : {}),
+          ...(hasBifocalOrProgressive && odAdd ? { odAdd } : {}),
           osSph,
           osCyl,
           osAxis,
-          ...(hasBifocalOrProgressive ? { osAdd } : {}),
-          pd,
+          ...(hasBifocalOrProgressive && osAdd ? { osAdd } : {}),
+          ...(pd ? { pd } : {}),
           notes: manualNotes
         }
       };
@@ -304,7 +308,7 @@ export const PostCheckoutPrescription: React.FC<Props> = ({ order, onUpdated }) 
                       ...(itemIsMultifocal && manualSnapshot.os.add ? { add: manualSnapshot.os.add } : {})
                     }
                   : { sph: '0.00', cyl: '0.00', axis: '0°' },
-                pd: manualSnapshot ? manualSnapshot.pd : '63 mm (Standard)',
+                pd: manualSnapshot ? manualSnapshot.pd : '',
                 rxPhoto: selectedMode === 'upload' ? uploadedFileBase64 : '',
                 rxUrl: ''
               }
@@ -728,6 +732,8 @@ export const PostCheckoutPrescription: React.FC<Props> = ({ order, onUpdated }) 
                       <PositiveAddDropdown
                         value={odAdd}
                         onChange={setOdAdd}
+                        allowDefer
+                        deferLabel="Optional / Leave Blank"
                         ariaLabelPrefix="Right Eye Near ADD"
                       />
                     </div>
@@ -788,6 +794,8 @@ export const PostCheckoutPrescription: React.FC<Props> = ({ order, onUpdated }) 
                       <PositiveAddDropdown
                         value={osAdd}
                         onChange={setOsAdd}
+                        allowDefer
+                        deferLabel="Optional / Leave Blank"
                         ariaLabelPrefix="Left Eye Near ADD"
                       />
                     </div>
@@ -800,18 +808,19 @@ export const PostCheckoutPrescription: React.FC<Props> = ({ order, onUpdated }) 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
               <div>
                 <label className="block text-xs font-bold text-neutral-700 mb-1">
-                  Pupillary Distance (PD)
+                  Pupillary Distance (PD) — Optional
                 </label>
                 <select
-                  value={PD_OPTIONS.includes(pd) ? pd : '63 mm (Standard)'}
+                  value={pd && PD_OPTIONS.includes(pd) ? pd : ''}
                   onChange={(e) => setPd(e.target.value)}
                   className="w-full p-2.5 text-xs border border-neutral-300 rounded-xs font-bold text-neutral-900 bg-white"
                 >
+                  <option value="">Optional / Skip (Not Sure)</option>
                   {PD_OPTIONS.map((opt) => (
                     <option key={`pd-${opt}`} value={opt}>{opt}</option>
                   ))}
                 </select>
-                <p className="text-[10px] text-neutral-500 mt-1">If unsure, choose standard 63mm or our optometrist will verify over phone.</p>
+                <p className="text-[10px] text-neutral-500 mt-1">Optional — leave blank if unsure and our optometrist will verify over phone.</p>
               </div>
 
               <div>

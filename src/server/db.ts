@@ -731,6 +731,22 @@ class DatabaseService {
           parsed.reviews = [...seedData.reviews];
         }
 
+        if (!Array.isArray(parsed.orders)) {
+          parsed.orders = [];
+        }
+        if (!Array.isArray(parsed.customers)) {
+          parsed.customers = [];
+        }
+        if (!Array.isArray(parsed.stores) || parsed.stores.length === 0) {
+          parsed.stores = [...seedData.stores];
+        }
+        if (!Array.isArray(parsed.blogs) || parsed.blogs.length === 0) {
+          parsed.blogs = [...seedData.blogs];
+        }
+        if (!Array.isArray(parsed.banners) || parsed.banners.length === 0) {
+          parsed.banners = [...seedData.banners];
+        }
+
         return parsed;
       }
     } catch (err) {
@@ -1278,6 +1294,9 @@ class DatabaseService {
 
   // Orders
   public getOrders(filters?: { status?: string; search?: string }): Order[] {
+    if (!Array.isArray(this.data.orders)) {
+      this.data.orders = [];
+    }
     let result = [...this.data.orders];
     if (!filters) return result;
 
@@ -1300,14 +1319,23 @@ class DatabaseService {
   }
 
   public getOrderByIdOrNumber(idOrNum: string): Order | undefined {
+    if (!Array.isArray(this.data.orders)) {
+      this.data.orders = [];
+    }
     return this.data.orders.find(o => o.id === idOrNum || o.orderNumber.toLowerCase() === idOrNum.toLowerCase());
   }
 
   public getOrdersByCustomerEmail(email: string): Order[] {
+    if (!Array.isArray(this.data.orders)) {
+      this.data.orders = [];
+    }
     return this.data.orders.filter(o => o.customer.email.toLowerCase() === email.toLowerCase());
   }
 
   public getOrderByTransactionId(txnid: string): Order | undefined {
+    if (!Array.isArray(this.data.orders)) {
+      this.data.orders = [];
+    }
     const clean = (txnid || '').trim();
     if (!clean) return undefined;
     return this.data.orders.find(o => o.paymentTransactionId === clean);
@@ -1670,10 +1698,16 @@ class DatabaseService {
 
   // Stores
   public getStores(): StoreLocation[] {
+    if (!Array.isArray(this.data.stores)) {
+      this.data.stores = [];
+    }
     return this.data.stores;
   }
 
   public createStore(store: Omit<StoreLocation, 'id'>): StoreLocation {
+    if (!Array.isArray(this.data.stores)) {
+      this.data.stores = [];
+    }
     const newStore: StoreLocation = {
       ...store,
       id: `store-${Date.now().toString(36)}`
@@ -1684,6 +1718,9 @@ class DatabaseService {
   }
 
   public updateStore(id: string, updates: Partial<StoreLocation>): StoreLocation | null {
+    if (!Array.isArray(this.data.stores)) {
+      this.data.stores = [];
+    }
     const idx = this.data.stores.findIndex(s => s.id === id);
     if (idx === -1) return null;
     this.data.stores[idx] = { ...this.data.stores[idx], ...updates };
@@ -1692,6 +1729,9 @@ class DatabaseService {
   }
 
   public deleteStore(id: string): boolean {
+    if (!Array.isArray(this.data.stores)) {
+      this.data.stores = [];
+    }
     const len = this.data.stores.length;
     this.data.stores = this.data.stores.filter(s => s.id !== id);
     if (this.data.stores.length < len) {
@@ -1703,10 +1743,16 @@ class DatabaseService {
 
   // Blogs
   public getBlogs(): BlogPost[] {
+    if (!Array.isArray(this.data.blogs)) {
+      this.data.blogs = [];
+    }
     return this.data.blogs;
   }
 
   public getBlogBySlug(slug: string): BlogPost | undefined {
+    if (!Array.isArray(this.data.blogs)) {
+      this.data.blogs = [];
+    }
     return this.data.blogs.find(b => b.slug === slug || b.id === slug);
   }
 
@@ -1741,10 +1787,16 @@ class DatabaseService {
 
   // Banners
   public getBanners(): Banner[] {
+    if (!Array.isArray(this.data.banners)) {
+      this.data.banners = [];
+    }
     return [...this.data.banners].sort((a, b) => a.priority - b.priority);
   }
 
   public createBanner(banner: Omit<Banner, 'id'>): Banner {
+    if (!Array.isArray(this.data.banners)) {
+      this.data.banners = [];
+    }
     const newBanner: Banner = {
       ...banner,
       id: `banner-${Date.now().toString(36)}`
@@ -1755,6 +1807,9 @@ class DatabaseService {
   }
 
   public updateBanner(id: string, updates: Partial<Banner>): Banner | null {
+    if (!Array.isArray(this.data.banners)) {
+      this.data.banners = [];
+    }
     const idx = this.data.banners.findIndex(b => b.id === id);
     if (idx === -1) return null;
     this.data.banners[idx] = { ...this.data.banners[idx], ...updates };
@@ -1763,6 +1818,9 @@ class DatabaseService {
   }
 
   public deleteBanner(id: string): boolean {
+    if (!Array.isArray(this.data.banners)) {
+      this.data.banners = [];
+    }
     const len = this.data.banners.length;
     this.data.banners = this.data.banners.filter(b => b.id !== id);
     if (this.data.banners.length < len) {
@@ -1804,11 +1862,23 @@ class DatabaseService {
 
   // Customers
   public getCustomers(): Customer[] {
+    if (!Array.isArray(this.data.customers)) {
+      this.data.customers = [];
+    }
     return this.data.customers;
   }
 
   // Admin Analytics
   public getAdminStats(): AdminStats {
+    if (!Array.isArray(this.data.orders)) {
+      this.data.orders = [];
+    }
+    if (!Array.isArray(this.data.products)) {
+      this.data.products = [];
+    }
+    if (!Array.isArray(this.data.customers)) {
+      this.data.customers = [];
+    }
     const totalRevenue = this.data.orders
       .filter(o => o.orderStatus !== 'Cancelled')
       .reduce((sum, o) => sum + o.total, 0);
@@ -1883,7 +1953,8 @@ class DatabaseService {
       'AWB Number'
     ];
 
-    const rows = this.data.orders.map(o => [
+    const orders = Array.isArray(this.data.orders) ? this.data.orders : [];
+    const rows = orders.map(o => [
       `"${o.orderNumber}"`,
       `"${new Date(o.createdAt).toLocaleDateString()}"`,
       `"${o.customer.fullName.replace(/"/g, '""')}"`,

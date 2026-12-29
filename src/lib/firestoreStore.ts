@@ -129,7 +129,7 @@ export function normalizeManualRx(rx?: Partial<CompactManualRx> | null): Compact
       axis: clampStr(rx.os?.axis || '0', 20),
       ...(osAdd && osAdd !== 'None' ? { add: osAdd } : {}),
     },
-    pd: clampStr(rx.pd || '63', 40),
+    pd: clampStr(rx.pd || '', 40),
   };
 }
 
@@ -215,7 +215,7 @@ export async function createFirestoreOrder(params: {
               axis: clampStr(it.rx.os?.axis || '0', 20),
               ...(osAdd && osAdd !== 'None' ? { add: osAdd } : {}),
             },
-            pd: clampStr(it.rx.pd || '63', 40),
+            pd: clampStr(it.rx.pd || '', 40),
             rxPhoto: it.rx.rxPhoto ? String(it.rx.rxPhoto).slice(0, 90000) : '',
             rxUrl: clampStr(it.rx.rxUrl || '', 500),
           };
