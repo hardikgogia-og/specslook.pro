@@ -28,7 +28,7 @@ import eyeglassKidImg from '../assets/images/eyeglass_kid_left_1789315413137.web
 import sunglassManImg from '../assets/images/sunglass_man_face_1789314497936.webp';
 import sunglassWomanImg from '../assets/images/sunglass_woman_face_1789314512198.webp';
 import sunglassKidImg from '../assets/images/sunglass_kid_smile_1789314525399.webp';
-import { blogImages, getBlogImage } from '../data/blogImages.ts';
+import { getBlogImage } from '../data/blogImages.ts';
 import { getStoreImage } from '../data/storeImages.ts';
 
 export const HomeView: React.FC = () => {
@@ -864,7 +864,7 @@ export const HomeView: React.FC = () => {
             >
               <div className="aspect-16/9 bg-neutral-100 overflow-hidden relative">
                 <img
-                  src={blogImages['lens-guide']}
+                  src="/assets/aistudio/Gemini_Generated_Image_151195fa46ce32b8_ab6ecbca.png"
                   alt="The Complete Specslook Eyeglass Lens Guide"
                   loading="lazy"
                   decoding="async"
