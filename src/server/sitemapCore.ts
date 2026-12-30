@@ -276,6 +276,7 @@ export function buildEnterpriseSitemapEntries(options: {
     { loc: `${baseUrl}/contact-us/`, priority: '0.70', changefreq: 'monthly', lastmod: today },
     { loc: `${baseUrl}/terms-and-conditions/`, priority: '0.60', changefreq: 'monthly', lastmod: today },
     { loc: `${baseUrl}/privacy-policy/`, priority: '0.60', changefreq: 'monthly', lastmod: today },
+    { loc: `${baseUrl}/return-exchange-warranty/`, priority: '0.70', changefreq: 'monthly', lastmod: today },
   ];
 
   // 2. Category Pages (aligned with prerendered CATEGORY_CONFIGS + any custom published DB categories)

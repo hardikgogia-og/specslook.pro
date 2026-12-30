@@ -1,5 +1,30 @@
 [
   {
+    "idempotencyKey": "admin_return_exchange_request:slr-47ce802f-info-specslook-com:9f62ddb48c",
+    "event": "admin_return_exchange_request",
+    "role": "admin",
+    "orderId": "SL-VERIFY-999",
+    "recipient": "info@specslook.com",
+    "subject": "[ADMIN] [EXCHANGE] Request SLR-47CE802F — Order SL-VERIFY-999",
+    "status": "skipped",
+    "attempts": 0,
+    "createdAt": "2026-12-30T05:55:07.214Z",
+    "updatedAt": "2026-12-30T05:55:07.214Z",
+    "error": "RESEND_API_KEY is not configured in server environment"
+  },
+  {
+    "idempotencyKey": "return_exchange_acknowledgement:slr-47ce802f:1fc4fd6e46",
+    "event": "return_exchange_acknowledgement",
+    "role": "customer",
+    "recipient": "verify-customer@example.com",
+    "subject": "Exchange Request Received (SLR-47CE802F) — Order SL-VERIFY-999 | Specslook",
+    "status": "skipped",
+    "attempts": 0,
+    "createdAt": "2026-12-30T05:55:07.206Z",
+    "updatedAt": "2026-12-30T05:55:07.213Z",
+    "error": "RESEND_API_KEY is not configured in server environment"
+  },
+  {
     "idempotencyKey": "prive_welcome:prive-31a91693:4ed1134cbd",
     "event": "prive_welcome",
     "role": "customer",

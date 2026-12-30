@@ -66,6 +66,7 @@ const HomeEyeTestView = lazy(() => import('./views/HomeEyeTestView.tsx').then(m 
 const LensGuideView = lazy(() => import('./views/LensGuideView.tsx').then(m => ({ default: m.LensGuideView })));
 const TermsView = lazy(() => import('./views/TermsView.tsx').then(m => ({ default: m.TermsView })));
 const PrivacyPolicyView = lazy(() => import('./views/PrivacyPolicyView.tsx').then(m => ({ default: m.PrivacyPolicyView })));
+const ReturnPolicyView = lazy(() => import('./views/ReturnPolicyView.tsx').then(m => ({ default: m.ReturnPolicyView })));
 const NotFoundView = lazy(() => import('./views/NotFoundView.tsx').then(m => ({ default: m.NotFoundView })));
 
 // Non-critical floating customer widgets lazy loaded in background
@@ -311,6 +312,16 @@ const AppContent: React.FC = () => {
           { name: 'Privacy Policy', url: '/privacy-policy/' }
         ]
       });
+    } else if (currentView === 'return-policy') {
+      updateSEO({
+        title: 'Return, Exchange & Warranty Policy | Specslook',
+        description: 'Official Specslook Return, Exchange, Cancellation, Store Credit & Limited Manufacturing Warranty Policy governing all eyewear orders in India.',
+        canonicalPath: '/return-exchange-warranty/',
+        breadcrumbs: [
+          { name: 'Home', url: '/' },
+          { name: 'Return, Exchange & Warranty', url: '/return-exchange-warranty/' }
+        ]
+      });
     } else if (currentView === 'admin') {
       updateSEO({
         title: 'Specslook Management Suite',
@@ -365,6 +376,8 @@ const AppContent: React.FC = () => {
         return <TermsView />;
       case 'privacy':
         return <PrivacyPolicyView />;
+      case 'return-policy':
+        return <ReturnPolicyView />;
       case 'admin':
         return <AdminView />;
       case 'not-found':

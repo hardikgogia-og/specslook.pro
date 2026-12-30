@@ -213,6 +213,11 @@ app.use((req: Request, res: Response, next: NextFunction) => {
         cleanPath === '/terms-and-conditions' ||
         cleanPath === '/privacy' ||
         cleanPath === '/privacy-policy' ||
+        cleanPath === '/return-exchange-warranty' ||
+        cleanPath === '/return-policy' ||
+        cleanPath === '/returns' ||
+        cleanPath === '/refund-policy' ||
+        cleanPath === '/warranty' ||
         cleanPath === '/blog' ||
         cleanPath === '/blogs' ||
         cleanPath.startsWith('/blog/') ||
@@ -290,6 +295,14 @@ const legacy301Redirects: Record<string, string> = {
   '/terms/': '/terms-and-conditions/',
   '/privacy': '/privacy-policy/',
   '/privacy/': '/privacy-policy/',
+  '/return-policy': '/return-exchange-warranty/',
+  '/return-policy/': '/return-exchange-warranty/',
+  '/returns': '/return-exchange-warranty/',
+  '/returns/': '/return-exchange-warranty/',
+  '/refund-policy': '/return-exchange-warranty/',
+  '/refund-policy/': '/return-exchange-warranty/',
+  '/warranty': '/return-exchange-warranty/',
+  '/warranty/': '/return-exchange-warranty/',
   '/product/titanium-aviator-polarized-chromance': '/product/titanium-aviator-polarized-polarvue/',
   '/product/titanium-aviator-polarized-chromance/': '/product/titanium-aviator-polarized-polarvue/'
 };
@@ -2495,6 +2508,141 @@ app.post('/api/email', async (req: Request, res: Response) => {
     });
   }
 
+  // Public Customer Return / Exchange Request (rate limited + validated)
+  if (action === 'return_exchange_request') {
+    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').split(',')[0].trim();
+    const now = Date.now();
+    const bucket = expressSupportRateMap.get(`ret:${ip}`);
+    if (!bucket || bucket.resetAt <= now) {
+      expressSupportRateMap.set(`ret:${ip}`, { count: 1, resetAt: now + 10 * 60 * 1000 });
+    } else if (bucket.count >= 5) {
+      return res.status(429).json({ error: 'Too many requests. Please wait a few minutes and try again.' });
+    } else {
+      bucket.count += 1;
+    }
+
+    const escHtml = (v: unknown) =>
+      String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    const orderId = String(body.orderId || body.orderNumber || '').trim().slice(0, 80);
+    const phoneRaw = String(body.phone || '').trim().slice(0, 30);
+    const phoneDigits = phoneRaw.replace(/\D/g, '');
+    const email = String(body.email || '').trim().toLowerCase().slice(0, 200);
+    const rawType = String(body.requestType || body.type || '').trim().toLowerCase();
+    const requestType = rawType === 'return' || rawType === 'refund' ? 'Return' : rawType === 'exchange' ? 'Exchange' : '';
+    const reason = String(body.reason || body.notes || '').trim().slice(0, 1000);
+
+    if (!orderId || orderId.length < 3) {
+      return res.status(400).json({ error: 'Please enter a valid Order ID.' });
+    }
+    if (phoneDigits.length < 10) {
+      return res.status(400).json({ error: 'Please enter a valid 10-digit phone or WhatsApp number.' });
+    }
+    if (!isValidEmailAddress(email)) {
+      return res.status(400).json({ error: 'Please enter a valid email address.' });
+    }
+    if (!requestType) {
+      return res.status(400).json({ error: 'Please select Request Type: Return or Exchange.' });
+    }
+
+    const referenceId = `SLR-${crypto.createHash('sha256').update(`${orderId}:${email}:${phoneDigits}:${Date.now()}`).digest('hex').slice(0, 8).toUpperCase()}`;
+
+    const localOrder = dbService.getOrderByIdOrNumber(orderId);
+    const fsOrder = !localOrder ? await fetchOrderFromFirestore(orderId) : null;
+    const matchedOrder = localOrder ? orderToEmailSnapshot(localOrder) : fsOrder;
+
+    try {
+      const requestsFile = path.join(process.cwd(), 'data', 'return_requests.json');
+      const dir = path.dirname(requestsFile);
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+      const existing = fs.existsSync(requestsFile) ? JSON.parse(fs.readFileSync(requestsFile, 'utf-8')) : [];
+      const list = Array.isArray(existing) ? existing : [];
+      list.unshift({
+        referenceId,
+        orderId,
+        requestType,
+        phone: phoneRaw,
+        email,
+        reason: reason || undefined,
+        matchedOrderNumber: matchedOrder?.orderNumber || undefined,
+        matchedOrderTotal: matchedOrder?.total ?? undefined,
+        createdAt: new Date().toISOString(),
+      });
+      fs.writeFileSync(requestsFile, JSON.stringify(list.slice(0, 1000), null, 2) + '\n', 'utf-8');
+    } catch (retErr) {
+      console.warn('Could not persist return/exchange request to disk:', retErr);
+    }
+
+    const env = getEmailEnvConfig();
+    const adminRecipients = env.adminEmails.length > 0 ? env.adminEmails : ['info@specslook.com'];
+
+    const customerRes = await sendEmailWithReliability({
+      event: 'return_exchange_acknowledgement',
+      role: 'customer',
+      recipient: email,
+      template: {
+        subject: `${requestType} Request Received (${referenceId}) — Order ${orderId} | Specslook`,
+        html: `<!DOCTYPE html><html><body style="margin:0;padding:24px 12px;background:#F4F4F5;font-family:-apple-system,Segoe UI,Arial,sans-serif;"><table width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background:#FFF;border:1px solid #E5E5E5;"><tr><td style="background:#0A0A0A;padding:20px;border-bottom:3px solid #DC2626;text-align:center;"><img src="https://www.specslook.com/shop-logopng-white.png" alt="Specslook" width="140" /></td></tr><tr><td style="padding:26px;"><div style="display:inline-block;padding:4px 10px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.1em;background:#FFFBEB;color:#92400E;border:1px solid #FDE68A;">${escHtml(requestType)} Request Logged</div><h1 style="margin:12px 0 6px;font-size:21px;font-weight:900;color:#0A0A0A;">We Have Received Your ${escHtml(requestType)} Request</h1><p style="margin:0 0 16px;font-size:14px;color:#525252;line-height:1.6;">Thank you for contacting Specslook. Your request has been logged for review by our Quality Control (QC) team.</p><table width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #E5E5E5;background:#FAFAFA;"><tr><td style="padding:7px 12px;border-bottom:1px solid #EFEFEF;font-size:11px;font-weight:700;text-transform:uppercase;color:#737373;">Reference ID</td><td style="padding:7px 12px;border-bottom:1px solid #EFEFEF;font-size:13px;color:#0A0A0A;font-family:monospace;font-weight:700;">${escHtml(referenceId)}</td></tr><tr><td style="padding:7px 12px;border-bottom:1px solid #EFEFEF;font-size:11px;font-weight:700;text-transform:uppercase;color:#737373;">Order ID</td><td style="padding:7px 12px;border-bottom:1px solid #EFEFEF;font-size:13px;color:#0A0A0A;font-family:monospace;">${escHtml(orderId)}</td></tr><tr><td style="padding:7px 12px;border-bottom:1px solid #EFEFEF;font-size:11px;font-weight:700;text-transform:uppercase;color:#737373;">Request Type</td><td style="padding:7px 12px;border-bottom:1px solid #EFEFEF;font-size:13px;color:#0A0A0A;font-weight:700;">${escHtml(requestType)}</td></tr><tr><td style="padding:7px 12px;border-bottom:1px solid #EFEFEF;font-size:11px;font-weight:700;text-transform:uppercase;color:#737373;">Phone Number</td><td style="padding:7px 12px;border-bottom:1px solid #EFEFEF;font-size:13px;color:#0A0A0A;">${escHtml(phoneRaw)}</td></tr><tr><td style="padding:7px 12px;font-size:11px;font-weight:700;text-transform:uppercase;color:#737373;">Email Address</td><td style="padding:7px 12px;font-size:13px;color:#0A0A0A;">${escHtml(email)}</td></tr></table>${reason ? `<div style="margin-top:14px;padding:12px;background:#FAFAFA;border-left:3px solid #0A0A0A;font-size:13px;color:#404040;white-space:pre-line;">${escHtml(reason)}</div>` : ''}<p style="margin:14px 0 0;font-size:12px;color:#525252;line-height:1.6;">Please note that all return and exchange requests are subject to Specslook&apos;s Return, Exchange &amp; Warranty Policy, physical QC inspection, and final team approval. If reporting transit damage or missing items, keep your unedited 360&deg; unboxing video ready for WhatsApp verification at +91 83688 53448.</p><div style="margin-top:20px;"><a href="https://www.specslook.com/return-exchange-warranty/" style="display:inline-block;background:#0A0A0A;color:#FFF;text-decoration:none;font-size:12px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;padding:12px 24px;">View Policy Terms</a></div></td></tr><tr><td style="background:#0A0A0A;color:#A3A3A3;padding:16px 24px;font-size:11px;">Specslook &bull; Dreamz Mall, Sec 4-7 Circle, Gurugram &bull; Support: info@specslook.com &bull; +91 83688 53448</td></tr></table></body></html>`,
+        text: `${requestType.toUpperCase()} REQUEST RECEIVED (${referenceId})\n\nOrder ID: ${orderId}\nRequest Type: ${requestType}\nPhone: ${phoneRaw}\nEmail: ${email}${reason ? `\nNotes: ${reason}` : ''}\n\nAll requests undergo physical QC inspection and remain subject to Specslook team approval.\nPolicy: https://www.specslook.com/return-exchange-warranty/`,
+      },
+      scope: referenceId,
+      allowRetryAfterPreviousSuccess: true,
+      suppressFailureAlert: true,
+    });
+
+    const adminResults = await Promise.all(
+      adminRecipients.map((adminEmail) =>
+        sendEmailWithReliability({
+          event: 'admin_return_exchange_request',
+          role: 'admin',
+          recipient: adminEmail,
+          replyTo: email,
+          template: buildAdminSystemAlertTemplate({
+            badgeText: `${requestType} Request`,
+            heading: `Customer ${requestType} Request: ${orderId}`,
+            summary: `Customer submitted a ${requestType} request via /return-exchange-warranty/ for Order ID ${orderId}.`,
+            subject: `[${requestType.toUpperCase()}] Request ${referenceId} — Order ${orderId}`,
+            rows: [
+              { label: 'Reference ID', value: referenceId, mono: true },
+              { label: 'Request Type', value: requestType.toUpperCase() },
+              { label: 'Order ID Entered', value: orderId, mono: true },
+              { label: 'Customer Phone', value: phoneRaw },
+              { label: 'Customer Email', value: email },
+              ...(reason ? [{ label: 'Customer Notes', value: reason }] : []),
+              ...(matchedOrder
+                ? [
+                    { label: 'Matched Order #', value: matchedOrder.orderNumber || matchedOrder.id, mono: true },
+                    { label: 'Matched Customer', value: matchedOrder.customerName || 'N/A' },
+                    { label: 'Order Value', value: `₹${matchedOrder.total.toLocaleString('en-IN')}` },
+                    { label: 'Order Status', value: `${matchedOrder.orderStatus} / ${matchedOrder.paymentStatus}` },
+                  ]
+                : [{ label: 'DB Order Lookup', value: 'Not matched locally — verify manually' }]),
+              { label: 'Submitted At', value: new Date().toISOString(), mono: true },
+            ],
+          }),
+          scope: `${referenceId}-${adminEmail}`,
+          orderId: matchedOrder?.id || orderId,
+          allowRetryAfterPreviousSuccess: true,
+          suppressFailureAlert: true,
+        })
+      )
+    ).catch(() => []);
+
+    return res.json({
+      success: true,
+      referenceId,
+      orderId,
+      requestType,
+      customerEmailSent: customerRes.success,
+      adminEmailSent: Array.isArray(adminResults) && adminResults.some((r) => r?.success),
+    });
+  }
+
   // All remaining actions strictly require authenticated admin
   return requireAdminAuth(req, res, async () => {
     try {
@@ -2950,6 +3098,7 @@ export function isValidFrontendRoute(rawPath: string): boolean {
     '/try-on',
     '/terms-and-conditions',
     '/privacy-policy',
+    '/return-exchange-warranty',
     '/product-category/eyeglasses',
     '/product-category/sunglasses',
     '/product-category/attachments',
@@ -3081,14 +3230,17 @@ async function startServer() {
         next();
       });
 
-      // 5. Dedicated Static Content Pages (About, Lens Guide, Home Eye Test, Stores, Contact, Shop)
-      const staticDevPages: Array<{ key: 'about' | 'lens-guide' | 'home-eyetest' | 'stores' | 'contact' | 'shop'; routes: string[] }> = [
+      // 5. Dedicated Static Content Pages (About, Lens Guide, Home Eye Test, Stores, Contact, Shop, Return Policy)
+      const staticDevPages: Array<{ key: 'about' | 'lens-guide' | 'home-eyetest' | 'stores' | 'contact' | 'shop' | 'terms' | 'privacy' | 'return-policy'; routes: string[] }> = [
         { key: 'about', routes: ['/about', '/about/'] },
         { key: 'lens-guide', routes: ['/lens-guide', '/lens-guide/'] },
         { key: 'home-eyetest', routes: ['/home/home-eyetest', '/home/home-eyetest/'] },
         { key: 'stores', routes: ['/store', '/store/'] },
         { key: 'contact', routes: ['/contact-us', '/contact-us/'] },
-        { key: 'shop', routes: ['/shop', '/shop/'] }
+        { key: 'shop', routes: ['/shop', '/shop/'] },
+        { key: 'terms', routes: ['/terms-and-conditions', '/terms-and-conditions/'] },
+        { key: 'privacy', routes: ['/privacy-policy', '/privacy-policy/'] },
+        { key: 'return-policy', routes: ['/return-exchange-warranty', '/return-exchange-warranty/'] }
       ];
 
       for (const sp of staticDevPages) {

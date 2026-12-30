@@ -68,6 +68,7 @@ export function generateLlmsTxt(products: Product[], allReviews: Review[] = []):
     `- [Contact Us](${SITE_DOMAIN}/contact-us/): Customer care and optometrist support.`,
     `- [Terms & Conditions](${SITE_DOMAIN}/terms-and-conditions/): Legal terms and store policies.`,
     `- [Privacy Policy](${SITE_DOMAIN}/privacy-policy/): Customer privacy and data protection.`,
+    `- [Return, Exchange & Warranty Policy](${SITE_DOMAIN}/return-exchange-warranty/): Eligibility, unboxing video mandate, store credits, logistics deductions, and limited manufacturing warranty.`,
     '',
     '## Flagship Store Locations (Gurugram, India)',
     '- **SPECSLOOK SL1 – Dreamz Mall:** Sector 4/7, Gurugram, Haryana 122001 | +91 83688 53448 | Daily 10:30 AM – 9:30 PM',

@@ -381,6 +381,20 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <a
+                  href="/return-exchange-warranty/"
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey) {
+                      e.preventDefault();
+                      navigateTo('return-policy');
+                    }
+                  }}
+                  className="hover:text-white transition-colors block"
+                >
+                  Return, Exchange &amp; Warranty
+                </a>
+              </li>
+              <li>
+                <a
                   href="/blog/"
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey) {
@@ -478,6 +492,19 @@ export const Footer: React.FC = () => {
             className="hover:text-neutral-300 transition-colors underline sm:no-underline"
           >
             Privacy Policy
+          </a>
+          <span className="text-neutral-800">&bull;</span>
+          <a
+            href="/return-exchange-warranty/"
+            onClick={(e) => {
+              if (!e.ctrlKey && !e.metaKey) {
+                e.preventDefault();
+                navigateTo('return-policy');
+              }
+            }}
+            className="hover:text-neutral-300 transition-colors underline sm:no-underline"
+          >
+            Return, Exchange &amp; Warranty
           </a>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-[11px] text-neutral-400">

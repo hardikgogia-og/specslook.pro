@@ -766,6 +766,127 @@ export default async function handler(req: any, res: any) {
     });
   }
 
+  // PUBLIC RETURN / EXCHANGE REQUEST (rate-limited, validated)
+  if (action === 'return_exchange_request') {
+    const ip = String(req.headers?.['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
+    const now = Date.now();
+    const bucket = supportRateWindow.get(`ret:${ip}`);
+    if (!bucket || bucket.resetAt <= now) {
+      supportRateWindow.set(`ret:${ip}`, { count: 1, resetAt: now + 10 * 60 * 1000 });
+    } else if (bucket.count >= 5) {
+      return sendJson(res, 429, { error: 'Too many requests. Please wait a few minutes and try again.' });
+    } else {
+      bucket.count += 1;
+    }
+
+    const orderId = String(body.orderId || body.orderNumber || '').trim().slice(0, 80);
+    const phoneRaw = String(body.phone || '').trim().slice(0, 30);
+    const phoneDigits = phoneRaw.replace(/\D/g, '');
+    const email = String(body.email || '').trim().toLowerCase().slice(0, 200);
+    const rawType = String(body.requestType || body.type || '').trim().toLowerCase();
+    const requestType = rawType === 'return' || rawType === 'refund' ? 'Return' : rawType === 'exchange' ? 'Exchange' : '';
+    const reason = String(body.reason || body.notes || '').trim().slice(0, 1000);
+
+    if (!orderId || orderId.length < 3) {
+      return sendJson(res, 400, { error: 'Please enter a valid Order ID.' });
+    }
+    if (phoneDigits.length < 10) {
+      return sendJson(res, 400, { error: 'Please enter a valid 10-digit phone or WhatsApp number.' });
+    }
+    if (!isValidEmail(email)) {
+      return sendJson(res, 400, { error: 'Please enter a valid email address.' });
+    }
+    if (!requestType) {
+      return sendJson(res, 400, { error: 'Please select Request Type: Return or Exchange.' });
+    }
+
+    const refId = `SLR-${crypto.createHash('sha256').update(`${orderId}:${email}:${phoneDigits}:${Date.now()}`).digest('hex').slice(0, 8).toUpperCase()}`;
+    const matchedOrder = await fetchOrderFromFirestore(orderId);
+
+    const custHtml = renderLayout({
+      badge: `${requestType} Request Logged`,
+      badgeColor: 'amber',
+      heading: `We Have Received Your ${requestType} Request`,
+      subheading: 'Your request has been logged for review by our Quality Control (QC) desk.',
+      bodyHtml: `${renderMeta([
+        { label: 'Reference ID', value: refId, mono: true },
+        { label: 'Order ID', value: orderId, mono: true },
+        { label: 'Request Type', value: requestType },
+        { label: 'Phone Number', value: phoneRaw },
+        { label: 'Email Address', value: email },
+      ])}${reason ? `<div style="padding:14px;background:#FAFAFA;border-left:3px solid #0A0A0A;font-size:13px;white-space:pre-line;">${esc(reason)}</div>` : ''}<p style="margin:14px 0 0;font-size:12px;color:#525252;line-height:1.6;">All return and exchange requests are subject to Specslook&apos;s Return, Exchange &amp; Warranty Policy, physical QC inspection, and final team approval. For transit damage claims, keep your unedited 360&deg; unboxing video ready on WhatsApp (+91 83688 53448).</p>`,
+      ctaLabel: 'View Return & Exchange Policy',
+      ctaUrl: `${BRAND.websiteUrl}/return-exchange-warranty/`,
+    });
+
+    const custRes = await sendViaResendRest({
+      event: 'return_exchange_acknowledgement',
+      role: 'customer',
+      to: email,
+      subject: `${requestType} Request Received (${refId}) — Order ${orderId} | Specslook`,
+      html: custHtml,
+      text: `${requestType.toUpperCase()} REQUEST RECEIVED (${refId})\n\nOrder ID: ${orderId}\nRequest Type: ${requestType}\nPhone: ${phoneRaw}\nEmail: ${email}${reason ? `\nNotes: ${reason}` : ''}\n\nAll requests undergo physical QC inspection and remain subject to Specslook team approval.\nPolicy: ${BRAND.websiteUrl}/return-exchange-warranty/`,
+      scope: refId,
+      orderId: matchedOrder?.id || orderId,
+      allowRepeat: true,
+    });
+
+    const env = getEnvConfig();
+    const adminRecipients = env.adminEmails.length > 0 ? env.adminEmails : DEFAULT_ADMIN_EMAILS;
+    const adminRows: Array<{ label: string; value?: string; mono?: boolean }> = [
+      { label: 'Reference ID', value: refId, mono: true },
+      { label: 'Request Type', value: requestType.toUpperCase() },
+      { label: 'Order ID Entered', value: orderId, mono: true },
+      { label: 'Customer Phone', value: phoneRaw },
+      { label: 'Customer Email', value: email },
+      ...(reason ? [{ label: 'Customer Notes', value: reason }] : []),
+      ...(matchedOrder
+        ? [
+            { label: 'Matched Order #', value: matchedOrder.orderNumber || matchedOrder.id, mono: true },
+            { label: 'Matched Customer', value: matchedOrder.customerName || 'N/A' },
+            { label: 'Order Value', value: inr(matchedOrder.total) },
+            { label: 'Order Status', value: `${matchedOrder.orderStatus} / ${matchedOrder.paymentStatus}` },
+          ]
+        : [{ label: 'Firestore Lookup', value: 'Not matched — verify manually' }]),
+    ];
+    const adminHtml = renderLayout({
+      badge: `${requestType} Request`,
+      badgeColor: 'amber',
+      heading: `Customer ${requestType} Request: ${orderId}`,
+      subheading: 'Submitted via specslook.com Return & Exchange form.',
+      isAdmin: true,
+      bodyHtml: renderMeta(adminRows),
+      ctaLabel: 'Open Admin Dashboard',
+      ctaUrl: BRAND.adminDashboardUrl,
+    });
+    const adminText = `[${requestType.toUpperCase()}] Request ${refId} — Order ${orderId}\n${adminRows.map((r) => `${r.label}: ${r.value}`).join('\n')}`;
+    const adminResults = await Promise.all(
+      adminRecipients.map((admin) =>
+        sendViaResendRest({
+          event: 'admin_return_exchange_request',
+          role: 'admin',
+          to: admin,
+          subject: `[ADMIN] ${requestType.toUpperCase()} Request (${refId}) — Order ${orderId}`,
+          html: adminHtml,
+          text: adminText,
+          scope: `${refId}-${admin}`,
+          orderId: matchedOrder?.id || orderId,
+          replyTo: email,
+          allowRepeat: true,
+        })
+      )
+    );
+
+    return sendJson(res, 200, {
+      success: true,
+      referenceId: refId,
+      orderId,
+      requestType,
+      customerEmailSent: custRes.success,
+      adminEmailSent: adminResults.some((r) => r.success),
+    });
+  }
+
   // PROTECTED ADMIN ACTIONS
   if (!(await isAdminAuthorized(req))) {
     return sendJson(res, 401, { error: 'Unauthorized: Admin authentication required.' });

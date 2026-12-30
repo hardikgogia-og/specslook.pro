@@ -781,7 +781,7 @@ export function renderCategoryHtml(baseHtml: string, config: CategoryPageConfig,
  */
 export function renderStaticPageHtml(
   baseHtml: string,
-  pageKey: 'about' | 'home-eyetest' | 'lens-guide' | 'stores' | 'contact' | 'shop' | 'blog' | 'terms' | 'privacy' | 'blog-aviator' | 'blog-polarized' | 'blog-face-shape',
+  pageKey: 'about' | 'home-eyetest' | 'lens-guide' | 'stores' | 'contact' | 'shop' | 'blog' | 'terms' | 'privacy' | 'return-policy' | 'blog-aviator' | 'blog-polarized' | 'blog-face-shape',
   allProducts: Product[]
 ): string {
   let title = 'Specslook | Luxury Eyewear & Sunglasses';
@@ -1009,6 +1009,24 @@ export function renderStaticPageHtml(
         <p>We collect essential order information, delivery coordinates, and optical prescription measurements necessary to manufacture bespoke lenses and fulfill home eye exam bookings.</p>
         <h3 class="font-bold text-neutral-900 text-base">Data Security</h3>
         <p>All transmission of personal records is encrypted using high-grade SSL/TLS protocols and never sold to third-party data brokers.</p>
+      </div>
+    `;
+  } else if (pageKey === 'return-policy') {
+    title = 'Return, Exchange & Warranty Policy | Specslook';
+    description = 'Official Specslook Return, Exchange, Cancellation, Store Credit & Limited Manufacturing Warranty Policy governing all eyewear orders in India.';
+    canonicalPath = '/return-exchange-warranty/';
+    h1 = 'Specslook Return, Exchange & Warranty Policy';
+    content = `
+      <div class="prose prose-neutral max-w-none text-sm text-neutral-700 space-y-4">
+        <p>All return, exchange, cancellation, store credit, and warranty claims at Specslook are strictly subject to physical Quality Control (QC) inspection and the final, binding decision of the Specslook team.</p>
+        <h3 class="font-bold text-neutral-900 text-base">1. Non-Returnable Items &amp; Eligibility Window</h3>
+        <p>Eligible unused, unaltered, non-custom frames with intact tags, hardshell case, cloth, magnetic clips, and invoice may be requested within 7 days of delivery. Custom prescription lenses (single vision, bifocal, progressive, blue-light, tinted), clearance/coupon orders, pre-bookings, and accessories are strictly final sale and non-refundable.</p>
+        <h3 class="font-bold text-neutral-900 text-base">2. Mandatory 360&deg; Uncut Unboxing Video</h3>
+        <p>Transit damage, wrong-item, or missing-accessory claims require an unedited, continuous single-take unboxing video submitted within 48 hours of delivery showing the intact shipping label and security tape prior to opening.</p>
+        <h3 class="font-bold text-neutral-900 text-base">3. Store Credit, Exchanges &amp; Deductions</h3>
+        <p>Approved returns are settled primarily via Specslook Store Credit or one-time exchange, subject to mandatory two-way shipping, packaging, COD, and payment gateway deductions (minimum &#8377;199&ndash;&#8377;350 per unit).</p>
+        <h3 class="font-bold text-neutral-900 text-base">4. Limited Manufacturing Warranty (Up to 1 Year)</h3>
+        <p>Covers verified factory manufacturing defects only depending on SKU. Physical damage, drops, bends, lens scratches, heat/chemical corrosion, third-party repairs, and normal wear are strictly excluded. Specslook bears zero liability for rejected requests.</p>
       </div>
     `;
   } else if (pageKey === 'blog-aviator') {

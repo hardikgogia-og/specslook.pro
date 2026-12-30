@@ -50,7 +50,7 @@ export function prerenderAllPages() {
 
   // 3. Prerender Static & Service Landing Pages, Blog, and Legal
   const staticPages: Array<{
-    key: 'about' | 'home-eyetest' | 'lens-guide' | 'stores' | 'contact' | 'shop' | 'blog' | 'terms' | 'privacy' | 'blog-aviator' | 'blog-polarized' | 'blog-face-shape';
+    key: 'about' | 'home-eyetest' | 'lens-guide' | 'stores' | 'contact' | 'shop' | 'blog' | 'terms' | 'privacy' | 'return-policy' | 'blog-aviator' | 'blog-polarized' | 'blog-face-shape';
     paths: string[];
   }> = [
     { key: 'about', paths: ['about'] },
@@ -62,6 +62,7 @@ export function prerenderAllPages() {
     { key: 'blog', paths: ['blog'] },
     { key: 'terms', paths: ['terms-and-conditions'] },
     { key: 'privacy', paths: ['privacy-policy'] },
+    { key: 'return-policy', paths: ['return-exchange-warranty'] },
     { key: 'blog-aviator', paths: ['blog/the-legendary-aviator-style-history'] },
     { key: 'blog-polarized', paths: ['blog/polarized-vs-non-polarized-eyewear-guide'] },
     { key: 'blog-face-shape', paths: ['blog/how-to-choose-frames-for-your-face-shape'] }

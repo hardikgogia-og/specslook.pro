@@ -183,7 +183,10 @@ export const TermsView: React.FC = () => {
               <strong>Final Decision &amp; Specslook Team Discretion:</strong> All return, exchange, refund, and warranty requests undergo thorough physical quality inspection by the <strong>Specslook team</strong>. The <strong>final and binding decision</strong> on eligibility, defect classification, return acceptance, or replacement rests solely with the Specslook team. If any issue, usage mark, physical damage, missing component, or policy discrepancy is found during evaluation—or if Specslook determines the item does not meet return or warranty conditions—<strong>Specslook reserves the absolute right to reject the return or warranty claim at its sole discretion, and Specslook shall bear no liability, obligation, claim, or issues whatsoever in the event a return or warranty request is rejected.</strong>
             </p>
             <p>
-              <strong>Refund Processing:</strong> Refunds apply solely to return requests approved after physical inspection and final clearance by the Specslook team, and are credited back to the original payment source within 5 to 7 banking days.
+              <strong>Refund Processing:</strong> Refunds apply solely to return requests approved after physical inspection and final clearance by the Specslook team, and are credited back to the original payment source within 5 to 7 banking days. For full rules on 360&deg; unboxing videos, store credits, logistics deductions, and exclusions, read our dedicated{' '}
+              <button onClick={() => navigateTo('return-policy')} className="text-red-600 underline font-semibold hover:text-red-700">
+                Return, Exchange &amp; Warranty Policy
+              </button>.
             </p>
           </div>
         </section>

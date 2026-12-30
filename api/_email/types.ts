@@ -26,6 +26,7 @@ export type EmailEventKey =
   | 'prive_welcome'
   | 'prebook_confirmation'
   | 'support_acknowledgement'
+  | 'return_exchange_acknowledgement'
   | 'order_update'
   | 'product_review_request'
   // Admin Notifications
@@ -43,7 +44,8 @@ export type EmailEventKey =
   | 'admin_order_shipped'
   | 'admin_email_failure'
   | 'admin_status_inconsistency'
-  | 'admin_support_inquiry';
+  | 'admin_support_inquiry'
+  | 'admin_return_exchange_request';
 
 export type EmailRecipientRole = 'customer' | 'admin';
 

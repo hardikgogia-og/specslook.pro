@@ -39,6 +39,7 @@ export type AppView =
   | 'lens-guide'
   | 'terms'
   | 'privacy'
+  | 'return-policy'
   | 'admin'
   | 'not-found';
 
@@ -231,6 +232,17 @@ const getInitialRoute = (): { view: AppView; params: Record<string, any> } => {
   if (path === '/home-eyetest' || path === '/home/home-eyetest' || hash === 'home-eyetest') return { view: 'home-eyetest', params: {} };
   if (path === '/terms' || path === '/terms-and-conditions' || hash === 'terms') return { view: 'terms', params: {} };
   if (path === '/privacy' || path === '/privacy-policy' || hash === 'privacy') return { view: 'privacy', params: {} };
+  if (
+    path === '/return-exchange-warranty' ||
+    path === '/return-policy' ||
+    path === '/returns' ||
+    path === '/refund-policy' ||
+    path === '/warranty' ||
+    hash === 'return-policy' ||
+    hash === 'return-exchange-warranty'
+  ) {
+    return { view: 'return-policy', params: {} };
+  }
   if (path === '/checkout' || path === '/cart' || hash === 'checkout') return { view: 'checkout', params: {} };
   if (path === '/order-confirmation' || path === '/confirmation' || hash === 'confirmation' || hash === 'order-confirmation') {
     return {
@@ -899,6 +911,20 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         trackPageView('/privacy-policy/', 'Privacy Policy');
         return;
       }
+      if (
+        path === '/return-exchange-warranty' ||
+        path === '/return-policy' ||
+        path === '/returns' ||
+        path === '/refund-policy' ||
+        path === '/warranty' ||
+        hash === 'return-policy' ||
+        hash === 'return-exchange-warranty'
+      ) {
+        setCurrentView('return-policy');
+        setViewParams({});
+        trackPageView('/return-exchange-warranty/', 'Return, Exchange & Warranty Policy');
+        return;
+      }
 
       // Default home: /
       if (path === '/' || path === '') {
@@ -992,6 +1018,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       targetUrl = '/terms-and-conditions/';
     } else if (view === 'privacy') {
       targetUrl = '/privacy-policy/';
+    } else if (view === 'return-policy') {
+      targetUrl = '/return-exchange-warranty/';
     } else {
       targetUrl = '/';
     }
