@@ -1673,6 +1673,1146 @@
         "Valet Parking Available"
       ],
       "image": "/assets/sl5_store-BPoaKloe.webp"
+    },
+    {
+      "id": "sl-06",
+      "name": "Specslook SL6",
+      "type": "Boutique",
+      "featured": true,
+      "country": "India",
+      "city": "New Delhi",
+      "address": "Shop No. G-28, Pocket 2, Dwarka Sector 12, Delhi - 110078",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 8:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-07",
+      "name": "Specslook SL7",
+      "type": "Boutique",
+      "featured": true,
+      "country": "India",
+      "city": "Mumbai",
+      "address": "37, Pali Mala Rd, next to Bagel shop, Bandra West, Mumbai, Maharashtra 400050",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 9:00 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-08",
+      "name": "Specslook SL8",
+      "type": "Boutique",
+      "featured": true,
+      "country": "India",
+      "city": "Bengaluru",
+      "address": "G45, Orion Mall, Rajajinagar, Bengaluru, Karnataka 560055",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 9:00 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-09",
+      "name": "Specslook SL9",
+      "type": "Boutique",
+      "featured": true,
+      "country": "India",
+      "city": "Kolkata",
+      "address": "97A, Park Street, Kolkata, West Bengal 700016",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 8:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-10",
+      "name": "Specslook SL10",
+      "type": "Boutique",
+      "featured": true,
+      "country": "India",
+      "city": "Kochi",
+      "address": "A-4th Floor, MG Road, Kochi, Kerala 682016",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 8:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-11",
+      "name": "Specslook SL11",
+      "type": "Boutique",
+      "featured": true,
+      "country": "India",
+      "city": "Hyderabad",
+      "address": "G-34, GVK One Mall, Banjara Hills, Hyderabad, Telangana 500034",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 9:00 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-12",
+      "name": "Specslook SL12",
+      "type": "Boutique",
+      "featured": true,
+      "country": "India",
+      "city": "Chennai",
+      "address": "No 76-77, Gopathy Narayana Rd, opposite StarBucks, T. Nagar, Chennai, Tamil Nadu 600017",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 9:00 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-13",
+      "name": "Specslook SL13",
+      "type": "Boutique",
+      "featured": true,
+      "country": "India",
+      "city": "Pune",
+      "address": "760/36, Bhandarkar Rd, Deccan Gymkhana, Pune, Maharashtra 411004",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 8:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-14",
+      "name": "Specslook SL14",
+      "type": "Boutique",
+      "featured": true,
+      "country": "India",
+      "city": "Pune",
+      "address": "S No 37/1/1c, Panchvati, Pashan, Pune, Maharashtra 411008",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 8:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-15",
+      "name": "Specslook SL15",
+      "type": "Boutique",
+      "featured": true,
+      "country": "India",
+      "city": "Lonavala",
+      "address": "4, Nangargaon Industrial Estate, opp. State Bank of India, Nagargaon, Lonavala, Maharashtra 410401",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 8:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-16",
+      "name": "Specslook SL16",
+      "type": "Boutique",
+      "featured": true,
+      "country": "India",
+      "city": "Chandigarh",
+      "address": "SCO 10 B, Back Lane, Sector 7-C, Sector 7, Chandigarh, 160019",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 8:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-17",
+      "name": "Specslook SL17",
+      "type": "Boutique",
+      "featured": true,
+      "country": "India",
+      "city": "Lucknow",
+      "address": "2, Qaiser Bagh Circle, Nazirabad Rd, Aminabad, Lucknow, Uttar Pradesh 226018",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 8:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-18",
+      "name": "Specslook SL18",
+      "type": "Boutique",
+      "featured": true,
+      "country": "India",
+      "city": "Noida",
+      "address": "Shop No 6, Ground Floor, Unitech The Great India Place, Plot No A2, Sector 38, Noida, Uttar Pradesh 201303",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 9:00 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-19",
+      "name": "Specslook SL19",
+      "type": "Boutique",
+      "featured": true,
+      "country": "India",
+      "city": "Surat",
+      "address": "G-51, Shreeji Arcade, Anand Mahal Road, Adajan, Surat, Gujarat 395009",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 8:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-20",
+      "name": "Specslook SL20",
+      "type": "Boutique",
+      "featured": true,
+      "country": "India",
+      "city": "Indore",
+      "address": "22, Mahatma Gandhi Rd, opposite Gandhi Hall, Siyaganj, Indore, Madhya Pradesh 452007",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 8:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-21",
+      "name": "Specslook SL21",
+      "type": "Boutique",
+      "featured": true,
+      "country": "India",
+      "city": "Coimbatore",
+      "address": "Shop No 7-8, Brookefields Mall, Dr Krishnasamy Mudaliyar Rd, Brookefields, Sukrawar Pettai, R.S. Puram, Coimbatore, Tamil Nadu 641001",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 8:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-22",
+      "name": "Specslook SL22",
+      "type": "Boutique",
+      "featured": true,
+      "country": "India",
+      "city": "Nagpur",
+      "address": "Shop NO.G 44, SIR Bezonji Mehta Road, Near Gandhi Lake, behind Raman Science Centre, Empress City, Nagpur, Maharashtra 440018",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 8:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-23",
+      "name": "Specslook SL23",
+      "type": "Boutique",
+      "featured": true,
+      "country": "India",
+      "city": "Bhopal",
+      "address": "Shop No. 3 Ground floor, Arera Hill Rd, DB City Mall, Zone-I, Maharana Pratap Nagar, Bhopal, Madhya Pradesh 462011",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 8:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-24",
+      "name": "Specslook SL24",
+      "type": "Boutique",
+      "featured": true,
+      "country": "India",
+      "city": "Ludhiana",
+      "address": "Ground & 1st Floor, No 28A, Phase 1, Duggri, Fatehgarh Sahib, Punjab 141002",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 8:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-25",
+      "name": "Specslook SL25",
+      "type": "Boutique",
+      "featured": true,
+      "country": "India",
+      "city": "Dehradun",
+      "address": "41, New Market, opp. Clocktower, Ghanta Ghar, Race Course, Dehradun, Uttarakhand 248001",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 8:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-26",
+      "name": "Specslook SL26",
+      "type": "Boutique",
+      "featured": true,
+      "country": "India",
+      "city": "Gorakhpur",
+      "address": "First Floor, MP Building, Golghar, Gorakhpur, Uttar Pradesh 273001",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 8:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-27",
+      "name": "Specslook SL27",
+      "type": "Boutique",
+      "featured": true,
+      "country": "India",
+      "city": "Vellore",
+      "address": "Gopala krishna Nagar, Survey No 620/3, 9/ A, 4th Cross, Dr, Vellore - Chennai Rd, Katpadi, Vellore, Tamil Nadu 632007",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 8:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-28",
+      "name": "Specslook SL28",
+      "type": "Boutique",
+      "featured": true,
+      "country": "India",
+      "city": "Amritsar",
+      "address": "Shop No 17 A, Ground Floor, Lawrence Road, near DAV College for Women, Joshi Colony, Amritsar, Punjab 143001",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 8:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-29",
+      "name": "Specslook SL29",
+      "type": "Boutique",
+      "featured": true,
+      "country": "India",
+      "city": "Vadodara",
+      "address": "Ground floor, GJ Plaza, RC Dutt Rd, opp. Bank of Baroda, next to chimanlal vrajlal, Vishwas Colony, Vadiwadi, Vadodara, Gujarat 390007",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 8:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-30",
+      "name": "Specslook SL30",
+      "type": "Boutique",
+      "featured": true,
+      "country": "India",
+      "city": "Visakhapatnam",
+      "address": "Ground Floor, No. 74-86, Dwarakanagar Rd, beside Reliance Digital, Seetamma Peta, Dwaraka Nagar, Visakhapatnam, Andhra Pradesh 530016",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 8:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-31",
+      "name": "Specslook SL31",
+      "type": "Boutique",
+      "featured": true,
+      "country": "India",
+      "city": "Bhubaneswar",
+      "address": "Plot No D, 56, Janpath Rd, opposite Rama Devi Women's College, Saheed Nagar, Bhubaneswar, Odisha 751007",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 8:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-32",
+      "name": "Specslook SL32",
+      "type": "Boutique",
+      "featured": true,
+      "country": "India",
+      "city": "Guwahati",
+      "address": "GS Road, Guwahati, Assam 781005",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 8:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-33",
+      "name": "Specslook SL33",
+      "type": "Boutique",
+      "featured": true,
+      "country": "India",
+      "city": "Thiruvananthapuram",
+      "address": "C23, Mahatma Gandhi Rd, Puthenchanthai, Santhi Nagar, Pulimoodu, Thiruvananthapuram, Keralam 695001",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 8:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-34",
+      "name": "Specslook SL34",
+      "type": "Boutique",
+      "featured": true,
+      "country": "India",
+      "city": "Mysuru",
+      "address": "733 Devaraja Urs Road, Mysuru, Karnataka 570001",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 8:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-35",
+      "name": "Specslook SL35",
+      "type": "Boutique",
+      "featured": true,
+      "country": "India",
+      "city": "Patna",
+      "address": "2rd, Nutan Plaza, Sri Niwas Path, near Patna, Dak Bunglow, Fraser Road Area, Patna, Bihar 800001",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 8:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-36",
+      "name": "Specslook SL36",
+      "type": "Boutique",
+      "featured": true,
+      "country": "United Arab Emirates",
+      "city": "Dubai",
+      "address": "Downtown Dubai, Dubai, UAE",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:00 AM – 10:00 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-37",
+      "name": "Specslook SL37",
+      "type": "Boutique",
+      "featured": true,
+      "country": "United Arab Emirates",
+      "city": "Abu Dhabi",
+      "address": "Corniche Road, Abu Dhabi, UAE",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:00 AM – 10:00 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-38",
+      "name": "Specslook SL38",
+      "type": "Boutique",
+      "featured": true,
+      "country": "Saudi Arabia",
+      "city": "Riyadh",
+      "address": "Olaya Street, Riyadh, Saudi Arabia",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:00 AM – 10:00 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-39",
+      "name": "Specslook SL39",
+      "type": "Boutique",
+      "featured": true,
+      "country": "Qatar",
+      "city": "Doha",
+      "address": "West Bay, Doha, Qatar",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:00 AM – 10:00 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-40",
+      "name": "Specslook SL40",
+      "type": "Boutique",
+      "featured": true,
+      "country": "United Kingdom",
+      "city": "London",
+      "address": "Oxford Street, London, UK",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:00 AM – 7:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-41",
+      "name": "Specslook SL41",
+      "type": "Boutique",
+      "featured": true,
+      "country": "United Kingdom",
+      "city": "Manchester",
+      "address": "Market Street, Manchester, UK",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:00 AM – 7:00 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-42",
+      "name": "Specslook SL42",
+      "type": "Boutique",
+      "featured": true,
+      "country": "United States",
+      "city": "New York",
+      "address": "5th Avenue, New York, NY 10022, USA",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:00 AM – 8:00 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-43",
+      "name": "Specslook SL43",
+      "type": "Boutique",
+      "featured": true,
+      "country": "United States",
+      "city": "Los Angeles",
+      "address": "Melrose Avenue, Los Angeles, CA 90069, USA",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:00 AM – 8:00 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-44",
+      "name": "Specslook SL44",
+      "type": "Boutique",
+      "featured": true,
+      "country": "United States",
+      "city": "Chicago",
+      "address": "Michigan Avenue, Chicago, IL 60611, USA",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:00 AM – 7:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-45",
+      "name": "Specslook SL45",
+      "type": "Boutique",
+      "featured": true,
+      "country": "Canada",
+      "city": "Toronto",
+      "address": "Queen Street West, Toronto, ON M5V 1Z4, Canada",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:00 AM – 7:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-46",
+      "name": "Specslook SL46",
+      "type": "Boutique",
+      "featured": true,
+      "country": "Canada",
+      "city": "Vancouver",
+      "address": "Robson Street, Vancouver, BC V6E 1A9, Canada",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:00 AM – 7:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-47",
+      "name": "Specslook SL47",
+      "type": "Boutique",
+      "featured": true,
+      "country": "Singapore",
+      "city": "Singapore",
+      "address": "Orchard Road, Singapore 238859",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 9:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-48",
+      "name": "Specslook SL48",
+      "type": "Boutique",
+      "featured": true,
+      "country": "Malaysia",
+      "city": "Kuala Lumpur",
+      "address": "Bukit Bintang, Kuala Lumpur 55100, Malaysia",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:00 AM – 9:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-49",
+      "name": "Specslook SL49",
+      "type": "Boutique",
+      "featured": true,
+      "country": "Thailand",
+      "city": "Bangkok",
+      "address": "Siam Square, Bangkok 10330, Thailand",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 9:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-50",
+      "name": "Specslook SL50",
+      "type": "Boutique",
+      "featured": true,
+      "country": "Indonesia",
+      "city": "Jakarta",
+      "address": "Thamrin, Jakarta 10310, Indonesia",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:00 AM – 9:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-51",
+      "name": "Specslook SL51",
+      "type": "Boutique",
+      "featured": true,
+      "country": "Vietnam",
+      "city": "Ho Chi Minh City",
+      "address": "District 1, Ho Chi Minh City, Vietnam",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:00 AM – 9:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-52",
+      "name": "Specslook SL52",
+      "type": "Boutique",
+      "featured": true,
+      "country": "Philippines",
+      "city": "Manila",
+      "address": "Makati, Metro Manila, Philippines",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:00 AM – 9:00 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-53",
+      "name": "Specslook SL53",
+      "type": "Boutique",
+      "featured": true,
+      "country": "Japan",
+      "city": "Tokyo",
+      "address": "Ginza, Chuo City, Tokyo 104-0061, Japan",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "11:00 AM – 8:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-54",
+      "name": "Specslook SL54",
+      "type": "Boutique",
+      "featured": true,
+      "country": "South Korea",
+      "city": "Seoul",
+      "address": "Myeongdong, Jung-gu, Seoul 04536, South Korea",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "11:00 AM – 9:00 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-55",
+      "name": "Specslook SL55",
+      "type": "Boutique",
+      "featured": true,
+      "country": "Australia",
+      "city": "Sydney",
+      "address": "Pitt Street, Sydney NSW 2000, Australia",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:00 AM – 7:00 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-56",
+      "name": "Specslook SL56",
+      "type": "Boutique",
+      "featured": true,
+      "country": "Australia",
+      "city": "Melbourne",
+      "address": "Collins Street, Melbourne VIC 3000, Australia",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:00 AM – 7:00 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-57",
+      "name": "Specslook SL57",
+      "type": "Boutique",
+      "featured": true,
+      "country": "New Zealand",
+      "city": "Auckland",
+      "address": "Queen Street, Auckland 1010, New Zealand",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:00 AM – 6:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-58",
+      "name": "Specslook SL58",
+      "type": "Boutique",
+      "featured": true,
+      "country": "France",
+      "city": "Paris",
+      "address": "Champs-Élysées, 75008 Paris, France",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 8:00 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-59",
+      "name": "Specslook SL59",
+      "type": "Boutique",
+      "featured": true,
+      "country": "Germany",
+      "city": "Berlin",
+      "address": "Friedrichstraße, 10117 Berlin, Germany",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:00 AM – 7:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-60",
+      "name": "Specslook SL60",
+      "type": "Boutique",
+      "featured": true,
+      "country": "Italy",
+      "city": "Milan",
+      "address": "Via Torino, 20123 Milano, Italy",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:00 AM – 8:00 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-61",
+      "name": "Specslook SL61",
+      "type": "Boutique",
+      "featured": true,
+      "country": "Spain",
+      "city": "Madrid",
+      "address": "Calle de Fuencarral, 28004 Madrid, Spain",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:30 AM – 8:30 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-62",
+      "name": "Specslook SL62",
+      "type": "Boutique",
+      "featured": true,
+      "country": "Netherlands",
+      "city": "Amsterdam",
+      "address": "Kalverstraat, 1012 PK Amsterdam, Netherlands",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:00 AM – 7:00 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-63",
+      "name": "Specslook SL63",
+      "type": "Boutique",
+      "featured": true,
+      "country": "Switzerland",
+      "city": "Zurich",
+      "address": "Bahnhofstrasse, 8001 Zürich, Switzerland",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "09:30 AM – 7:00 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-64",
+      "name": "Specslook SL64",
+      "type": "Boutique",
+      "featured": true,
+      "country": "South Africa",
+      "city": "Cape Town",
+      "address": "V&A Waterfront, Cape Town 8001, South Africa",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "09:30 AM – 8:00 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
+    },
+    {
+      "id": "sl-65",
+      "name": "Specslook SL65",
+      "type": "Boutique",
+      "featured": true,
+      "country": "Brazil",
+      "city": "São Paulo",
+      "address": "Rua Oscar Freire, Jardins, São Paulo, Brazil",
+      "phone": "+91 83688 53448",
+      "email": "info@specslook.com",
+      "timings": "10:00 AM – 8:00 PM",
+      "features": [
+        "Comprehensive Eye Exam",
+        "Custom Prescription Lens Lab",
+        "Blue-Light & UV400 Testing",
+        "Complimentary Ultrasonic Cleaning"
+      ],
+      "image": ""
     }
   ]
 }

@@ -1,7 +1,8 @@
-import type { Product } from '../types.ts';
+import type { Product, StoreLocation } from '../types.ts';
 import { resolvePublicImageUrl } from './merchantFeed.ts';
 import { LENS_GUIDE_FAQS, LENS_GUIDE_META, buildLensGuideSchemas } from '../data/lensGuideFaqs.ts';
 import { plainTextFromDescription } from '../utils/descriptionFormat.ts';
+import { initialStores } from '../data/seedData.ts';
 
 const SITE_DOMAIN = 'https://www.specslook.com';
 const LOGO_URL = `${SITE_DOMAIN}/shop-logopng.png`;
@@ -782,8 +783,16 @@ export function renderCategoryHtml(baseHtml: string, config: CategoryPageConfig,
 export function renderStaticPageHtml(
   baseHtml: string,
   pageKey: 'about' | 'home-eyetest' | 'lens-guide' | 'stores' | 'contact' | 'shop' | 'blog' | 'terms' | 'privacy' | 'return-policy' | 'blog-aviator' | 'blog-polarized' | 'blog-face-shape',
-  allProducts: Product[]
+  allProducts: Product[],
+  allStores?: StoreLocation[]
 ): string {
+  const storesList = Array.isArray(allStores) && allStores.length > 0 ? allStores : initialStores;
+  const escHtml = (val?: string): string =>
+    String(val || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   let title = 'Specslook | Luxury Eyewear & Sunglasses';
   let description = 'Handcrafted luxury optical frames and designer sunglasses with doorstep home eye test.';
   let canonicalPath = '/';
@@ -863,45 +872,33 @@ export function renderStaticPageHtml(
       </div>
     `;
   } else if (pageKey === 'stores') {
-    title = 'Specslook Flagship Stores & Optical Ateliers | Delhi NCR';
-    description = 'Locate Specslook flagship boutiques in Gurugram, Delhi NCR with master optometrists, Zeiss lens fittings, and personal styling.';
+    const cityList = Array.from(new Set(storesList.map((s) => s.city).filter(Boolean)));
+    title = `Specslook Stores Worldwide (${storesList.length} Boutiques) | Flagship Optical Ateliers`;
+    description = `Find all ${storesList.length} Specslook eyewear stores across ${cityList.slice(0, 6).join(', ')} and more with certified optometrists, lens fittings, and eye exams.`;
     canonicalPath = '/store/';
-    h1 = 'Specslook Flagship Boutiques & Optical Ateliers';
+    h1 = `Specslook Stores & Optical Ateliers (${storesList.length} Locations Worldwide)`;
+    const storeCardsHtml = storesList
+      .map((s) => {
+        const badge = s.id === 'store-sl1' || /\bsl1\b/i.test(s.name) ? 'Mini Store' : (s.type || 'Boutique');
+        const features = Array.isArray(s.features) && s.features.length > 0
+          ? s.features.slice(0, 2).map((f) => escHtml(f)).join(' &bull; ')
+          : 'Eye Exam &bull; Custom Prescription Lens Lab';
+        return `
+        <div class="border border-neutral-200 p-6 rounded-xs bg-white">
+          <div class="text-xs font-bold text-red-600 uppercase mb-1">${escHtml(s.city)} &bull; ${escHtml(badge)}</div>
+          <h3 class="font-bold text-lg text-neutral-950 mb-1">${escHtml(s.name)}</h3>
+          <p class="text-sm text-neutral-600 mb-2">${escHtml(s.address)}</p>
+          <p class="text-xs text-neutral-500">Phone: ${escHtml(s.phone || '+91 83688 53448')} &bull; Hours: ${escHtml(s.timings || s.hours || '10:30 AM – 8:30 PM')}</p>
+          <p class="text-xs text-emerald-700 font-semibold mt-2">${features}</p>
+        </div>`;
+      })
+      .join('');
     content = `
       <p class="text-base text-neutral-700 leading-relaxed mb-6">
-        Visit our luxury optical ateliers in Gurugram, Delhi NCR for bespoke frame styling, precision pupil distance measurement, and walk-in clinical examinations.
+        Visit our ${storesList.length} official Specslook optical boutiques across ${escHtml(cityList.join(', '))} for bespoke frame styling, precision pupil distance measurement, and walk-in clinical eye examinations.
       </p>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-6">
-        <div class="border border-neutral-200 p-6 rounded-xs bg-white">
-          <h3 class="font-bold text-lg text-neutral-950 mb-1">SPECSLOOK SL1 - Dreamz Mall</h3>
-          <p class="text-sm text-neutral-600 mb-2">Specslook, Dreamz Mall, Sector 4 / 7, Gurugram, Haryana - 122001</p>
-          <p class="text-xs text-neutral-500">Phone: +91 83688 53448 &bull; Hours: 10:30 AM - 9:30 PM (Daily)</p>
-          <p class="text-xs text-emerald-700 font-semibold mt-2">Mini Optical Studio &bull; Comprehensive Zeiss Eye Exam</p>
-        </div>
-        <div class="border border-neutral-200 p-6 rounded-xs bg-white">
-          <h3 class="font-bold text-lg text-neutral-950 mb-1">SPECSLOOK SL2 - Sec 5 Railway Road</h3>
-          <p class="text-sm text-neutral-600 mb-2">Sec 5 Circle, Railway Road, Gurugram, Haryana - 122006</p>
-          <p class="text-xs text-neutral-500">Phone: +91 83688 53448 &bull; Hours: 10:30 AM - 9:30 PM (Daily)</p>
-          <p class="text-xs text-emerald-700 font-semibold mt-2">Aviator &amp; Wayfarer Vault &bull; 3D Facial Scanning</p>
-        </div>
-        <div class="border border-neutral-200 p-6 rounded-xs bg-white">
-          <h3 class="font-bold text-lg text-neutral-950 mb-1">SPECSLOOK SL3 - Sector 85</h3>
-          <p class="text-sm text-neutral-600 mb-2">Sector 85, Multi-Brand Eyewear Boulevard, Gurugram, Haryana - 122004</p>
-          <p class="text-xs text-neutral-500">Phone: +91 83688 53448 &bull; Hours: 10:30 AM - 9:30 PM (Daily)</p>
-          <p class="text-xs text-emerald-700 font-semibold mt-2">Handcrafted Titanium Gallery &bull; Senior Optometrists</p>
-        </div>
-        <div class="border border-neutral-200 p-6 rounded-xs bg-white">
-          <h3 class="font-bold text-lg text-neutral-950 mb-1">SPECSLOOK SL4 - Sector 103 Dwarka Expressway</h3>
-          <p class="text-sm text-neutral-600 mb-2">Sector 103, Dwarka Expressway Corridor, Gurugram, Haryana - 122006</p>
-          <p class="text-xs text-neutral-500">Phone: +91 83688 53448 &bull; Hours: 10:30 AM - 9:30 PM (Daily)</p>
-          <p class="text-xs text-emerald-700 font-semibold mt-2">Express Optical Lab &bull; High-Index Ultra-Thin Lenses</p>
-        </div>
-        <div class="border border-neutral-200 p-6 rounded-xs bg-white md:col-span-2">
-          <h3 class="font-bold text-lg text-neutral-950 mb-1">SPECSLOOK SL5 - Sector 89 Commercial Hub</h3>
-          <p class="text-sm text-neutral-600 mb-2">Sector 89, New Gurugram Commercial Hub, Gurugram, Haryana - 122505</p>
-          <p class="text-xs text-neutral-500">Phone: +91 83688 53448 &bull; Hours: 10:30 AM - 9:30 PM (Daily)</p>
-          <p class="text-xs text-emerald-700 font-semibold mt-2">Haute Eyewear Atelier &bull; Computer Vision Eye Strain Clinic</p>
-        </div>
+        ${storeCardsHtml}
       </div>
     `;
   } else if (pageKey === 'contact') {
@@ -1133,102 +1130,107 @@ export function renderStaticPageHtml(
   }
 
   if (pageKey === 'stores') {
+    const extractPostal = (addr: string) => {
+      const m = (addr || '').match(/\b(\d{6})\b/);
+      return m ? m[1] : undefined;
+    };
+    const cityToRegion: Record<string, string> = {
+      gurugram: 'Haryana',
+      'new delhi': 'Delhi',
+      mumbai: 'Maharashtra',
+      bengaluru: 'Karnataka',
+      kolkata: 'West Bengal',
+      kochi: 'Kerala',
+      hyderabad: 'Telangana',
+      chennai: 'Tamil Nadu',
+      pune: 'Maharashtra',
+      lonavala: 'Maharashtra',
+      chandigarh: 'Chandigarh',
+      lucknow: 'Uttar Pradesh',
+      noida: 'Uttar Pradesh',
+      surat: 'Gujarat',
+      indore: 'Madhya Pradesh',
+      coimbatore: 'Tamil Nadu',
+      nagpur: 'Maharashtra',
+      bhopal: 'Madhya Pradesh',
+      ludhiana: 'Punjab',
+      dehradun: 'Uttarakhand',
+      gorakhpur: 'Uttar Pradesh',
+      vellore: 'Tamil Nadu',
+      amritsar: 'Punjab',
+      vadodara: 'Gujarat',
+      visakhapatnam: 'Andhra Pradesh',
+      bhubaneswar: 'Odisha',
+      guwahati: 'Assam',
+      thiruvananthapuram: 'Kerala',
+      mysuru: 'Karnataka',
+      patna: 'Bihar'
+    };
+    const countryToIso: Record<string, string> = {
+      india: 'IN',
+      'united arab emirates': 'AE',
+      'saudi arabia': 'SA',
+      qatar: 'QA',
+      'united kingdom': 'GB',
+      'united states': 'US',
+      canada: 'CA',
+      singapore: 'SG',
+      malaysia: 'MY',
+      thailand: 'TH',
+      indonesia: 'ID',
+      vietnam: 'VN',
+      philippines: 'PH',
+      japan: 'JP',
+      'south korea': 'KR',
+      australia: 'AU',
+      'new zealand': 'NZ',
+      france: 'FR',
+      germany: 'DE',
+      italy: 'IT',
+      spain: 'ES',
+      netherlands: 'NL',
+      switzerland: 'CH',
+      'south africa': 'ZA',
+      brazil: 'BR'
+    };
+    const to24 = (h: string, m: string, mer: string) => {
+      let hour = parseInt(h, 10) % 12;
+      if (mer.toUpperCase() === 'PM') hour += 12;
+      return `${String(hour).padStart(2, '0')}:${m}`;
+    };
+    const formatOpeningHours = (raw?: string) => {
+      const m = (raw || '').match(/(\d{1,2}):(\d{2})\s*(AM|PM)\s*[–-]\s*(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+      if (m) return `Mo-Su ${to24(m[1], m[2], m[3])}-${to24(m[4], m[5], m[6])}`;
+      return 'Mo-Su 10:30-20:30';
+    };
     (jsonLd['@graph'] as any[]).push({
       '@type': 'ItemList',
       '@id': `${SITE_DOMAIN}/store/#storelist`,
-      name: 'Specslook Flagship Stores & Optical Ateliers',
-      itemListElement: [
-        {
+      name: `Specslook Official Stores & Optical Ateliers (${storesList.length} Locations Worldwide)`,
+      numberOfItems: storesList.length,
+      itemListElement: storesList.map((s, idx) => {
+        const isoCountry = countryToIso[(s.country || 'India').toLowerCase()] || 'IN';
+        const postalCode = isoCountry === 'IN' ? extractPostal(s.address) : undefined;
+        const region = isoCountry === 'IN' ? (cityToRegion[(s.city || '').toLowerCase()] || '') : '';
+        return {
           '@type': 'Optician',
-          position: 1,
-          name: 'SPECSLOOK SL1 - Dreamz Mall',
+          position: idx + 1,
+          name: s.name,
           url: `${SITE_DOMAIN}/store/`,
-          telephone: '+91 83688 53448',
-          email: 'sl1.dreamz@specslook.com',
+          telephone: s.phone || '+91 83688 53448',
+          email: s.email || 'info@specslook.com',
           priceRange: '₹₹',
-          openingHours: 'Mo-Su 10:30-21:30',
+          openingHours: formatOpeningHours(s.timings || s.hours),
           address: {
             '@type': 'PostalAddress',
-            streetAddress: 'Specslook, Dreamz Mall, Sector 4 / 7',
-            addressLocality: 'Gurugram',
-            addressRegion: 'Haryana',
-            postalCode: '122001',
-            addressCountry: 'IN'
+            streetAddress: s.address,
+            addressLocality: s.city,
+            ...(region ? { addressRegion: region } : {}),
+            ...(postalCode ? { postalCode } : {}),
+            addressCountry: isoCountry
           }
-        },
-        {
-          '@type': 'Optician',
-          position: 2,
-          name: 'SPECSLOOK SL2 - Sec 5 Railway Road',
-          url: `${SITE_DOMAIN}/store/`,
-          telephone: '+91 83688 53448',
-          email: 'sl2.sec5@specslook.com',
-          priceRange: '₹₹',
-          openingHours: 'Mo-Su 10:30-21:30',
-          address: {
-            '@type': 'PostalAddress',
-            streetAddress: 'Sec 5 Circle, Railway Road',
-            addressLocality: 'Gurugram',
-            addressRegion: 'Haryana',
-            postalCode: '122006',
-            addressCountry: 'IN'
-          }
-        },
-        {
-          '@type': 'Optician',
-          position: 3,
-          name: 'SPECSLOOK SL3 - Sector 85',
-          url: `${SITE_DOMAIN}/store/`,
-          telephone: '+91 83688 53448',
-          email: 'sl3.sec85@specslook.com',
-          priceRange: '₹₹',
-          openingHours: 'Mo-Su 10:30-21:30',
-          address: {
-            '@type': 'PostalAddress',
-            streetAddress: 'Sector 85, Multi-Brand Eyewear Boulevard',
-            addressLocality: 'Gurugram',
-            addressRegion: 'Haryana',
-            postalCode: '122004',
-            addressCountry: 'IN'
-          }
-        },
-        {
-          '@type': 'Optician',
-          position: 4,
-          name: 'SPECSLOOK SL4 - Sector 103 Dwarka Expressway',
-          url: `${SITE_DOMAIN}/store/`,
-          telephone: '+91 83688 53448',
-          email: 'sl4.sec103@specslook.com',
-          priceRange: '₹₹',
-          openingHours: 'Mo-Su 10:30-21:30',
-          address: {
-            '@type': 'PostalAddress',
-            streetAddress: 'Sector 103, Dwarka Expressway Corridor',
-            addressLocality: 'Gurugram',
-            addressRegion: 'Haryana',
-            postalCode: '122006',
-            addressCountry: 'IN'
-          }
-        },
-        {
-          '@type': 'Optician',
-          position: 5,
-          name: 'SPECSLOOK SL5 - Sector 89 Commercial Hub',
-          url: `${SITE_DOMAIN}/store/`,
-          telephone: '+91 83688 53448',
-          email: 'sl5.sec89@specslook.com',
-          priceRange: '₹₹',
-          openingHours: 'Mo-Su 10:30-21:30',
-          address: {
-            '@type': 'PostalAddress',
-            streetAddress: 'Sector 89, New Gurugram Commercial Hub',
-            addressLocality: 'Gurugram',
-            addressRegion: 'Haryana',
-            postalCode: '122505',
-            addressCountry: 'IN'
-          }
-        }
-      ]
+        };
+      })
     });
   }
 

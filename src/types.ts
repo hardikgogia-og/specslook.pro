@@ -466,11 +466,15 @@ export interface Category {
 export interface StoreLocation {
   id: string;
   name: string;
+  type?: string;
+  featured?: boolean;
+  country?: string;
   city: string;
   address: string;
   phone: string;
   email: string;
   timings: string;
+  hours?: string;
   features: string[];
   image: string;
   mapEmbedUrl?: string;

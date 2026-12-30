@@ -3251,7 +3251,8 @@ async function startServer() {
               let template = fs.readFileSync(rootHtmlPath, 'utf8');
               template = await vite.transformIndexHtml(req.originalUrl || req.path, template);
               const products = dbService.getProducts();
-              const html = renderStaticPageHtml(template, sp.key, products);
+              const stores = dbService.getStores();
+              const html = renderStaticPageHtml(template, sp.key, products, stores);
               res.setHeader('Content-Type', 'text/html; charset=utf-8');
               return res.send(html);
             }

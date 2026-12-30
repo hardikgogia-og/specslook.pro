@@ -13,34 +13,44 @@ export const storeImages: Record<string, string> = {
   'store-sl3': sl3StoreImg,
   'store-sl4': sl4StoreImg,
   'store-sl5': sl5StoreImg,
-  'sl1': sl1StoreImg,
-  'sl2': sl2StoreImg,
-  'sl3': sl3StoreImg,
-  'sl4': sl4StoreImg,
-  'sl5': sl5StoreImg,
-  'specslook sl1': sl1StoreImg,
-  'specslook sl2': sl2StoreImg,
-  'specslook sl3': sl3StoreImg,
-  'specslook sl4': sl4StoreImg,
-  'specslook sl5': sl5StoreImg,
 };
 
+/**
+ * Returns true only for SL1 (Dreamz Mall Mini Store), avoiding substring collisions with SL10–SL15.
+ */
+export function isMiniStore(store: Partial<StoreLocation> | null | undefined): boolean {
+  if (!store) return false;
+  const id = (store.id || '').toLowerCase().trim();
+  if (id === 'store-sl1' || id === 'sl-01' || id === 'sl1') return true;
+  return /\bsl1\b/i.test(store.name || '');
+}
+
+const BUNDLED_STORE_PATH_RE = /^\/assets\/stores\/sl[1-5][-_]store\./i;
+const HASHED_LEGACY_STORE_RE = /^\/assets\/sl[1-5]_store-/i;
+
 export function getStoreImage(store: Partial<StoreLocation> | null | undefined): string {
-  if (!store) return sl1StoreImg;
+  if (!store) return '';
 
-  if (store.id) {
-    const idKey = store.id.toLowerCase();
-    if (storeImages[idKey]) return storeImages[idKey];
+  const rawImg = (store.image || (store as { imageUrl?: string }).imageUrl || '').trim();
+
+  // Always prefer custom uploaded/pasted photos over static defaults
+  if (rawImg && !BUNDLED_STORE_PATH_RE.test(rawImg) && !HASHED_LEGACY_STORE_RE.test(rawImg)) {
+    return rawImg;
   }
 
-  if (store.name) {
-    const nameKey = store.name.toLowerCase();
-    for (const [key, img] of Object.entries(storeImages)) {
-      if (nameKey.includes(key)) {
-        return img;
-      }
-    }
+  // Exact ID mapping for the 5 flagship Gurugram stores
+  const idKey = (store.id || '').toLowerCase().trim();
+  if (idKey && storeImages[idKey]) {
+    return storeImages[idKey];
   }
 
-  return (store as any).image || (store as any).imageUrl || sl1StoreImg;
+  // Word-boundary name match strictly for SL1–SL5 (prevents SL10–SL15 matching SL1)
+  const nameMatch = (store.name || '').match(/\bsl([1-5])\b/i);
+  if (nameMatch) {
+    const key = `store-sl${nameMatch[1]}`;
+    if (storeImages[key]) return storeImages[key];
+  }
+
+  // No photo assigned yet — caller renders a clean placeholder instead of reusing SL1
+  return rawImg || '';
 }

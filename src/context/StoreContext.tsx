@@ -326,10 +326,24 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed.map((s: StoreLocation) => ({
+          const merged: StoreLocation[] = parsed.map((s: StoreLocation) => ({
             ...s,
             image: getStoreImage(s)
           }));
+          initialStores.forEach(ist => {
+            if (!merged.some(s => s.id === ist.id)) {
+              merged.push({
+                ...ist,
+                image: getStoreImage(ist)
+              });
+            }
+          });
+          const storeNum = (s: StoreLocation) => {
+            const m = String(s.id || s.name || '').match(/sl[- ]?(\d+)/i);
+            return m ? parseInt(m[1], 10) : 9999;
+          };
+          merged.sort((a, b) => storeNum(a) - storeNum(b));
+          return merged;
         }
       }
     } catch {}
@@ -527,8 +541,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               try { localStorage.setItem('specslook_categories', JSON.stringify(dbData.categories)); } catch {}
             }
             if (Array.isArray(dbData.stores) && dbData.stores.length > 0) {
-              setStores(dbData.stores);
-              try { localStorage.setItem('specslook_stores', JSON.stringify(dbData.stores)); } catch {}
+              const mapped = dbData.stores.map((s: StoreLocation) => ({
+                ...s,
+                image: getStoreImage(s)
+              }));
+              setStores(mapped);
+              try { localStorage.setItem('specslook_stores', JSON.stringify(mapped)); } catch {}
             }
             if (Array.isArray(dbData.blogs) && dbData.blogs.length > 0) {
               setBlogs(dbData.blogs);

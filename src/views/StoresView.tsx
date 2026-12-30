@@ -14,26 +14,68 @@ import {
   Building2,
   Store,
   ArrowRight,
-  BadgeCheck
+  BadgeCheck,
+  MessageCircle,
+  Copy
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
 import { StoreLocatorForm } from '../components/StoreLocatorForm.tsx';
-import { getStoreImage } from '../data/storeImages.ts';
+import { getStoreImage, isMiniStore } from '../data/storeImages.ts';
 
 export const StoresView: React.FC = () => {
   const { stores, showToast, navigateTo } = useStore();
+  const [selectedCity, setSelectedCity] = useState<string>('All');
+  const [visibleCount, setVisibleCount] = useState<number>(6);
   const [selectedStore, setSelectedStore] = useState(stores[0]?.name || 'SPECSLOOK SL1');
   const [bookingDate, setBookingDate] = useState('');
   const [bookingTime, setBookingTime] = useState('11:00 AM');
   const [clientName, setClientName] = useState('');
   const [clientPhone, setClientPhone] = useState('');
   const [isBooked, setIsBooked] = useState(false);
+  const [bookingWaUrl, setBookingWaUrl] = useState('');
+
+  const cities = ['All', ...Array.from(new Set(stores.map((s) => s.city).filter(Boolean)))];
+  const filteredStores = selectedCity === 'All'
+    ? stores
+    : stores.filter((s) => (s.city || '').toLowerCase() === selectedCity.toLowerCase());
+  const visibleStores = filteredStores.slice(0, visibleCount);
+  const remainingStores = Math.max(0, filteredStores.length - visibleStores.length);
 
   const handleBookingSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!clientName || !clientPhone || !bookingDate) return;
+    if (!clientName.trim() || !clientPhone.trim() || !bookingDate) return;
+    const matchedStore = stores.find((s) => s.name === selectedStore);
+    const message = [
+      `*New Specslook Store Appointment Enquiry*`,
+      `------------------------------------------`,
+      `Store: ${selectedStore}${matchedStore ? ` (${matchedStore.city})` : ''}`,
+      matchedStore?.address ? `Address: ${matchedStore.address}` : null,
+      `Customer Name: ${clientName.trim()}`,
+      `Phone: +91 ${clientPhone.trim()}`,
+      `Preferred Date: ${bookingDate}`,
+      `Time Slot: ${bookingTime}`,
+      `------------------------------------------`,
+      `_Sent via Specslook Stores Page (${typeof window !== 'undefined' ? window.location.origin : 'https://www.specslook.com'}/store/)_`
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const waLink = `https://wa.me/918368853448?text=${encodeURIComponent(message)}`;
+    setBookingWaUrl(waLink);
     setIsBooked(true);
-    showToast(`Appointment scheduled at ${selectedStore}`);
+    showToast(`Appointment prepared for ${selectedStore}! Opening WhatsApp...`);
+
+    try {
+      const a = document.createElement('a');
+      a.href = waLink;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    } catch {
+      // Backed WhatsApp link button remains visible below
+    }
   };
 
   return (
@@ -128,47 +170,94 @@ export const StoresView: React.FC = () => {
         <StoreLocatorForm variant="dark" />
 
         {/* Flagship Stores Section Header */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 border-b border-neutral-200 pb-4">
-          <div>
-            <div className="text-xs font-extrabold text-red-600 uppercase tracking-widest mb-1">
-              GURUGRAM FLAGSHIP ATELIERS
+        <div className="space-y-4 border-b border-neutral-200 pb-5">
+          <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4">
+            <div>
+              <div className="text-xs font-extrabold text-red-600 uppercase tracking-widest mb-1">
+                GLOBAL FLAGSHIP BOUTIQUES
+              </div>
+              <h2 className="text-2xl font-black text-neutral-900 uppercase tracking-tight">
+                Visit Our {stores.length} Official Stores Worldwide
+              </h2>
             </div>
-            <h2 className="text-2xl font-black text-neutral-900 uppercase tracking-tight">
-              Visit Our 5 Flagship Stores
-            </h2>
+            <span className="text-xs font-semibold text-neutral-500">
+              Certified Zeiss Optometrists Available Daily
+            </span>
           </div>
-          <span className="text-xs font-semibold text-neutral-500">
-            Certified Zeiss Optometrists Available Daily
-          </span>
+
+          {cities.length > 2 && (
+            <div className="flex flex-wrap gap-2 pt-1">
+              {cities.map((city) => {
+                const count = city === 'All'
+                  ? stores.length
+                  : stores.filter((s) => s.city === city).length;
+                const active = selectedCity === city;
+                return (
+                  <button
+                    key={city}
+                    type="button"
+                    onClick={() => {
+                      setSelectedCity(city);
+                      setVisibleCount(6);
+                    }}
+                    className={`text-[11px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-xs border transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-neutral-950 text-white border-neutral-950'
+                        : 'bg-white text-neutral-700 border-neutral-300 hover:border-red-600 hover:text-red-600'
+                    }`}
+                  >
+                    {city} ({count})
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Stores Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {stores.map((store) => (
+          {visibleStores.map((store) => {
+            const mini = isMiniStore(store);
+            const storeImg = getStoreImage(store);
+            return (
             <div
               key={store.id}
               className="bg-white border border-neutral-200 rounded-xs overflow-hidden shadow-xs hover:border-neutral-900 transition-all flex flex-col"
             >
-              <div className="aspect-16/10 bg-neutral-100 overflow-hidden relative">
-                <img
-                  src={getStoreImage(store)}
-                  alt={store.name}
-                  loading="lazy"
-                  decoding="async"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = (store as any).image || '/assets/stores/sl1_store.webp';
-                  }}
-                  className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
-                />
+              <div className="aspect-16/10 bg-neutral-900 overflow-hidden relative">
+                {storeImg ? (
+                  <img
+                    src={storeImg}
+                    alt={store.name}
+                    loading="lazy"
+                    decoding="async"
+                    onError={(e) => {
+                      (e.currentTarget as HTMLImageElement).style.display = 'none';
+                    }}
+                    className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+                  />
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-br from-neutral-950 via-neutral-900 to-neutral-800 flex flex-col items-center justify-center text-center px-6 gap-2">
+                    <div className="w-11 h-11 rounded-full bg-red-600/15 border border-red-500/40 flex items-center justify-center">
+                      <Store className="w-5 h-5 text-red-500" />
+                    </div>
+                    <div className="text-sm font-black uppercase tracking-wider text-white">
+                      {store.name}
+                    </div>
+                    <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">
+                      Store Photos Coming Soon
+                    </div>
+                  </div>
+                )}
                 <span className="absolute top-3 left-3 bg-neutral-950/90 text-white text-[10px] font-extrabold px-2.5 py-0.5 uppercase tracking-wider backdrop-blur-xs">
-                  {store.city}
+                  {store.country && store.country.toLowerCase() !== 'india' ? `${store.city}, ${store.country}` : store.city}
                 </span>
                 <span className={`absolute top-3 right-3 text-[10px] font-black px-2.5 py-0.5 uppercase tracking-wider shadow-xs rounded-xs ${
-                  store.id === 'store-sl1' || store.name.includes('SL1')
+                  mini
                     ? 'bg-amber-400 text-neutral-950 font-black'
                     : 'bg-neutral-950/90 text-white backdrop-blur-xs'
                 }`}>
-                  {store.id === 'store-sl1' || store.name.includes('SL1') ? 'Mini Store' : 'Boutique'}
+                  {mini ? 'Mini Store' : (store.type || 'Boutique')}
                 </span>
               </div>
 
@@ -217,8 +306,30 @@ export const StoresView: React.FC = () => {
                 </div>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
+
+        {/* Load More Stores Control */}
+        {remainingStores > 0 && (
+          <div className="pt-4 flex flex-col items-center gap-3">
+            <p className="text-xs font-semibold text-neutral-500">
+              Showing {visibleStores.length} of {filteredStores.length} stores
+            </p>
+            <button
+              type="button"
+              onClick={() => setVisibleCount((c) => c + 6)}
+              className="group w-full sm:w-auto inline-flex items-stretch justify-between bg-neutral-950 hover:bg-neutral-900 text-white border-2 border-red-600 rounded-xs overflow-hidden shadow-lg transition-all cursor-pointer"
+            >
+              <span className="px-8 py-3.5 text-xs sm:text-sm font-black uppercase tracking-widest">
+                Load More Store
+              </span>
+              <span className="bg-red-600 group-hover:bg-red-700 px-5 flex items-center justify-center transition-colors">
+                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+              </span>
+            </button>
+          </div>
+        )}
 
         {/* Appointment Booking Section */}
         <div id="appointment-section" className="mt-20 bg-neutral-50 border border-neutral-200 rounded-xs p-8 sm:p-12">
@@ -239,15 +350,39 @@ export const StoresView: React.FC = () => {
             </div>
 
             {isBooked ? (
-              <div className="bg-emerald-50 border border-emerald-200 p-6 rounded-xs text-center space-y-3">
+              <div className="bg-emerald-50 border border-emerald-200 p-6 rounded-xs text-center space-y-4">
                 <Check className="w-10 h-10 text-emerald-600 mx-auto" />
-                <h3 className="font-extrabold text-sm uppercase text-emerald-900">Appointment Confirmed!</h3>
+                <h3 className="font-extrabold text-sm uppercase text-emerald-900">Appointment Ready!</h3>
                 <p className="text-xs text-emerald-800 leading-relaxed">
-                  Thank you, <strong>{clientName}</strong>. Your consultation at <strong>{selectedStore}</strong> has been scheduled for <strong>{bookingDate} at {bookingTime}</strong>. We have sent an SMS confirmation to +91 {clientPhone}.
+                  Thank you, <strong>{clientName}</strong>. Your enquiry for <strong>{selectedStore}</strong> on <strong>{bookingDate} at {bookingTime}</strong> (+91 {clientPhone}) has been prepared for WhatsApp. Tap below if it did not open automatically.
                 </p>
+                {bookingWaUrl && (
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 pt-1">
+                    <a
+                      href={bookingWaUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-wider rounded-xs transition-colors shadow-sm"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      <span>Send on WhatsApp (wa.me/918368853448)</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(bookingWaUrl);
+                        showToast('WhatsApp link copied!');
+                      }}
+                      className="inline-flex items-center justify-center gap-1.5 px-4 py-3 border border-emerald-300 text-emerald-900 hover:bg-emerald-100 text-xs font-bold uppercase tracking-wider rounded-xs transition-colors cursor-pointer"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>Copy Link</span>
+                    </button>
+                  </div>
+                )}
                 <button
                   onClick={() => setIsBooked(false)}
-                  className="text-xs font-bold uppercase tracking-wider text-emerald-900 underline pt-2"
+                  className="text-xs font-bold uppercase tracking-wider text-emerald-900 underline pt-2 cursor-pointer"
                 >
                   Book another slot
                 </button>

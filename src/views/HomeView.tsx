@@ -13,7 +13,8 @@ import {
   Copy,
   Check,
   Gift,
-  Truck
+  Truck,
+  MapPin
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
 import { HeroBannerSlider } from '../components/HeroBannerSlider.tsx';
@@ -29,7 +30,7 @@ import sunglassManImg from '../assets/images/sunglass_man_face_1789314497936.web
 import sunglassWomanImg from '../assets/images/sunglass_woman_face_1789314512198.webp';
 import sunglassKidImg from '../assets/images/sunglass_kid_smile_1789314525399.webp';
 import { getBlogImage } from '../data/blogImages.ts';
-import { getStoreImage } from '../data/storeImages.ts';
+import { getStoreImage, isMiniStore } from '../data/storeImages.ts';
 
 export const HomeView: React.FC = () => {
   const { products, categories, stores, blogs, navigateTo, showToast } = useStore();
@@ -759,44 +760,89 @@ export const HomeView: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {stores.map((store) => (
-            <div
-              key={store.id}
-              onClick={() => navigateTo('stores')}
-              className="group bg-white border border-neutral-200 overflow-hidden hover:border-neutral-900 hover:shadow-lg transition-all cursor-pointer rounded-xs"
-            >
-              <div className="aspect-16/9 overflow-hidden bg-neutral-100 relative">
-                <img
-                  src={getStoreImage(store)}
-                  alt={store.name}
-                  loading="lazy"
-                  decoding="async"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = (store as any).image || '/assets/stores/sl1_store.webp';
-                  }}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                <span className={`absolute top-2.5 right-2.5 text-[9px] font-black px-2 py-0.5 uppercase tracking-wider rounded-xs shadow-xs ${
-                  store.id === 'store-sl1' || store.name.includes('SL1')
-                    ? 'bg-amber-400 text-neutral-950 font-black'
-                    : 'bg-neutral-950/80 text-white backdrop-blur-xs'
-                }`}>
-                  {store.id === 'store-sl1' || store.name.includes('SL1') ? 'Mini Store' : 'Boutique'}
+          {stores
+            .filter(
+              (s) =>
+                (s.city || '').toLowerCase() === 'gurugram' ||
+                ['store-sl1', 'store-sl2', 'store-sl3', 'store-sl4', 'store-sl5'].includes(s.id)
+            )
+            .slice(0, 5)
+            .map((store) => {
+              const mini = isMiniStore(store);
+              const storeImg = getStoreImage(store);
+              return (
+                <div
+                  key={store.id}
+                  onClick={() => navigateTo('stores')}
+                  className="group bg-white border border-neutral-200 overflow-hidden hover:border-neutral-900 hover:shadow-lg transition-all cursor-pointer rounded-xs"
+                >
+                  <div className="aspect-16/9 overflow-hidden bg-neutral-900 relative">
+                    {storeImg ? (
+                      <img
+                        src={storeImg}
+                        alt={store.name}
+                        loading="lazy"
+                        decoding="async"
+                        onError={(e) => {
+                          (e.currentTarget as HTMLImageElement).style.display = 'none';
+                        }}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-neutral-900 via-neutral-800 to-neutral-950 flex flex-col items-center justify-center text-neutral-300 gap-1">
+                        <MapPin className="w-6 h-6 text-red-500" />
+                        <span className="text-[11px] font-black uppercase tracking-widest">{store.city}</span>
+                      </div>
+                    )}
+                    <span className={`absolute top-2.5 right-2.5 text-[9px] font-black px-2 py-0.5 uppercase tracking-wider rounded-xs shadow-xs ${
+                      mini
+                        ? 'bg-amber-400 text-neutral-950 font-black'
+                        : 'bg-neutral-950/80 text-white backdrop-blur-xs'
+                    }`}>
+                      {mini ? 'Mini Store' : 'Boutique'}
+                    </span>
+                  </div>
+                  <div className="p-5">
+                    <div className="text-[11px] font-bold text-red-600 uppercase tracking-wider">
+                      {mini ? `${store.city} Mini Store` : `${store.city} Boutique`}
+                    </div>
+                    <h3 className="font-extrabold text-base text-neutral-900 mt-1">{store.name}</h3>
+                    <p className="text-xs text-neutral-500 mt-1 line-clamp-2">{store.address}</p>
+                    <div className="mt-4 pt-3 border-t border-neutral-100 flex items-center justify-between text-xs text-neutral-800 font-semibold">
+                      <span>{store.timings}</span>
+                      <span className="text-red-600 group-hover:translate-x-1 transition-transform">&rarr;</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+        </div>
+
+        {/* PROMINENT RED & BLACK FIND A STORE / ALL STORES CTA */}
+        <div className="mt-10 flex justify-center">
+          <a
+            href="/store/"
+            onClick={(e) => {
+              e.preventDefault();
+              navigateTo('stores');
+            }}
+            className="group w-full sm:w-auto inline-flex items-stretch justify-between bg-neutral-950 hover:bg-neutral-900 text-white border-2 border-red-600 rounded-xs overflow-hidden shadow-xl shadow-neutral-950/20 transition-all hover:-translate-y-0.5"
+          >
+            <span className="flex items-center gap-3 px-6 sm:px-9 py-4 sm:py-5">
+              <MapPin className="w-5 h-5 sm:w-6 sm:h-6 text-red-500 shrink-0" />
+              <span className="text-left leading-tight">
+                <span className="block text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-red-400">
+                  More Boutiques Worldwide
                 </span>
-              </div>
-              <div className="p-5">
-                <div className="text-[11px] font-bold text-red-600 uppercase tracking-wider">
-                  {store.id === 'store-sl1' || store.name.includes('SL1') ? `${store.city} Mini Store` : `${store.city} Boutique`}
-                </div>
-                <h3 className="font-extrabold text-base text-neutral-900 mt-1">{store.name}</h3>
-                <p className="text-xs text-neutral-500 mt-1 line-clamp-2">{store.address}</p>
-                <div className="mt-4 pt-3 border-t border-neutral-100 flex items-center justify-between text-xs text-neutral-800 font-semibold">
-                  <span>{store.timings}</span>
-                  <span className="text-red-600 group-hover:translate-x-1 transition-transform">&rarr;</span>
-                </div>
-              </div>
-            </div>
-          ))}
+                <span className="block text-sm sm:text-lg font-black uppercase tracking-wider text-white">
+                  Find a Store / View All 270+ Stores
+                </span>
+              </span>
+            </span>
+            <span className="bg-red-600 group-hover:bg-red-700 text-white px-5 sm:px-7 flex items-center justify-center transition-colors">
+              <ArrowRight className="w-5 h-5 sm:w-6 sm:h-6 transition-transform group-hover:translate-x-1" />
+            </span>
+          </a>
         </div>
 
         {/* LOCATE A STORE IN YOUR CITY FORM */}

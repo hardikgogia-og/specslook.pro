@@ -61,7 +61,7 @@ export function generateLlmsTxt(products: Product[], allReviews: Review[] = []):
     `- [SpecPolar™ Polarized](${SITE_DOMAIN}/product-category/polarized/): High-definition glare-free polarized shades.`,
     `- [Home Eye Test](${SITE_DOMAIN}/home/home-eyetest/): Certified 14-point computerized doorstep eye test.`,
     `- [Lens Guide](${SITE_DOMAIN}/lens-guide/): Optical lens coatings, blue-light protection, and index guide.`,
-    `- [Flagship Stores](${SITE_DOMAIN}/store/): Physical optical ateliers in Gurugram, Delhi NCR.`,
+    `- [Flagship Stores](${SITE_DOMAIN}/store/): Physical optical ateliers worldwide.`,
     `- [About Specslook](${SITE_DOMAIN}/about/): Brand story, materials, and optical standards.`,
     `- [Franchise Opportunities](${SITE_DOMAIN}/franchise/): Turnkey FOFO/FOCO optical store franchise with 24-month buyback guarantee.`,
     `- [Eyewear Blog](${SITE_DOMAIN}/blog/): Guides on aviators, polarized lenses, and face shapes.`,
@@ -70,12 +70,10 @@ export function generateLlmsTxt(products: Product[], allReviews: Review[] = []):
     `- [Privacy Policy](${SITE_DOMAIN}/privacy-policy/): Customer privacy and data protection.`,
     `- [Return, Exchange & Warranty Policy](${SITE_DOMAIN}/return-exchange-warranty/): Eligibility, unboxing video mandate, store credits, logistics deductions, and limited manufacturing warranty.`,
     '',
-    '## Flagship Store Locations (Gurugram, India)',
-    '- **SPECSLOOK SL1 – Dreamz Mall:** Sector 4/7, Gurugram, Haryana 122001 | +91 83688 53448 | Daily 10:30 AM – 9:30 PM',
-    '- **SPECSLOOK SL2 – Sec 5 Railway Road:** Sec 5 Circle, Railway Road, Gurugram 122006 | Daily 10:30 AM – 9:30 PM',
-    '- **SPECSLOOK SL3 – Sector 85:** Multi-Brand Eyewear Boulevard, Gurugram 122004 | Daily 10:30 AM – 9:30 PM',
-    '- **SPECSLOOK SL4 – Sector 103:** Dwarka Expressway Corridor, Gurugram 122006 | Daily 10:30 AM – 9:30 PM',
-    '- **SPECSLOOK SL5 – Sector 89:** New Gurugram Commercial Hub, Gurugram 122505 | Daily 10:30 AM – 9:30 PM',
+    '## Store Locations (Worldwide)',
+    ...dbService.getStores().map(s =>
+      `- **${s.name} (${s.city}):** ${s.address} | ${s.phone || '+91 83688 53448'} | ${s.timings || s.hours || '10:30 AM – 8:30 PM'}`
+    ),
     '',
     '## Products Catalog',
     ...products

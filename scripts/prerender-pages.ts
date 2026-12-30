@@ -25,8 +25,9 @@ export function prerenderAllPages() {
   const rawBaseHtml = fs.readFileSync(distIndexHtml, 'utf8');
   const baseHtml = replaceRootContainer(rawBaseHtml, '');
   const products = dbService.getProducts();
+  const stores = dbService.getStores();
 
-  console.log(`🚀 Starting static site prerendering for Googlebot & Sitelinks (${products.length} products)...`);
+  console.log(`🚀 Starting static site prerendering for Googlebot & Sitelinks (${products.length} products, ${stores.length} stores)...`);
 
   // 1. Prerender Homepage into dist/index.html
   const homeHtml = renderHomeHtml(baseHtml, products);
@@ -69,7 +70,7 @@ export function prerenderAllPages() {
   ];
 
   for (const page of staticPages) {
-    const html = renderStaticPageHtml(baseHtml, page.key, products);
+    const html = renderStaticPageHtml(baseHtml, page.key, products, stores);
     for (const p of page.paths) {
       writeHtml(path.join(distDir, ...p.split('/'), 'index.html'), html);
     }

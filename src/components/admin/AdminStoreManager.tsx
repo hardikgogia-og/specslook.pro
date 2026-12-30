@@ -66,7 +66,7 @@ export const AdminStoreManager: React.FC<AdminStoreManagerProps> = ({ stores, on
       email: store.email || '',
       timings: store.timings || 'Mon - Sun: 10:30 AM - 09:30 PM',
       features: Array.isArray(store.features) ? store.features.join(', ') : '',
-      image: store.image || STORE_IMAGE_PRESETS[0].url,
+      image: store.image || '',
       mapEmbedUrl: store.mapEmbedUrl || ''
     });
     setIsModalOpen(true);
@@ -95,7 +95,7 @@ export const AdminStoreManager: React.FC<AdminStoreManagerProps> = ({ stores, on
           email: formData.email.trim(),
           timings: formData.timings.trim(),
           features: featuresArray,
-          image: formData.image.trim() || STORE_IMAGE_PRESETS[0].url,
+          image: formData.image.trim(),
           mapEmbedUrl: formData.mapEmbedUrl.trim() || undefined
         });
         showToast(`Store "${formData.name}" updated successfully!`, 'success');
@@ -108,7 +108,7 @@ export const AdminStoreManager: React.FC<AdminStoreManagerProps> = ({ stores, on
           email: formData.email.trim(),
           timings: formData.timings.trim(),
           features: featuresArray,
-          image: formData.image.trim() || STORE_IMAGE_PRESETS[0].url,
+          image: formData.image.trim(),
           mapEmbedUrl: formData.mapEmbedUrl.trim() || undefined
         });
         showToast(`New store "${formData.name}" created and synced to database!`, 'success');
@@ -166,26 +166,40 @@ export const AdminStoreManager: React.FC<AdminStoreManagerProps> = ({ stores, on
             className="bg-white border border-neutral-200 rounded-xs overflow-hidden shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between"
           >
             {/* Boutique Image Preview */}
-            <div className="relative h-44 bg-neutral-100 overflow-hidden group">
-              <img
-                src={getStoreImage(store)}
-                alt={store.name}
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src = store.image || STORE_IMAGE_PRESETS[0].url;
-                }}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent flex items-end p-4">
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider bg-red-600 text-white px-2 py-0.5 rounded-xs shadow-xs">
-                    {store.city}
-                  </span>
-                  <h4 className="font-black text-sm text-white uppercase mt-1.5 leading-snug">
-                    {store.name}
-                  </h4>
+            {(() => {
+              const storeImg = getStoreImage(store);
+              return (
+                <div className="relative h-44 bg-neutral-900 overflow-hidden group">
+                  {storeImg ? (
+                    <img
+                      src={storeImg}
+                      alt={store.name}
+                      onError={(e) => {
+                        (e.currentTarget as HTMLImageElement).style.display = 'none';
+                      }}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-gradient-to-br from-neutral-900 via-neutral-800 to-neutral-950 flex flex-col items-center justify-center text-neutral-400 gap-1.5 pb-8">
+                      <ImageIcon className="w-6 h-6 text-neutral-500" />
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">
+                        No Photo Uploaded Yet
+                      </span>
+                    </div>
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent flex items-end p-4">
+                    <div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider bg-red-600 text-white px-2 py-0.5 rounded-xs shadow-xs">
+                        {store.city}
+                      </span>
+                      <h4 className="font-black text-sm text-white uppercase mt-1.5 leading-snug">
+                        {store.name}
+                      </h4>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
+              );
+            })()}
 
             {/* Store Information */}
             <div className="p-4 space-y-3 flex-1 flex flex-col justify-between">
@@ -410,10 +424,10 @@ export const AdminStoreManager: React.FC<AdminStoreManagerProps> = ({ stores, on
                   <ImageIcon className="w-3.5 h-3.5 text-neutral-500" />
                 </label>
                 <input
-                  type="url"
+                  type="text"
                   value={formData.image}
                   onChange={(e) => setFormData({ ...formData, image: e.target.value })}
-                  placeholder="https://..."
+                  placeholder="https://... or /assets/stores/..."
                   className="w-full text-xs p-2.5 border border-neutral-300 rounded-xs focus:ring-1 focus:ring-red-600 focus:border-red-600 outline-none"
                 />
 
