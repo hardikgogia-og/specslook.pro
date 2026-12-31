@@ -10,12 +10,12 @@
       "description": "<p>One frame, four distinct looks. Crafted with a precision-engineered silver-grey metal double-bridge aviator chassis, the <strong>Specslook D2124 4-in-1 Magnetic Clip-On Set</strong> transitions effortlessly from crystal-clear everyday prescription eyewear to polarized sunglasses, warm UV400 sun protection, and high-contrast night-driving lenses in a single snap.<br /></p><p><br /></p><h4><strong>Effortless 4-in-1 Versatility for Day, Sun &amp; Night</strong></h4><p>Designed for all-day adaptability without carrying multiple pairs of glasses, this signature <strong>Specslook</strong> aviator frame combines lightweight metallic craftsmanship with three precision-fitted matte black magnetic clip-ons. Built-in bridge and rim magnets lock each clip-on securely flush against the primary frame for a seamless, rattle-free fit.</p><p><br /></p><h4><strong>What’s Included in the Box</strong></h4><ul><li><p><strong>1x Primary Metal Aviator Optical Frame:</strong> Silver-grey metallic rim and temples with a sleek double brow-bar, clear demo lenses (ready for single-vision, bifocal, or progressive prescription lenses), adjustable silicone nose pads, and ergonomic dark acetate temple tips.</p></li><li><p><strong>1x Dark Grey Polarized Clip-On:</strong> Cuts harsh road and water glare for bright midday driving and outdoor comfort.</p></li><li><p><strong>1x Warm Brown UV400 Clip-On:</strong> Enhances depth perception and visual warmth while blocking 100% of UVA/UVB rays.</p></li><li><p><strong>1x High-Contrast Yellow UV400 Clip-On:</strong> Brightens low-light, overcast, dusk, and night-driving conditions by reducing headlight glare.</p></li><li><p><strong>1x Custom Zippered Hard Protective Case:</strong> Fitted with dedicated foam slots to store the primary frame and all three magnetic clip-ons safely in one compact case.</p></li></ul><h4><strong>Key Specifications</strong></h4><ul><li><p><strong>Brand:</strong> Specslook (David Jacobs Italy Design – Model D2124)</p></li><li><p><strong>Frame Style:</strong> Classic Double-Bridge Aviator</p></li><li><p><strong>Frame Dimensions:</strong> 55 mm Lens Width | 15 mm Bridge Width</p></li><li><p><strong>Frame Material &amp; Finish:</strong> Lightweight brushed silver-grey metal alloy with dark temple tips</p></li><li><p><strong>Clip-On Attachment:</strong> Hidden high-grip magnetic bridge &amp; rim lock</p></li><li><p><strong>Lens Protection:</strong> Polarized &amp; UV400 sun protection across all three clip-on shades</p></li><li><p><strong>Fit &amp; Gender:</strong> Unisex (Medium–Large fit with adjustable nose pads)</p></li></ul><h4><strong>SEO Meta Description (For WordPress / Google Merchant Center)</strong></h4><p>Shop the Specslook D2124 Double-Bridge Aviator Eyeglasses with 3 Magnetic Clip-On Lenses (Polarized Black, UV400 Brown &amp; Night-Driving Yellow) and hard case. Prescription-ready unisex metal frame with fast delivery.</p>",
       "shortDescription": "Classic Italian styling with precision optics.",
       "images": [
-        "/uploads/specslook-david-ja_3ad314.jpg",
-        "/uploads/specslook-david-ja_4d12b9.jpg",
-        "/uploads/specslook-david-ja_10892c.jpg",
-        "/uploads/specslook-david-ja_2feb85.jpg",
-        "/uploads/specslook-david-ja_8b8e0f.jpg",
-        "/uploads/specslook-david-ja_c72dd0.jpg"
+        "/uploads/WhatsApp_Image_202_0817a1.webp",
+        "/uploads/WhatsApp_Image_202_de1d59.webp",
+        "/uploads/WhatsApp_Image_202_0c4d78.webp",
+        "/uploads/WhatsApp_Image_202_25c23e.webp",
+        "/uploads/WhatsApp_Image_202_64708e.webp",
+        "/uploads/WhatsApp_Image_202_0ea899.webp"
       ],
       "specifications": {
         "frameMaterial": "Handcrafted Italian Mazzucchelli Acetate",
@@ -1571,7 +1571,7 @@
       "name": "Magnetic Clip-On Glasses",
       "description": "One Specs. Different Looks",
       "image": "https://images.unsplash.com/photo-1591076482161-42ce6da69f67?auto=format&fit=crop&w=800&q=80",
-      "itemCount": 2,
+      "itemCount": 5,
       "featured": true
     },
     {
@@ -1580,7 +1580,7 @@
       "name": "Polarized",
       "description": "High-definition polarized optics that eliminate 99.9% of blinding road, water, and outdoor glare.",
       "image": "https://images.unsplash.com/photo-1508296695146-257a814070b4?auto=format&fit=crop&w=800&q=80",
-      "itemCount": 12,
+      "itemCount": 15,
       "featured": true
     },
     {
@@ -1608,7 +1608,7 @@
         "Custom Prescription Lens Lab",
         "Complimentary Ultrasonic Cleaning"
       ],
-      "image": "/assets/sl1_store-C5_lgjrB.webp"
+      "image": "/src/assets/images/sl1_store.webp"
     },
     {
       "id": "store-sl2",
@@ -1624,7 +1624,7 @@
         "Zero-Power Blue Cut Testing Bar",
         "Same-Day Lens Dispensing"
       ],
-      "image": "/assets/sl2_store-CF9guA2k.webp"
+      "image": "/src/assets/images/sl2_store.webp"
     },
     {
       "id": "store-sl3",
@@ -1640,7 +1640,7 @@
         "Polarized Glare Simulator",
         "VIP Doorstep Trial Service"
       ],
-      "image": "/assets/sl3_store-CrUOxiH-.webp"
+      "image": "/src/assets/images/sl3_store.webp"
     },
     {
       "id": "store-sl4",
@@ -1656,7 +1656,7 @@
         "High-Index Ultra-Thin Lenses",
         "Contact Lens Solutions Bar"
       ],
-      "image": "/assets/sl4_store-1_eWwo-p.webp"
+      "image": "/src/assets/images/sl4_store.webp"
     },
     {
       "id": "store-sl5",
@@ -1672,7 +1672,7 @@
         "Bespoke Laser Monogramming",
         "Valet Parking Available"
       ],
-      "image": "/assets/sl5_store-BPoaKloe.webp"
+      "image": "/src/assets/images/sl5_store.webp"
     },
     {
       "id": "sl-06",
