@@ -227,6 +227,7 @@ export const NormalizedProductImage: React.FC<NormalizedProductImageProps> = ({
   blendMultiply = true
 }) => {
   const [activeSrc, setActiveSrc] = useState(src || fallbackSrc);
+  const [didFallback, setDidFallback] = useState(false);
   const [normalized, setNormalized] = useState<NormalizedResult | null>(() => {
     const target = src || fallbackSrc;
     return normalizationCache.get(target) || null;
@@ -235,6 +236,7 @@ export const NormalizedProductImage: React.FC<NormalizedProductImageProps> = ({
   useEffect(() => {
     const target = src || fallbackSrc;
     setActiveSrc(target);
+    setDidFallback(false);
     const cached = normalizationCache.get(target);
     if (cached) {
       setNormalized(cached);
@@ -287,10 +289,14 @@ export const NormalizedProductImage: React.FC<NormalizedProductImageProps> = ({
         sizes={sizes}
         draggable={draggable}
         {...(fetchPriority ? ({ fetchPriority } as Record<string, string>) : {})}
-        onError={() => {
-          if (activeSrc !== fallbackSrc) {
+        onError={(e) => {
+          if (!didFallback && fallbackSrc && activeSrc !== fallbackSrc) {
+            setDidFallback(true);
             setActiveSrc(fallbackSrc);
             setNormalized(null);
+          } else {
+            // Stop retry loop if even fallback fails
+            (e.currentTarget as HTMLImageElement).onerror = null;
           }
         }}
         className={`${blendMultiply ? 'mix-blend-multiply' : ''} ${className}`}

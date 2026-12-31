@@ -4,6 +4,7 @@ import { replaceRootContainer } from './pagePrerender.ts';
 import { SPECSLOOK_6IN1_PRODUCT_ID, SPECSLOOK_6IN1_REVIEWS } from '../data/specslook6in1Reviews.ts';
 import { getProductRestockInfo } from '../utils/preBook.ts';
 import { formatDescriptionToSafeHtml, plainTextFromDescription } from '../utils/descriptionFormat.ts';
+import { calculateShippingFee } from '../utils/commerceConfig.ts';
 
 const SITE_DOMAIN = 'https://www.specslook.com';
 
@@ -69,7 +70,7 @@ export function renderProductHtml(baseHtml: string, product: Product, providedRe
     }
   }));
 
-  const shippingValue = currentPrice >= 999 ? '0' : '99';
+  const shippingValue = String(calculateShippingFee(currentPrice));
 
   // Build complete Schema.org Product + Offer + Review graph
   const productSchema: Record<string, any> = {

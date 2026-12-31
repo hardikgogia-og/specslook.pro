@@ -79,14 +79,39 @@ export function localUploadExists(imgUrl: string | undefined | null): boolean {
   });
 }
 
-function mimeToExtension(mimeType: string): string {
-  const lower = mimeType.toLowerCase();
-  if (lower.includes('webp')) return 'webp';
-  if (lower.includes('png')) return 'png';
-  if (lower.includes('gif')) return 'gif';
-  if (lower.includes('svg')) return 'svg';
-  return 'jpg';
+function detectImageExtensionFromBuffer(buffer: Buffer): string | null {
+  if (!buffer || buffer.length < 12) return null;
+  // JPEG: FF D8 FF
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return 'jpg';
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47 &&
+    buffer[4] === 0x0d &&
+    buffer[5] === 0x0a &&
+    buffer[6] === 0x1a &&
+    buffer[7] === 0x0a
+  ) {
+    return 'png';
+  }
+  // GIF: GIF87a / GIF89a
+  if (buffer[0] === 0x47 && buffer[1] === 0x49 && buffer[2] === 0x46 && buffer[3] === 0x38) {
+    return 'gif';
+  }
+  // WEBP: RIFF....WEBP
+  if (
+    buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+    buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+  ) {
+    return 'webp';
+  }
+  return null;
 }
+
+const MIN_VALID_IMAGE_BYTES = 100;
+const MAX_UPLOAD_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB safety ceiling
 
 export interface PersistedImageFile {
   url: string;
@@ -98,14 +123,25 @@ export interface PersistedImageFile {
 
 /**
  * Writes an image Buffer to public/uploads/ (and mirrors to dist/uploads and /tmp/uploads)
- * with MD5 deduplication and a short, SEO/Merchant-Center-safe filename.
+ * with magic-byte validation, MD5 deduplication, disk read-back verification, and a short SEO-safe filename.
  */
 export function saveImageBufferToDisk(
   buffer: Buffer,
   filenameHint = 'sl_img',
   ext = 'jpg'
 ): PersistedImageFile {
-  const safeExt = ext.replace(/[^a-z0-9]/gi, '').toLowerCase() || 'jpg';
+  if (!buffer || buffer.length < MIN_VALID_IMAGE_BYTES) {
+    throw new Error('Image file is empty or corrupted (too small)');
+  }
+  if (buffer.length > MAX_UPLOAD_IMAGE_BYTES) {
+    throw new Error('Image file exceeds maximum allowed size (10 MB)');
+  }
+  const detectedExt = detectImageExtensionFromBuffer(buffer);
+  if (!detectedExt) {
+    throw new Error('Unsupported or invalid image data. Please upload a valid JPG, PNG, WEBP, or GIF image.');
+  }
+
+  const safeExt = detectedExt || ext.replace(/[^a-z0-9]/gi, '').toLowerCase() || 'jpg';
   const hash = crypto.createHash('md5').update(buffer).digest('hex');
   const cache = getMd5Cache();
 
@@ -115,6 +151,7 @@ export function saveImageBufferToDisk(
       url: `/uploads/${existingFile}`,
       filename: existingFile,
       size: buffer.length,
+      buffer,
       reused: true,
     };
   }
@@ -130,14 +167,31 @@ export function saveImageBufferToDisk(
   const shortHash = hash.slice(0, 6);
   const uniqueName = `${cleanBase}_${shortHash}.${safeExt}`;
 
+  let wroteVerifiedCopy = false;
   if (ensureDirSafe(UPLOADS_DIR)) {
-    fs.writeFileSync(path.join(UPLOADS_DIR, uniqueName), buffer);
+    const dest = path.join(UPLOADS_DIR, uniqueName);
+    fs.writeFileSync(dest, buffer);
+    if (fs.existsSync(dest) && fs.statSync(dest).size === buffer.length) {
+      wroteVerifiedCopy = true;
+    }
   }
   if (fs.existsSync(path.join(process.cwd(), 'dist')) && ensureDirSafe(DIST_UPLOADS_DIR)) {
-    fs.writeFileSync(path.join(DIST_UPLOADS_DIR, uniqueName), buffer);
+    const distDest = path.join(DIST_UPLOADS_DIR, uniqueName);
+    fs.writeFileSync(distDest, buffer);
+    if (fs.existsSync(distDest) && fs.statSync(distDest).size === buffer.length) {
+      wroteVerifiedCopy = true;
+    }
   }
   if (ensureDirSafe(TMP_UPLOADS_DIR)) {
-    fs.writeFileSync(path.join(TMP_UPLOADS_DIR, uniqueName), buffer);
+    const tmpDest = path.join(TMP_UPLOADS_DIR, uniqueName);
+    fs.writeFileSync(tmpDest, buffer);
+    if (fs.existsSync(tmpDest) && fs.statSync(tmpDest).size === buffer.length) {
+      wroteVerifiedCopy = true;
+    }
+  }
+
+  if (!wroteVerifiedCopy) {
+    throw new Error('Failed to persist and verify uploaded image on disk');
   }
 
   cache.set(hash, uniqueName);
@@ -151,7 +205,7 @@ export function saveImageBufferToDisk(
 }
 
 /**
- * Extracts a Base64 data:image URI into a real image file on disk and returns its short /uploads/ URL.
+ * Extracts a Base64 data:image URI into a real verified image file on disk and returns its short /uploads/ URL.
  * Already-hosted HTTP(S) or /uploads/ URLs are returned untouched.
  */
 export function extractAndPersistDataUri(
@@ -177,17 +231,84 @@ export function extractAndPersistDataUri(
   const matches = trimmed.match(/^data:([A-Za-z0-9.+\-\/]+);base64,([\s\S]+)$/);
   if (matches && matches.length === 3) {
     const mimeType = matches[1].toLowerCase();
+    if (mimeType.includes('svg')) {
+      throw new Error('SVG uploads are not supported for product photos. Please upload JPG, PNG, WEBP, or GIF.');
+    }
     buffer = Buffer.from(matches[2].replace(/\s+/g, ''), 'base64');
-    extension = mimeToExtension(mimeType);
+    extension = mimeType.includes('webp')
+      ? 'webp'
+      : mimeType.includes('png')
+      ? 'png'
+      : mimeType.includes('gif')
+      ? 'gif'
+      : 'jpg';
   } else {
     buffer = Buffer.from(trimmed, 'base64');
   }
 
-  if (!buffer || buffer.length === 0) {
-    throw new Error('Decoded image buffer is empty');
+  if (!buffer || buffer.length < MIN_VALID_IMAGE_BYTES) {
+    throw new Error('Decoded image buffer is empty or corrupted');
   }
 
   return saveImageBufferToDisk(buffer, filenameHint || 'sl_img', extension);
+}
+
+export interface ProductMediaAuditItem {
+  productId: string;
+  name: string;
+  sku: string;
+  missingLocalFiles: string[];
+  dataUrisCount: number;
+  unsafeUrls: string[];
+}
+
+export function auditAllProductImages(
+  products: Array<Pick<Product, 'id' | 'name' | 'sku' | 'images'>>
+): {
+  totalProducts: number;
+  affectedProducts: number;
+  issues: ProductMediaAuditItem[];
+} {
+  const issues: ProductMediaAuditItem[] = [];
+  for (const p of products) {
+    const imgs = Array.isArray(p.images) ? p.images : [];
+    const missingLocalFiles: string[] = [];
+    let dataUrisCount = 0;
+    const unsafeUrls: string[] = [];
+
+    if (imgs.length === 0) {
+      missingLocalFiles.push('(no images assigned)');
+    } else {
+      for (const raw of imgs) {
+        if (typeof raw !== 'string' || !raw.trim()) continue;
+        const val = raw.trim();
+        if (/^data:/i.test(val)) {
+          dataUrisCount++;
+        } else if (isDataOrUnsafeUri(val)) {
+          unsafeUrls.push(val.slice(0, 80));
+        } else if (val.startsWith('/uploads/') && !localUploadExists(val)) {
+          missingLocalFiles.push(val);
+        }
+      }
+    }
+
+    if (missingLocalFiles.length > 0 || dataUrisCount > 0 || unsafeUrls.length > 0) {
+      issues.push({
+        productId: p.id,
+        name: p.name,
+        sku: p.sku || '',
+        missingLocalFiles,
+        dataUrisCount,
+        unsafeUrls,
+      });
+    }
+  }
+
+  return {
+    totalProducts: products.length,
+    affectedProducts: issues.length,
+    issues,
+  };
 }
 
 /**

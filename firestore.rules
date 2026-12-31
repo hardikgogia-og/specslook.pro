@@ -191,11 +191,6 @@ service cloud.firestore {
         && (
           isAdmin()
           || (
-            existing().payStatus == 'pending'
-            && incoming().payStatus in ['paid', 'failed']
-            && incoming().diff(existing()).affectedKeys().hasOnly(['payStatus'])
-          )
-          || (
             incoming().diff(existing()).affectedKeys().hasOnly(['items'])
             && incoming().items.size() == existing().items.size()
           )

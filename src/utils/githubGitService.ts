@@ -415,3 +415,120 @@ export async function syncCatalogToGitHubDirect(params: {
     message: `Committed update to GitHub repository ${owner}/${repo} (SHA: ${newSha?.substring(0, 7)})`
   };
 }
+
+/**
+ * Commits a binary product image directly to public/uploads/<filename> in GitHub from the browser.
+ * Ensures images uploaded via Admin persist permanently even on read-only serverless hosting (e.g. Vercel).
+ */
+export async function uploadImageToGitHubDirect(params: {
+  filename: string;
+  dataUrlOrBase64: string;
+  token?: string;
+  repo?: string;
+}): Promise<{ success: boolean; url?: string; filename?: string; sha?: string; message?: string }> {
+  const creds = getStoredGitHubCredentials();
+  const activeToken = params.token
+    ? params.token.replace(/^(bearer|token)\s+/i, '').trim()
+    : creds?.token;
+  const activeRepo = params.repo || creds?.repo;
+
+  if (!activeToken || !activeRepo) {
+    return { success: false, message: 'GitHub credentials not configured in Admin Settings.' };
+  }
+
+  const parsed = parseGitHubRepo(activeRepo);
+  if (!parsed) {
+    return { success: false, message: `Invalid GitHub repository "${activeRepo}".` };
+  }
+
+  const rawPayload = String(params.dataUrlOrBase64 || '').trim();
+  if (!rawPayload) {
+    return { success: false, message: 'Empty image payload.' };
+  }
+
+  let ext = 'jpg';
+  let base64Body = rawPayload;
+  const match = rawPayload.match(/^data:([A-Za-z0-9.+\-\/]+);base64,([\s\S]+)$/);
+  if (match && match.length === 3) {
+    const mime = match[1].toLowerCase();
+    if (mime.includes('svg')) {
+      return { success: false, message: 'SVG product images are not allowed. Use JPG, PNG, WEBP, or GIF.' };
+    }
+    ext = mime.includes('webp') ? 'webp' : mime.includes('png') ? 'png' : mime.includes('gif') ? 'gif' : 'jpg';
+    base64Body = match[2].replace(/\s+/g, '');
+  } else {
+    base64Body = rawPayload.replace(/\s+/g, '');
+  }
+
+  if (base64Body.length < 120) {
+    return { success: false, message: 'Image data is too small or corrupted.' };
+  }
+
+  const rawName = String(params.filename || 'product_image')
+    .replace(/\.[^.]+$/, '')
+    .replace(/[^a-zA-Z0-9_-]/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .substring(0, 18) || 'sl_img';
+  const shortTag = Math.abs(
+    base64Body.slice(0, 256).split('').reduce((acc, ch) => ((acc << 5) - acc + ch.charCodeAt(0)) | 0, 0)
+  )
+    .toString(36)
+    .slice(0, 6)
+    .padEnd(4, '0');
+  const safeName = params.filename.match(/^[a-zA-Z0-9_-]+_[a-zA-Z0-9]{4,8}\.(jpg|jpeg|png|webp|gif)$/i)
+    ? params.filename
+    : `${rawName}_${shortTag}.${ext}`;
+
+  const { owner, repo } = parsed;
+  const headers = {
+    Authorization: `Bearer ${activeToken}`,
+    Accept: 'application/vnd.github.v3+json',
+    'Content-Type': 'application/json'
+  };
+  const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/public/uploads/${safeName}`;
+
+  try {
+    let existingSha: string | undefined;
+    const getRes = await fetch(apiUrl, { method: 'GET', headers });
+    if (getRes.status === 200) {
+      const existingData = await getRes.json().catch(() => ({}));
+      existingSha = existingData?.sha;
+    }
+
+    const putBody: Record<string, any> = {
+      message: `chore(media): Upload product image ${safeName} via Specslook Admin`,
+      content: base64Body
+    };
+    if (existingSha) putBody.sha = existingSha;
+
+    const putRes = await fetch(apiUrl, {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify(putBody)
+    });
+
+    if (!putRes.ok) {
+      const errJson = await putRes.json().catch(() => ({}));
+      return {
+        success: false,
+        message: errJson?.message || `GitHub media upload failed (HTTP ${putRes.status})`
+      };
+    }
+
+    const putJson = await putRes.json().catch(() => ({}));
+    return {
+      success: true,
+      url: `/uploads/${safeName}`,
+      filename: safeName,
+      sha: putJson?.content?.sha || existingSha,
+      message: `Uploaded ${safeName} to GitHub public/uploads/`
+    };
+  } catch (err: any) {
+    return {
+      success: false,
+      message: err?.message || 'Network error while uploading image to GitHub'
+    };
+  }
+}
+

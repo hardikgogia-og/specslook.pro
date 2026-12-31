@@ -1,5 +1,38 @@
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
+
+function verifyAdminRequest(req: any): boolean {
+  const secret = (process.env.JWT_SECRET || '').trim();
+  let token = '';
+  const authHeader = String(req?.headers?.authorization || '').trim();
+  if (/^bearer\s+/i.test(authHeader)) {
+    token = authHeader.replace(/^bearer\s+/i, '').trim();
+  } else {
+    const cookieHeader = String(req?.headers?.cookie || '');
+    const m = cookieHeader.match(/(?:^|;\s*)specslook_admin_session=([^;]+)/);
+    if (m && m[1]) {
+      try { token = decodeURIComponent(m[1]); } catch { token = m[1]; }
+    }
+  }
+  if (!secret || !token || !token.startsWith('sl_adm_')) return false;
+  const raw = token.slice('sl_adm_'.length);
+  const dotIdx = raw.lastIndexOf('.');
+  if (dotIdx <= 0) return false;
+  const payloadB64 = raw.slice(0, dotIdx);
+  const sig = raw.slice(dotIdx + 1);
+  if (!payloadB64 || !sig) return false;
+  const expectedSig = crypto.createHmac('sha256', secret).update(payloadB64).digest('base64url');
+  const sigBuf = Buffer.from(sig);
+  const expectedBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(sigBuf, expectedBuf)) return false;
+  try {
+    const parsed = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
+    return Boolean(parsed && typeof parsed.exp === 'number' && parsed.exp > Date.now() && parsed.user);
+  } catch {
+    return false;
+  }
+}
 
 function mailEsc(v: unknown): string {
   return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -541,9 +574,12 @@ export default async function handler(req: any, res: any) {
     });
   }
 
-  // 6. ORDERS LIST & UPDATE: /api/orders
+  // 6. ORDERS LIST & UPDATE: /api/orders (Admin-authenticated)
   if (urlPath.includes('/orders')) {
     if (req.method === 'PUT') {
+      if (!verifyAdminRequest(req)) {
+        return sendJson(res, 401, { error: 'Administrator authentication required to update orders.' });
+      }
       const body = await parseBody(req);
       const orderId = String(body.orderId || body.id || '').trim();
       const newStatus = String(body.status || body.orderStatus || 'Processing').trim();

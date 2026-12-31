@@ -34,13 +34,13 @@ export const HeroBannerSlider: React.FC = () => {
   const slides: SlideData[] = [
     {
       id: 'attachments-6in1',
-      tabLabel: '6-in-1 Attachments',
+      tabLabel: 'Magnetic Clip-On Glasses',
       tabIcon: <Zap className="w-3.5 h-3.5 text-amber-400" />,
-      badge: 'INNOVATION SPOTLIGHT • 6-IN-1 ATTACHMENTS',
+      badge: 'MAGNETIC CLIP-ON GLASSES • ONE SPECS. DIFFERENT LOOKS',
       badgeColor: 'bg-amber-500 text-black',
       image: '/assets/hero/hero_attachments_shift.webp',
       srcSet: '/assets/hero/hero_attachments_shift_mobile.webp 750w, /assets/hero/hero_attachments_shift.webp 1280w',
-      primaryCtaText: 'Shop 6-in-1 Attachments',
+      primaryCtaText: 'Shop Magnetic Clip-On Glasses',
       primaryAction: {
         view: 'shop',
         params: { category: 'Attachments' }

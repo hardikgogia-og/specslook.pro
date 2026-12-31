@@ -153,15 +153,8 @@ const getInitialRoute = (): { view: AppView; params: Record<string, any> } => {
   const productSlugOrId = productMatch?.[1] || hashProductMatch?.[1] || search.get('product') || search.get('slug') || search.get('id');
   if (productSlugOrId) {
     const decoded = decodeURIComponent(productSlugOrId).trim().toLowerCase();
-    // Validate that product exists in catalog (or seed data fallback)
-    const exists = initialProducts.some(
-      p => p.slug?.toLowerCase() === decoded || p.id?.toLowerCase() === decoded ||
-           p.slug?.toLowerCase().replace(/chromance/g, 'polarvue') === decoded
-    );
-    if (exists) {
-      return { view: 'product', params: { slug: decoded, id: decoded } };
-    }
-    return { view: 'not-found', params: { path: rawPath } };
+    // Always route into product view so live database products created after seedData.ts load cleanly without flashing 404
+    return { view: 'product', params: { slug: decoded, id: decoded } };
   }
 
   // Category URLs matching /product-category/...
@@ -791,7 +784,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (path === '/attachments') {
         setCurrentView('shop');
         setViewParams({ category: 'Attachments' });
-        trackPageView('/product-category/attachments/', 'Clip-On Attachments');
+        trackPageView('/product-category/attachments/', 'Magnetic Clip-On Glasses');
         return;
       }
       if (path === '/polarized') {

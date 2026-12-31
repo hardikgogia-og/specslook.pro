@@ -2089,7 +2089,13 @@ class DatabaseService {
     const imgNorm = normalizeProductImagesForStorage(productData.images, slug);
     for (const file of imgNorm.extractedFiles) {
       if (file.buffer && gitOptions?.gitToken && gitOptions?.gitRepo) {
-        await this.uploadImageToGitHub(file.filename, file.buffer, gitOptions).catch(() => {});
+        const ghRes = await this.uploadImageToGitHub(file.filename, file.buffer, gitOptions).catch((err: any) => ({
+          success: false,
+          message: err?.message || 'GitHub media upload threw an error'
+        }));
+        if (!ghRes?.success) {
+          console.warn(`[Media Sync Warning] Failed to push ${file.filename} to GitHub:`, ghRes?.message);
+        }
       }
     }
 
@@ -2144,7 +2150,13 @@ class DatabaseService {
 
     for (const file of extractedToSync) {
       if (file.buffer && gitOptions?.gitToken && gitOptions?.gitRepo) {
-        await this.uploadImageToGitHub(file.filename, file.buffer, gitOptions).catch(() => {});
+        const ghRes = await this.uploadImageToGitHub(file.filename, file.buffer, gitOptions).catch((err: any) => ({
+          success: false,
+          message: err?.message || 'GitHub media upload threw an error'
+        }));
+        if (!ghRes?.success) {
+          console.warn(`[Media Sync Warning] Failed to push ${file.filename} to GitHub:`, ghRes?.message);
+        }
       }
     }
 
@@ -2423,7 +2435,7 @@ class DatabaseService {
       }
     }
 
-    const shippingFee = subtotal >= 999 ? 0 : 199;
+    const shippingFee = subtotal >= 999 ? 0 : 99;
     const total = Math.max(0, subtotal - discount + shippingFee);
 
     // Decrement stock safely and lock restockDate if product just sold out

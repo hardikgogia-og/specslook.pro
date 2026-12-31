@@ -161,7 +161,7 @@ export const Navbar: React.FC = () => {
         </a>
 
         {/* Desktop Primary Nav Links */}
-        <nav className="hidden lg:flex items-center gap-5 xl:gap-7 font-semibold text-xs tracking-wider uppercase">
+        <nav className="hidden lg:flex items-center gap-4 xl:gap-6 font-semibold text-xs tracking-wider uppercase">
           <a
             href="/"
             onClick={(e) => {
@@ -384,25 +384,23 @@ export const Navbar: React.FC = () => {
             )}
           </div>
 
-          {/* ATTACHMENTS (6-in-1 & 2-in-1 Clip-Ons) */}
+          {/* MAGNETIC CLIP-ON GLASSES */}
           <a
             href="/product-category/attachments/"
+            title="One Specs. Different Looks"
             onClick={(e) => {
               if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
                 e.preventDefault();
                 handleNavClick('shop', { category: 'Attachments' });
               }
             }}
-            className={`transition-colors py-2 relative flex items-center gap-1.5 hover:text-red-600 ${
+            className={`transition-colors py-2 relative flex items-center gap-1.5 whitespace-nowrap hover:text-red-600 ${
               currentView === 'shop' && viewParams.category === 'Attachments'
                 ? 'text-red-600 font-bold'
                 : 'text-neutral-800'
             }`}
           >
-            <span>Attachments</span>
-            <span className="text-[9px] font-black uppercase px-1.5 py-0.5 bg-neutral-900 text-white rounded-xs tracking-wider">
-              6-in-1
-            </span>
+            <span>Magnetic Clip-On Glasses</span>
             {currentView === 'shop' && viewParams.category === 'Attachments' && (
               <span className="absolute bottom-0 inset-x-0 h-0.5 bg-red-600"></span>
             )}
@@ -764,7 +762,7 @@ export const Navbar: React.FC = () => {
             }}
             className="py-2.5 px-3 text-left font-bold text-sm text-neutral-900 hover:bg-neutral-100 rounded-sm flex items-center justify-between block"
           >
-            <span>Attachments (6-in-1 & 2-in-1)</span>
+            <span>Magnetic Clip-On Glasses</span>
             <span className="text-[9px] font-black uppercase px-1.5 py-0.5 bg-neutral-900 text-white rounded-xs">
               NEW
             </span>

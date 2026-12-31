@@ -1,5 +1,6 @@
 import type { Product } from '../types.ts';
 import { plainTextFromDescription } from '../utils/descriptionFormat.ts';
+import { calculateShippingFee } from '../utils/commerceConfig.ts';
 import {
   DEFAULT_PUBLIC_IMAGE_URL,
   SITE_DOMAIN,
@@ -246,10 +247,14 @@ export function generateMerchantFeedXml(products: Product[]): string {
 
     // 3. Pricing: INR format e.g. "1499.00 INR"
     const priceFormatted = `${p.price.toFixed(2)} INR`;
+    let effectivePrice = p.price;
     let salePriceXml = '';
     if (typeof p.salePrice === 'number' && !isNaN(p.salePrice) && p.salePrice > 0 && p.salePrice < p.price) {
+      effectivePrice = p.salePrice;
       salePriceXml = `\n      <g:sale_price>${p.salePrice.toFixed(2)} INR</g:sale_price>`;
     }
+    const itemShippingFee = calculateShippingFee(effectivePrice);
+    const shippingServiceLabel = itemShippingFee === 0 ? 'Standard Free Express Delivery' : 'Standard Express Delivery';
 
     // 4. Inventory Availability
     const stock = typeof p.stock === 'number' ? p.stock : 0;
@@ -301,8 +306,8 @@ export function generateMerchantFeedXml(products: Product[]): string {
       <g:age_group>${ageGroup}</g:age_group>${material ? `\n      <g:material>${material}</g:material>` : ''}
       <g:shipping>
         <g:country>IN</g:country>
-        <g:service>Standard Free Express Delivery</g:service>
-        <g:price>0.00 INR</g:price>
+        <g:service>${shippingServiceLabel}</g:service>
+        <g:price>${itemShippingFee.toFixed(2)} INR</g:price>
       </g:shipping>
     </item>`);
   }

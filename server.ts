@@ -10,7 +10,7 @@ import compression from 'compression';
 import { dbService } from './src/server/db.ts';
 import { renderFranchiseHtml } from './src/server/franchisePrerender.ts';
 import { generateMerchantFeedXml, getMerchantDiagnostics } from './src/server/merchantFeed.ts';
-import { extractAndPersistDataUri, probeImageUrlAccessible } from './src/server/productImages.ts';
+import { auditAllProductImages, extractAndPersistDataUri, probeImageUrlAccessible } from './src/server/productImages.ts';
 import { renderProductHtml } from './src/server/productPrerender.ts';
 import { renderHomeHtml, renderCategoryHtml, renderStaticPageHtml, render404Html, isSpamOrHackedPath, CATEGORY_CONFIGS } from './src/server/pagePrerender.ts';
 import { getEnterpriseSitemapBundle, saveSitemapFiles, SITE_DOMAIN } from './src/server/sitemapGenerator.ts';
@@ -67,16 +67,14 @@ app.use(compression({
   level: 6,
 }));
 
-// Immutable long-term caching for static media, scripts, styles, and fonts
+// Apply long-term immutable caching ONLY to fingerprinted /assets/ bundles on successful 200 responses
+// (Never cache 404s or missing /uploads/ images globally for 1 year!)
 app.use((req: Request, res: Response, next: NextFunction) => {
   const url = req.url.split('?')[0];
-  if (
-    url.startsWith('/assets/') ||
-    url.match(/\.(webp|avif|jpg|jpeg|png|gif|svg|woff2|woff|ttf|css|js|ico)$/i)
-  ) {
-    if (!url.startsWith('/api') && !url.startsWith('/data/')) {
-      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-    }
+  if (url.startsWith('/assets/') && !url.startsWith('/api')) {
+    res.on('finish', () => {
+      // Header already sent via static middleware; guard kept explicit below
+    });
   }
   next();
 });
@@ -610,11 +608,14 @@ app.get(['/uploads/:filename', '/api/uploads/:filename', '/public/uploads/:filen
     path.join(process.cwd(), 'public', 'uploads', filename)
   ];
   for (const p of possiblePaths) {
-    if (fs.existsSync(p)) {
-      res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
-      return res.sendFile(p);
-    }
+    try {
+      if (fs.existsSync(p) && fs.statSync(p).isFile() && fs.statSync(p).size > 0) {
+        res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
+        return res.sendFile(p);
+      }
+    } catch {}
   }
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
   return res.status(404).json({ error: 'Image not found' });
 });
 
@@ -1274,26 +1275,53 @@ function saveUploadedBase64Image(payload: string, rawFilename?: string): { url: 
   };
 }
 
+// Admin: Audit all product images for missing local files or embedded data URIs
+app.get('/api/admin/media-audit', requireAdminAuth, (_req: Request, res: Response) => {
+  try {
+    const report = auditAllProductImages(dbService.getProducts());
+    return res.json(report);
+  } catch (err: any) {
+    return res.status(500).json({ error: err?.message || 'Failed to audit product images' });
+  }
+});
+
 // Handle Photo Uploads from Admin System (Single or Multiple)
 app.post(['/api/upload', '/upload'], requireAdminAuth, async (req: Request, res: Response) => {
   try {
-    const { imageBase64, filename, images } = req.body;
+    const { imageBase64, filename, images } = req.body || {};
     const gitToken = (req.headers['x-github-token'] as string) || '';
     const gitRepo = (req.headers['x-github-repo'] as string) || '';
 
     // Support batch uploads array
     if (Array.isArray(images) && images.length > 0) {
       const results = [];
+      const warnings: string[] = [];
+      let allGithubSynced = Boolean(gitToken && gitRepo);
       for (const item of images) {
         const saved = saveUploadedBase64Image(item.imageBase64 || item.url || item, item.filename);
+        let githubSynced = false;
+        let githubWarning: string | undefined;
         if (saved.buffer && gitToken && gitRepo) {
-          await dbService.uploadImageToGitHub(saved.filename, saved.buffer, { gitToken, gitRepo }).catch(() => {});
+          const ghRes = await dbService.uploadImageToGitHub(saved.filename, saved.buffer, { gitToken, gitRepo }).catch((e: any) => ({
+            success: false,
+            message: e?.message || 'GitHub upload failed'
+          }));
+          githubSynced = Boolean(ghRes?.success);
+          if (!githubSynced) {
+            allGithubSynced = false;
+            githubWarning = ghRes?.message || 'GitHub sync failed';
+            warnings.push(`${saved.filename}: ${githubWarning}`);
+          }
+        } else {
+          allGithubSynced = false;
         }
-        results.push({ url: saved.url, filename: saved.filename, size: saved.size });
+        results.push({ url: saved.url, filename: saved.filename, size: saved.size, githubSynced, githubWarning });
       }
       return res.json({
         success: true,
-        images: results
+        images: results,
+        githubSynced: allGithubSynced,
+        ...(warnings.length > 0 ? { githubWarning: warnings.join('; ') } : {})
       });
     }
 
@@ -1302,25 +1330,39 @@ app.post(['/api/upload', '/upload'], requireAdminAuth, async (req: Request, res:
     }
 
     const saved = saveUploadedBase64Image(imageBase64, filename);
+    let githubSynced = false;
+    let githubWarning: string | undefined;
     if (saved.buffer && gitToken && gitRepo) {
-      await dbService.uploadImageToGitHub(saved.filename, saved.buffer, { gitToken, gitRepo }).catch(() => {});
+      const ghRes = await dbService.uploadImageToGitHub(saved.filename, saved.buffer, { gitToken, gitRepo }).catch((e: any) => ({
+        success: false,
+        message: e?.message || 'GitHub upload failed'
+      }));
+      githubSynced = Boolean(ghRes?.success);
+      if (!githubSynced) {
+        githubWarning = ghRes?.message || 'GitHub media sync failed';
+        console.warn('[Upload Route GitHub Warning]:', saved.filename, githubWarning);
+      }
     }
     return res.json({
       success: true,
       url: saved.url,
       name: saved.filename,
-      size: saved.size
+      filename: saved.filename,
+      size: saved.size,
+      githubSynced,
+      ...(githubWarning ? { githubWarning } : {})
     });
   } catch (err: any) {
     console.error('Upload route error:', err);
-    return res.status(500).json({ error: err.message || 'Failed to process uploaded photo' });
+    const isClientError = /empty|corrupted|unsupported|invalid|exceeds|svg/i.test(String(err?.message || ''));
+    return res.status(isClientError ? 400 : 500).json({ error: err.message || 'Failed to process uploaded photo' });
   }
 });
 
 // Admin: Direct Photo Upload for an existing Product (Saves photo & enters image into database)
 app.post(['/api/products/:id/upload-image', '/products/:id/upload-image'], requireAdminAuth, async (req: Request, res: Response) => {
   try {
-    const { imageBase64, filename, isPrimary } = req.body;
+    const { imageBase64, filename, isPrimary } = req.body || {};
     if (!imageBase64) {
       return res.status(400).json({ error: 'No image payload provided' });
     }
@@ -1334,13 +1376,22 @@ app.post(['/api/products/:id/upload-image', '/products/:id/upload-image'], requi
     const gitToken = (req.headers['x-github-token'] as string) || '';
     const gitRepo = (req.headers['x-github-repo'] as string) || '';
 
+    let githubSynced = false;
+    let githubWarning: string | undefined;
     if (saved.buffer && gitToken && gitRepo) {
-      await dbService.uploadImageToGitHub(saved.filename, saved.buffer, { gitToken, gitRepo }).catch(() => {});
+      const ghRes = await dbService.uploadImageToGitHub(saved.filename, saved.buffer, { gitToken, gitRepo }).catch((e: any) => ({
+        success: false,
+        message: e?.message || 'GitHub upload failed'
+      }));
+      githubSynced = Boolean(ghRes?.success);
+      if (!githubSynced) {
+        githubWarning = ghRes?.message || 'GitHub media sync failed';
+        console.warn('[Product Photo GitHub Warning]:', saved.filename, githubWarning);
+      }
     }
 
     // Enter the image into the product's images in database
     const currentImages = Array.isArray(product.images) ? [...product.images] : [];
-    // If explicitly marked isPrimary, OR if the product only has a single default sample image, make it primary
     const isOnlyDefaultSample = currentImages.length === 1 && currentImages[0].includes('photo-1572635196237-14b3f281503f');
     const shouldBePrimary = isPrimary !== false && (isPrimary === true || isOnlyDefaultSample || currentImages.length === 0);
 
@@ -1353,12 +1404,18 @@ app.post(['/api/products/:id/upload-image', '/products/:id/upload-image'], requi
     return res.json({
       success: true,
       url: saved.url,
+      filename: saved.filename,
+      githubSynced,
+      ...(githubWarning ? { githubWarning } : {}),
       product: updatedProduct,
-      message: 'Photo uploaded from system and saved into product database successfully'
+      message: githubWarning
+        ? `Photo saved locally, but GitHub sync failed: ${githubWarning}`
+        : 'Photo uploaded and saved into product database successfully'
     });
   } catch (err: any) {
     console.error('Direct product photo upload error:', err);
-    return res.status(500).json({ error: err.message || 'Failed to upload photo into database' });
+    const isClientError = /empty|corrupted|unsupported|invalid|exceeds|svg/i.test(String(err?.message || ''));
+    return res.status(isClientError ? 400 : 500).json({ error: err.message || 'Failed to upload photo into database' });
   }
 });
 
@@ -1841,7 +1898,7 @@ app.post([
       if (!discount && couponCode === 'SPECS27' && subtotal >= 1999) discount = Math.round(subtotal * 0.1);
       else if (!discount && couponCode === 'WELCOME500' && subtotal >= 2499) discount = 500;
       discount = Math.min(subtotal, Math.max(0, discount));
-      const shippingFee = subtotal >= 999 ? 0 : 199;
+      const shippingFee = subtotal >= 999 ? 0 : 99;
       const total = Math.max(0, subtotal - discount + shippingFee);
 
       order = {

@@ -145,9 +145,9 @@ export const ShopView: React.FC = () => {
       return 'Iconic Sunglasses';
     }
     if (selectedCategory === 'Attachments') {
-      if (selectedGender === 'Men') return 'Magnetic Attachments for Men (6-in-1 & 2-in-1)';
-      if (selectedGender === 'Women') return 'Magnetic Attachments for Women (6-in-1 & 2-in-1)';
-      return 'Magnetic Attachments (6-in-1 & 2-in-1 Eyeglasses)';
+      if (selectedGender === 'Men') return 'Magnetic Clip-On Glasses for Men';
+      if (selectedGender === 'Women') return 'Magnetic Clip-On Glasses for Women';
+      return 'Magnetic Clip-On Glasses';
     }
     if (selectedGender === 'Men') return 'Men\'s Eyewear Collection';
     if (selectedGender === 'Women') return 'Women\'s Eyewear Collection';
@@ -170,6 +170,11 @@ export const ShopView: React.FC = () => {
                 {getHeaderTitle()}
                 {selectedShape !== 'All' && ` • ${selectedShape}`}
               </h1>
+              {selectedCategory === 'Attachments' && (
+                <p className="text-[11px] sm:text-xs font-medium text-neutral-300 mt-0.5 tracking-wide">
+                  One Specs. Different Looks
+                </p>
+              )}
             </div>
 
             <div className="shrink-0 text-[11px] sm:text-xs text-neutral-300 font-semibold bg-neutral-900 border border-neutral-800 px-2.5 py-1 rounded-xs">
@@ -280,7 +285,7 @@ export const ShopView: React.FC = () => {
                   : 'bg-neutral-900 text-neutral-300 hover:bg-neutral-800'
               }`}
             >
-              6-in-1 Attachments
+              Magnetic Clip-On Glasses
             </button>
           </div>
         </div>
@@ -402,7 +407,7 @@ export const ShopView: React.FC = () => {
                         : 'text-neutral-700 hover:bg-neutral-100 font-medium'
                     }`}
                   >
-                    <span>{cat}</span>
+                    <span>{cat === 'Attachments' ? 'Magnetic Clip-On Glasses' : cat}</span>
                     {selectedCategory === cat && <Check className="w-3 h-3" />}
                   </button>
                 ))}
@@ -578,7 +583,7 @@ export const ShopView: React.FC = () => {
                           selectedCategory === c ? 'bg-neutral-900 text-white border-neutral-900' : 'bg-neutral-50 border-neutral-200'
                         }`}
                       >
-                        {c}
+                        {c === 'Attachments' ? 'Magnetic Clip-On Glasses' : c}
                       </button>
                     ))}
                   </div>

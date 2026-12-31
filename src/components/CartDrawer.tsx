@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight, Tag, Check, Sparkles, Calendar } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
 import { getProductRestockInfo } from '../utils/preBook.ts';
+import { FREE_SHIPPING_THRESHOLD, calculateShippingFee } from '../utils/commerceConfig.ts';
 
 export const CartDrawer: React.FC = () => {
   const {
@@ -23,10 +24,9 @@ export const CartDrawer: React.FC = () => {
 
   if (!isCartOpen) return null;
 
-  const FREE_SHIPPING_THRESHOLD = 999;
   const freeShippingLeft = Math.max(0, FREE_SHIPPING_THRESHOLD - cartSubtotal);
   const freeShippingProgress = Math.min(100, Math.round((cartSubtotal / FREE_SHIPPING_THRESHOLD) * 100));
-  const shippingFee = cartSubtotal >= FREE_SHIPPING_THRESHOLD || cartSubtotal === 0 ? 0 : 199;
+  const shippingFee = calculateShippingFee(cartSubtotal);
   const discountAmount = appliedCoupon ? appliedCoupon.discount : 0;
   const grandTotal = Math.max(0, cartSubtotal - discountAmount + shippingFee);
 

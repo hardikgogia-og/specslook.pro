@@ -56,7 +56,7 @@ import { RichDescriptionEditor } from '../components/admin/RichDescriptionEditor
 import { plainTextFromDescription } from '../utils/descriptionFormat.ts';
 import { useStore } from '../context/StoreContext.tsx';
 import { compressImageFile } from '../utils/apiHelper.ts';
-import { testGitHubConnectionDirect } from '../utils/githubGitService.ts';
+import { testGitHubConnectionDirect, uploadImageToGitHubDirect } from '../utils/githubGitService.ts';
 import { Product, Category, Coupon, StoreLocation } from '../types.ts';
 import { AdminCategoryManager } from '../components/admin/AdminCategoryManager.tsx';
 import { AdminStoreManager } from '../components/admin/AdminStoreManager.tsx';
@@ -183,6 +183,11 @@ export const AdminView: React.FC = () => {
   const [fsUpdatingStatus, setFsUpdatingStatus] = useState(false);
   const [syncingPhoneIndex, setSyncingPhoneIndex] = useState(false);
   const phoneIndexBackfilledRef = useRef(false);
+  const [brokenImageUrls, setBrokenImageUrls] = useState<Record<string, boolean>>({});
+  const markImageBroken = (url?: string) => {
+    if (!url) return;
+    setBrokenImageUrls(prev => (prev[url] ? prev : { ...prev, [url]: true }));
+  };
 
   // Catalog Admin Data States (Server/Static catalog)
   const [adminProducts, setAdminProducts] = useState<Product[]>([]);
@@ -1160,13 +1165,117 @@ export const AdminView: React.FC = () => {
     }
 
     setIsUploadingPhoto(true);
-    const validImageFiles = Array.from(files).filter(f => f.type.startsWith('image/'));
+    const validImageFiles = Array.from(files).filter(f => {
+      if (!f.type.startsWith('image/')) return false;
+      if (f.type.toLowerCase().includes('svg')) return false;
+      return f.size > 0;
+    });
 
     if (validImageFiles.length === 0) {
-      showToast('Please select valid image files (PNG, JPG, WEBP, etc.)', 'error');
+      showToast('Please select valid JPG, PNG, WEBP, or GIF image files (SVG is not supported).', 'error');
       setIsUploadingPhoto(false);
       return;
     }
+
+    const pat = (githubPat || localStorage.getItem('specslook_github_pat') || '').trim();
+    const repo = (githubRepo || localStorage.getItem('specslook_github_repo') || '').trim();
+    const hasGitHub = Boolean(pat && repo);
+
+    const uploadSingleImageDurably = async (
+      file: File,
+      base64: string,
+      opts?: { productId?: string; isPrimary?: boolean }
+    ): Promise<{ url: string; product?: Product; persistedRemotely: boolean; warning?: string }> => {
+      const gitHeaders: Record<string, string> = {};
+      if (pat) gitHeaders['x-github-token'] = pat;
+      if (repo) gitHeaders['x-github-repo'] = repo;
+
+      const endpoint = opts?.productId
+        ? `/api/products/${encodeURIComponent(opts.productId)}/upload-image`
+        : '/api/upload';
+
+      let serverUrl = '';
+      let serverFilename = '';
+      let serverProduct: Product | undefined;
+      let serverGithubSynced = false;
+      let serverError = '';
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${adminToken}`,
+            ...gitHeaders
+          },
+          credentials: 'include',
+          body: JSON.stringify({
+            imageBase64: base64,
+            filename: file.name,
+            ...(opts?.productId ? { isPrimary: opts.isPrimary || false } : {})
+          })
+        });
+
+        const contentType = res.headers.get('content-type') || '';
+        const data = contentType.includes('application/json') ? await res.json().catch(() => null) : null;
+
+        if (res.ok && data?.success && data?.url && !String(data.url).startsWith('data:')) {
+          serverUrl = String(data.url);
+          serverFilename = String(data.filename || data.name || file.name);
+          serverProduct = data.product || undefined;
+          serverGithubSynced = Boolean(data.githubSynced);
+        } else {
+          serverError = data?.error || `Upload endpoint unavailable (HTTP ${res.status})`;
+        }
+      } catch (err: any) {
+        serverError = err?.message || 'Upload endpoint unreachable';
+      }
+
+      // If GitHub credentials are configured and server didn't confirm GitHub commit (e.g. Vercel serverless FS),
+      // push binary image directly to GitHub public/uploads/ from browser so it never 404s in production.
+      if (hasGitHub && !serverGithubSynced) {
+        const ghRes = await uploadImageToGitHubDirect({
+          filename: serverFilename || file.name,
+          dataUrlOrBase64: base64,
+          token: pat,
+          repo
+        });
+        if (ghRes.success && ghRes.url) {
+          return {
+            url: serverUrl || ghRes.url,
+            product: serverProduct,
+            persistedRemotely: true
+          };
+        }
+        if (serverUrl) {
+          return {
+            url: serverUrl,
+            product: serverProduct,
+            persistedRemotely: false,
+            warning: ghRes.message || 'Saved on server disk only; GitHub sync failed.'
+          };
+        }
+        throw new Error(ghRes.message || serverError || 'Image upload failed');
+      }
+
+      if (serverUrl) {
+        return {
+          url: serverUrl,
+          product: serverProduct,
+          persistedRemotely: serverGithubSynced || !hasGitHub,
+          warning: !hasGitHub
+            ? undefined
+            : serverGithubSynced
+            ? undefined
+            : 'Saved locally, GitHub sync not confirmed.'
+        };
+      }
+
+      throw new Error(
+        serverError ||
+          'Upload failed. Connect your GitHub PAT & Repo in Admin Settings so photos persist permanently on Vercel.'
+      );
+    };
 
     try {
       // 1. Direct upload into an existing product in the database
@@ -1174,10 +1283,11 @@ export const AdminView: React.FC = () => {
         setUploadProgressText(`Uploading ${validImageFiles.length} photo(s) into product database...`);
         let latestProduct: Product | null = null;
         const newImages: string[] = [];
+        const warnings: string[] = [];
 
         for (let i = 0; i < validImageFiles.length; i++) {
           const file = validImageFiles[i];
-          setUploadProgressText(`Optimizing photo ${i + 1} of ${validImageFiles.length}: ${file.name}...`);
+          setUploadProgressText(`Optimizing & uploading photo ${i + 1} of ${validImageFiles.length}: ${file.name}...`);
           let base64: string;
           try {
             base64 = await compressImageFile(file, 1200, 0.85);
@@ -1185,42 +1295,13 @@ export const AdminView: React.FC = () => {
             base64 = await readFileAsBase64(file);
           }
 
-          let uploadedUrl = base64;
-          try {
-            const gitHeaders: Record<string, string> = {};
-            const pat = (githubPat || localStorage.getItem('specslook_github_pat') || '').trim();
-            const repo = (githubRepo || localStorage.getItem('specslook_github_repo') || '').trim();
-            if (pat) gitHeaders['x-github-token'] = pat;
-            if (repo) gitHeaders['x-github-repo'] = repo;
-
-            const res = await fetch(`/api/products/${targetProductId}/upload-image`, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${adminToken}`,
-                ...gitHeaders
-              },
-              body: JSON.stringify({
-                imageBase64: base64,
-                filename: file.name,
-                isPrimary: isPrimary || false
-              })
-            });
-
-            if (res.ok) {
-              const resData = await res.json();
-              if (resData.product) {
-                latestProduct = resData.product;
-              }
-              if (resData.url && !resData.url.startsWith('data:')) {
-                uploadedUrl = resData.url;
-              }
-            }
-          } catch (uploadErr) {
-            console.warn('Direct upload endpoint unavailable, saving compressed image:', uploadErr);
-          }
-
-          newImages.push(uploadedUrl);
+          const result = await uploadSingleImageDurably(file, base64, {
+            productId: targetProductId,
+            isPrimary
+          });
+          if (result.product) latestProduct = result.product;
+          if (result.warning) warnings.push(result.warning);
+          newImages.push(result.url);
         }
 
         // Only push via updateProduct if the direct upload endpoint didn't already persist it
@@ -1228,8 +1309,8 @@ export const AdminView: React.FC = () => {
           const existingProd = adminProducts.find(p => p.id === targetProductId);
           if (existingProd) {
             const combinedImages = isPrimary
-              ? [...newImages, ...existingProd.images]
-              : [...existingProd.images, ...newImages];
+              ? [...newImages, ...existingProd.images.filter(img => !newImages.includes(img))]
+              : [...existingProd.images.filter(img => !newImages.includes(img)), ...newImages];
             await updateProduct(targetProductId, { images: combinedImages });
             setAdminProducts(prev => prev.map(p => p.id === targetProductId ? { ...p, images: combinedImages } : p));
           }
@@ -1237,7 +1318,18 @@ export const AdminView: React.FC = () => {
           setAdminProducts(prev => prev.map(p => p.id === targetProductId ? latestProduct! : p));
         }
 
-        showToast(`Saved ${validImageFiles.length} photo(s) directly into product database & live store!`, 'success');
+        // Clear any broken flag for newly replaced URLs
+        setBrokenImageUrls(prev => {
+          const next = { ...prev };
+          newImages.forEach(u => delete next[u]);
+          return next;
+        });
+
+        if (warnings.length > 0) {
+          showToast(`Uploaded ${newImages.length} photo(s) with sync warning: ${warnings[0]}`, 'error');
+        } else {
+          showToast(`Saved ${newImages.length} verified photo(s) into product database & live store!`, 'success');
+        }
         if (latestProduct) {
           setPhotoUploadTargetProd(latestProduct);
         }
@@ -1245,12 +1337,13 @@ export const AdminView: React.FC = () => {
         refreshProducts();
       } else {
         // 2. Uploading within the Add / Edit Product modal
-        setUploadProgressText(`Optimizing ${validImageFiles.length} photo(s)...`);
+        setUploadProgressText(`Uploading ${validImageFiles.length} photo(s)...`);
         const uploadedUrls: string[] = [];
+        const warnings: string[] = [];
 
         for (let i = 0; i < validImageFiles.length; i++) {
           const file = validImageFiles[i];
-          setUploadProgressText(`Processing photo ${i + 1} of ${validImageFiles.length}: ${file.name}...`);
+          setUploadProgressText(`Optimizing & uploading photo ${i + 1} of ${validImageFiles.length}: ${file.name}...`);
           let base64: string;
           try {
             base64 = await compressImageFile(file, 1200, 0.85);
@@ -1258,53 +1351,34 @@ export const AdminView: React.FC = () => {
             base64 = await readFileAsBase64(file);
           }
 
-          let photoUrl = base64;
-          try {
-            const gitHeaders: Record<string, string> = {};
-            const pat = (githubPat || localStorage.getItem('specslook_github_pat') || '').trim();
-            const repo = (githubRepo || localStorage.getItem('specslook_github_repo') || '').trim();
-            if (pat) gitHeaders['x-github-token'] = pat;
-            if (repo) gitHeaders['x-github-repo'] = repo;
-
-            const res = await fetch('/api/upload', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${adminToken}`,
-                ...gitHeaders
-              },
-              credentials: 'include',
-              body: JSON.stringify({
-                imageBase64: base64,
-                filename: file.name
-              })
-            });
-
-            if (res.ok) {
-              const data = await res.json();
-              if (data.url && !data.url.startsWith('data:')) photoUrl = data.url;
-            }
-          } catch (err) {
-            console.warn('API /api/upload unavailable, using compressed data URI:', err);
-          }
-
-          uploadedUrls.push(photoUrl);
+          const result = await uploadSingleImageDurably(file, base64);
+          if (result.warning) warnings.push(result.warning);
+          uploadedUrls.push(result.url);
         }
 
-        // Add uploaded URLs to product images - place newly uploaded photos FIRST and filter placeholder sample
+        setBrokenImageUrls(prev => {
+          const next = { ...prev };
+          uploadedUrls.forEach(u => delete next[u]);
+          return next;
+        });
+
         setProductFormData(prev => {
           const filtered = prev.images.filter(img => !img.includes('photo-1572635196237-14b3f281503f'));
           return {
             ...prev,
-            images: [...uploadedUrls, ...filtered]
+            images: [...uploadedUrls, ...filtered.filter(img => !uploadedUrls.includes(img))]
           };
         });
 
-        showToast(`Added ${uploadedUrls.length} photo(s) from computer! Click "Save Changes" to persist.`, 'success');
+        if (warnings.length > 0) {
+          showToast(`Added ${uploadedUrls.length} photo(s) with warning: ${warnings[0]}`, 'error');
+        } else {
+          showToast(`Uploaded ${uploadedUrls.length} verified photo(s)! Click "Save Changes" to persist.`, 'success');
+        }
       }
     } catch (err: any) {
       console.error('Photo upload failed:', err);
-      showToast(err.message || 'Photo upload failed. Please try again.', 'error');
+      showToast(err.message || 'Photo upload failed. Please check GitHub Settings and try again.', 'error');
     } finally {
       setIsUploadingPhoto(false);
       setUploadProgressText('');
@@ -2376,11 +2450,22 @@ export const AdminView: React.FC = () => {
                     <tr key={prod.id} className="hover:bg-neutral-50">
                       <td className="py-3 px-4">
                         <div className="relative group w-12 h-10">
-                          <img
-                            src={prod.images[0]}
-                            alt={prod.name}
-                            className="w-12 h-10 object-contain object-center bg-white p-0.5 rounded-xs border border-neutral-200"
-                          />
+                          {brokenImageUrls[prod.images[0]] || !prod.images[0] ? (
+                            <div
+                              title="Photo file missing — click camera icon to re-upload"
+                              className="w-12 h-10 flex flex-col items-center justify-center bg-red-50 border border-red-300 rounded-xs text-[8px] font-bold text-red-700 leading-tight"
+                            >
+                              <AlertTriangle className="w-3 h-3 mb-0.5" />
+                              Missing
+                            </div>
+                          ) : (
+                            <img
+                              src={prod.images[0]}
+                              alt={prod.name}
+                              onError={() => markImageBroken(prod.images[0])}
+                              className="w-12 h-10 object-contain object-center bg-white p-0.5 rounded-xs border border-neutral-200"
+                            />
+                          )}
                           {prod.images.length > 1 && (
                             <span className="absolute -bottom-1 -right-1 bg-neutral-900 text-white text-[9px] px-1 rounded-xs font-bold">
                               +{prod.images.length - 1}
@@ -3424,11 +3509,19 @@ export const AdminView: React.FC = () => {
                           }`}
                         >
                           <div className="w-full h-20 bg-neutral-50 flex items-center justify-center overflow-hidden rounded-xs">
-                            <img
-                              src={img}
-                              alt={`Angle ${idx + 1}`}
-                              className="w-full h-full object-contain object-center"
-                            />
+                            {brokenImageUrls[img] ? (
+                              <div className="flex flex-col items-center justify-center text-red-700 text-[9px] font-bold p-1 text-center">
+                                <AlertTriangle className="w-4 h-4 mb-0.5" />
+                                File Missing
+                              </div>
+                            ) : (
+                              <img
+                                src={img}
+                                alt={`Angle ${idx + 1}`}
+                                onError={() => markImageBroken(img)}
+                                className="w-full h-full object-contain object-center"
+                              />
+                            )}
                           </div>
 
                           <div className="mt-1.5 flex items-center justify-between text-[10px]">
@@ -3859,11 +3952,19 @@ export const AdminView: React.FC = () => {
                     }`}
                   >
                     <div className="w-full h-16 bg-white flex items-center justify-center overflow-hidden">
-                      <img
-                        src={img}
-                        alt="Product frame"
-                        className="w-full h-full object-contain object-center"
-                      />
+                      {brokenImageUrls[img] ? (
+                        <div className="flex flex-col items-center justify-center text-red-700 text-[8px] font-bold text-center px-1">
+                          <AlertTriangle className="w-3.5 h-3.5 mb-0.5" />
+                          Missing
+                        </div>
+                      ) : (
+                        <img
+                          src={img}
+                          alt="Product frame"
+                          onError={() => markImageBroken(img)}
+                          className="w-full h-full object-contain object-center"
+                        />
+                      )}
                     </div>
                     <div className="mt-1 flex items-center justify-between text-[10px]">
                       {idx === 0 ? (

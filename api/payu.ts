@@ -135,8 +135,7 @@ function loadMergedCoupons(): any[] {
 
 function calculateCouponDiscount(
   couponCode: unknown,
-  subtotal: number,
-  clientDiscount?: number
+  subtotal: number
 ): { discount: number; appliedCode?: string } {
   const cleanCode = String(couponCode || '').trim().toUpperCase();
   if (!cleanCode || subtotal <= 0) return { discount: 0 };
@@ -159,12 +158,49 @@ function calculateCouponDiscount(
     }
   }
 
-  // Fallback: If client supplied a valid validated discount for a known coupon
-  if (clientDiscount && clientDiscount > 0 && clientDiscount <= subtotal) {
-    return { discount: clientDiscount, appliedCode: cleanCode };
-  }
-
+  // Never trust client-supplied discount values for unknown or ineligible coupons
   return { discount: 0 };
+}
+
+const KNOWN_LENS_ADDON_PRICES: Record<string, number> = {
+  'none': 0,
+  'sl-antiglare': 299,
+  'sl-blupro': 499,
+  'sl-bluultra': 899,
+  'sl-photouv': 1299,
+  'bf-hard-multicoat': 599,
+  'bf-blupro': 999,
+  'bf-bluultra': 1249,
+  'prog-hmc': 1499,
+  'prog-blupro': 2499,
+  'prog-bluultra': 2999,
+  'sg-standard': 0,
+  'sg-single-uv400': 899,
+  'sg-single-japanese': 1199,
+  'sg-prog-regular': 2999,
+  'sg-prog-goa-freeform': 4799,
+};
+
+function loadCatalogProductsMap(): Map<string, any> {
+  const map = new Map<string, any>();
+  try {
+    const rootDbFile = path.join(process.cwd(), 'data', 'specslook_db.json');
+    const publicDbFile = path.join(process.cwd(), 'public', 'data', 'specslook_db.json');
+    const targetFile = fs.existsSync(rootDbFile) ? rootDbFile : (fs.existsSync(publicDbFile) ? publicDbFile : null);
+    if (targetFile) {
+      const parsed = JSON.parse(fs.readFileSync(targetFile, 'utf-8'));
+      if (Array.isArray(parsed?.products)) {
+        for (const p of parsed.products) {
+          if (p?.id) map.set(String(p.id).toLowerCase(), p);
+          if (p?.slug) map.set(String(p.slug).toLowerCase(), p);
+          if (p?.sku) map.set(String(p.sku).toLowerCase(), p);
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('Unable to load product catalog for price validation:', err);
+  }
+  return map;
 }
 
 interface PayUHashParams {
@@ -393,27 +429,34 @@ export default async function handler(req: any, res: any) {
   const urlPath = `${rawUrl}/${subpath}`;
 
   const baseUrl = resolvePublicBaseUrl(req);
-  const merchantKey = (process.env.PAYU_MERCHANT_KEY || 'BXEJOG').trim();
-  const merchantSalt = (process.env.PAYU_MERCHANT_SALT || '3BwY7KmG3eA8qiV1XBFB8gnHjrtw0Dcd').trim();
+  const merchantKey = (process.env.PAYU_MERCHANT_KEY || '').trim();
+  const merchantSalt = (process.env.PAYU_MERCHANT_SALT || '').trim();
+  const payuEnv = (process.env.PAYU_ENV || 'LIVE').trim().toUpperCase() === 'TEST' ? 'TEST' : 'LIVE';
+  const hostedConfigured = Boolean(merchantKey && merchantSalt);
 
   // 1. CONFIG & STATUS
   if (urlPath.includes('/config') || urlPath.includes('/status')) {
     return sendJson(res, 200, {
       gateway: 'payu',
-      configured: true,
-      hostedConfigured: true,
-      mode: 'HOSTED',
-      env: 'LIVE',
-      merchantKeyMasked: 'BXE***',
-      missingFields: [],
+      configured: hostedConfigured,
+      hostedConfigured,
+      mode: hostedConfigured ? 'HOSTED' : 'UNCONFIGURED',
+      env: payuEnv,
+      merchantKeyMasked: merchantKey ? `${merchantKey.slice(0, 3)}***` : '',
+      missingFields: hostedConfigured ? [] : ['PAYU_MERCHANT_KEY', 'PAYU_MERCHANT_SALT'],
       supportedMethods: ['UPI', 'Credit Card', 'Debit Card', 'NetBanking', 'Wallets'],
       currency: 'INR',
-      status: 'ACTIVE_HOSTED_LIVE'
+      status: hostedConfigured ? `ACTIVE_HOSTED_${payuEnv}` : 'MISSING_CREDENTIALS'
     });
   }
 
-  // 2. SIMULATOR OUTCOME
+  // 2. SIMULATOR OUTCOME (STRICTLY DISABLED IN LIVE/PRODUCTION OR WHEN KEYS ARE CONFIGURED)
   if (urlPath.includes('/simulate-result')) {
+    if (hostedConfigured || payuEnv === 'LIVE' || process.env.NODE_ENV === 'production') {
+      return sendJson(res, 403, {
+        error: 'Test simulator is disabled in live production mode.'
+      });
+    }
     const body = await parsePayload(req);
     const isSuccess = body.outcome === 'success';
     return sendJson(res, 200, {
@@ -424,13 +467,12 @@ export default async function handler(req: any, res: any) {
     });
   }
 
-  // 3. VERIFY LINK
+  // 3. VERIFY LINK (FAIL CLOSED — never blindly return paid: true)
   if (urlPath.includes('/verify-link')) {
-    const body = await parsePayload(req);
-    return sendJson(res, 200, {
-      verified: true,
-      paid: true,
-      order: { id: body.orderId, paymentStatus: 'Paid', orderStatus: 'Confirmed' }
+    return sendJson(res, 501, {
+      verified: false,
+      paid: false,
+      error: 'Payment link verification requires server-side PayU OneAPI credentials and cannot auto-confirm payments.'
     });
   }
 
@@ -800,17 +842,44 @@ export default async function handler(req: any, res: any) {
       country: String(rawCustomer.country || 'India').trim()
     };
 
+    if (!hostedConfigured) {
+      return sendJson(res, 503, {
+        error: 'PayU payment gateway credentials are not configured on the server. Please set PAYU_MERCHANT_KEY and PAYU_MERCHANT_SALT.'
+      });
+    }
+
+    const catalogMap = loadCatalogProductsMap();
     const items = rawItems.map((item: any) => {
-      const unitPrice = Math.max(0, Number(item.price || item.salePrice || 1999));
+      const lookupKey = String(item.productId || item.id || item.sku || '').trim().toLowerCase();
+      const dbProduct = catalogMap.get(lookupKey);
+      const lensId = String(item.lensAddon?.id || 'none').trim().toLowerCase();
+      const authoritativeLensPrice = Object.prototype.hasOwnProperty.call(KNOWN_LENS_ADDON_PRICES, lensId)
+        ? KNOWN_LENS_ADDON_PRICES[lensId]
+        : 0;
+
+      const authoritativeBasePrice = dbProduct
+        ? Math.max(
+            0,
+            Number(
+              typeof dbProduct.salePrice === 'number' && dbProduct.salePrice > 0 && dbProduct.salePrice < dbProduct.price
+                ? dbProduct.salePrice
+                : dbProduct.price
+            )
+          )
+        : Math.max(0, Number(item.price || item.salePrice || 1999));
+
+      const unitPrice = dbProduct
+        ? authoritativeBasePrice + authoritativeLensPrice
+        : authoritativeBasePrice;
       const qty = Math.max(1, Math.min(50, Math.floor(Number(item.quantity) || 1)));
       return {
-        productId: String(item.productId || item.id || 'prod-specslook'),
-        productName: String(item.productName || item.name || 'Specslook Eyewear'),
-        sku: item.sku ? String(item.sku) : undefined,
+        productId: String(dbProduct?.id || item.productId || item.id || 'prod-specslook'),
+        productName: String(dbProduct?.name || item.productName || item.name || 'Specslook Eyewear'),
+        sku: dbProduct?.sku || (item.sku ? String(item.sku) : undefined),
         variantName: item.variantName ? String(item.variantName) : undefined,
-        lensAddon: item.lensAddon || undefined,
+        lensAddon: item.lensAddon ? { ...item.lensAddon, price: authoritativeLensPrice } : undefined,
         selectedLensType: item.selectedLensType ? String(item.selectedLensType) : undefined,
-        image: item.image ? String(item.image) : '',
+        image: item.image ? String(item.image) : (dbProduct?.images?.[0] || ''),
         price: unitPrice,
         quantity: qty,
         total: unitPrice * qty,
@@ -827,10 +896,9 @@ export default async function handler(req: any, res: any) {
     const subtotal = items.reduce((sum: number, i: any) => sum + i.total, 0);
     const { discount, appliedCode } = calculateCouponDiscount(
       rawBody.couponCode,
-      subtotal,
-      Number(rawBody.couponDiscount)
+      subtotal
     );
-    const shippingFee = subtotal >= 999 ? 0 : 199;
+    const shippingFee = subtotal >= 999 ? 0 : 99;
     const total = Math.max(0, subtotal - discount + shippingFee);
 
     const txnid = `SL${Date.now().toString(36).toUpperCase()}${Math.floor(1000 + Math.random() * 9000)}`.slice(0, 25);

@@ -104,6 +104,25 @@ export function prerenderAllPages() {
   }
   console.log(`  ✅ Prerendered ${productCount} Product Pages with Schema.org Product + Offer + Reviews`);
 
+  // 6. Ensure public/uploads/ is mirrored into dist/uploads/ for complete static deployment
+  const publicUploadsDir = path.join(process.cwd(), 'public', 'uploads');
+  const distUploadsDir = path.join(distDir, 'uploads');
+  if (fs.existsSync(publicUploadsDir)) {
+    fs.mkdirSync(distUploadsDir, { recursive: true });
+    let copied = 0;
+    for (const file of fs.readdirSync(publicUploadsDir)) {
+      const src = path.join(publicUploadsDir, file);
+      const dst = path.join(distUploadsDir, file);
+      try {
+        if (fs.statSync(src).isFile() && fs.statSync(src).size > 0) {
+          fs.copyFileSync(src, dst);
+          copied++;
+        }
+      } catch {}
+    }
+    console.log(`  ✅ Mirrored ${copied} uploaded product image(s) into dist/uploads/`);
+  }
+
   console.log('✨ All pages successfully pre-rendered for Google Search & Sitelinks!');
 }
 

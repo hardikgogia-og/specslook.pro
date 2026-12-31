@@ -224,12 +224,12 @@ const AppContent: React.FC = () => {
         });
       } else if (isAttachments) {
         updateSEO({
-          title: 'Magnetic Clip-On Sunglasses & Eyewear Attachments | Specslook',
-          description: 'Explore 6-in-1 magnetic clip-on frames and polarized clip-on attachments for eyeglasses.',
+          title: 'Magnetic Clip-On Glasses – One Specs. Different Looks | Specslook',
+          description: 'One Specs. Different Looks. Explore magnetic clip-on glasses that switch effortlessly between optical frames and sunglasses.',
           canonicalPath: '/product-category/attachments/',
           breadcrumbs: [
             { name: 'Home', url: '/' },
-            { name: 'Attachments', url: '/product-category/attachments/' }
+            { name: 'Magnetic Clip-On Glasses', url: '/product-category/attachments/' }
           ]
         });
       } else {

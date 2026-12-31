@@ -175,7 +175,7 @@ export const TryOnView: React.FC = () => {
                     : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
                 }`}
               >
-                {cat}
+                {cat === 'Attachments' ? 'Magnetic Clip-On Glasses' : cat}
               </button>
             ))}
           </div>

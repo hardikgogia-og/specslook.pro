@@ -207,8 +207,8 @@ export const ProductDetailView: React.FC = () => {
         }
       }
 
-      // If still not matched, fallback to first catalog product so page NEVER renders empty/broken
-      if (!found) {
+      // Keep matched product exact/aliased; avoid soft-404 rendering products[0] for nonexistent slugs
+      if (!found && !target) {
         found = products[0];
       }
     }
@@ -255,6 +255,18 @@ export const ProductDetailView: React.FC = () => {
       } catch (analyticsErr) {
         console.warn('trackViewContent error:', analyticsErr);
       }
+
+      // Persist recently viewed product IDs locally
+      try {
+        const key = 'specslook_recently_viewed';
+        const raw = localStorage.getItem(key);
+        const existing: string[] = raw ? JSON.parse(raw) : [];
+        const updated = [found.id, ...existing.filter((id) => id !== found!.id)].slice(0, 8);
+        localStorage.setItem(key, JSON.stringify(updated));
+      } catch {}
+    } else if (products && products.length > 0 && target) {
+      setProduct(null);
+      setLoading(false);
     }
 
     // 3. Attempt background fetch to get latest database updates or user reviews
@@ -598,7 +610,9 @@ export const ProductDetailView: React.FC = () => {
                 draggable={false}
                 {...({ fetchPriority: 'high' } as any)}
                 onError={(e) => {
-                  (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1572635196237-14b3f281503f?auto=format&fit=crop&w=800&q=80';
+                  const img = e.currentTarget as HTMLImageElement;
+                  img.onerror = null;
+                  img.src = 'https://images.unsplash.com/photo-1572635196237-14b3f281503f?auto=format&fit=crop&w=800&q=80';
                 }}
                 className="w-full h-full object-contain object-center"
               />
@@ -1283,6 +1297,34 @@ export const ProductDetailView: React.FC = () => {
             </div>
           </div>
         )}
+
+        {/* Recently Viewed Products */}
+        {(() => {
+          try {
+            const raw = typeof window !== 'undefined' ? localStorage.getItem('specslook_recently_viewed') : null;
+            const ids: string[] = raw ? JSON.parse(raw) : [];
+            const recentItems = ids
+              .filter((id) => id !== product.id)
+              .map((id) => products.find((p) => p.id === id))
+              .filter((p): p is Product => Boolean(p))
+              .slice(0, 4);
+            if (recentItems.length === 0) return null;
+            return (
+              <div className="mt-14 pt-10 border-t border-neutral-200">
+                <h2 className="text-lg font-black uppercase tracking-tight text-neutral-900 mb-6">
+                  Recently Viewed
+                </h2>
+                <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5 lg:gap-6">
+                  {recentItems.map((item) => (
+                    <ProductCard key={`recent-${item.id}`} product={item} />
+                  ))}
+                </div>
+              </div>
+            );
+          } catch {
+            return null;
+          }
+        })()}
       </div>
 
       {/* Side Slide-Over Drawer for Desktop / Fullscreen Modal on Mobile (3 Layers) */}

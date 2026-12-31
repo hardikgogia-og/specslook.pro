@@ -155,7 +155,7 @@ export const HomeView: React.FC = () => {
               }}
               className="px-3.5 py-1.5 bg-neutral-100 text-neutral-800 rounded-xs hover:bg-neutral-200 transition-colors border border-neutral-300"
             >
-              6-in-1 Attachments
+              Magnetic Clip-On Glasses
             </a>
             <a
               href="/home/home-eyetest/"
@@ -566,14 +566,14 @@ export const HomeView: React.FC = () => {
         />
       </div>
 
-      {/* ATTACHMENTS (6-IN-1 & 2-IN-1) SLIDER */}
+      {/* MAGNETIC CLIP-ON GLASSES SLIDER */}
       {products.filter(p => p.category === 'Attachments').length > 0 && (
         <div className="pt-2 pb-6 bg-neutral-50/70 border-y border-neutral-200">
           <ProductSlider
             id="attachments-slider"
-            title="Convertible Attachments (6-in-1 & 2-in-1)"
-            subtitle="Modular magnetic clip-on frames that switch from clear optical prescription glasses to polarized shades & night driving lenses in 1 second"
-            badge="NEW CONVERTIBLE CATEGORY"
+            title="Magnetic Clip-On Glasses"
+            subtitle="One Specs. Different Looks"
+            badge="MAGNETIC CLIP-ON COLLECTION"
             products={products.filter(p => p.category === 'Attachments')}
             autoRunIntervalMs={3000}
             category="Attachments"

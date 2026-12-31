@@ -1564,8 +1564,8 @@ export const initialCategories: Category[] = [
   {
     "id": "cat-attachments",
     "slug": "attachments",
-    "name": "Attachments",
-    "description": "Convertible 6-in-1 and 2-in-1 magnetic clip-on frames that switch seamlessly from optical eyeglasses to sunglasses in 1 second.",
+    "name": "Magnetic Clip-On Glasses",
+    "description": "One Specs. Different Looks",
     "image": "https://images.unsplash.com/photo-1591076482161-42ce6da69f67?auto=format&fit=crop&w=800&q=80",
     "itemCount": 2,
     "featured": true

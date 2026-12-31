@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
 import { getProductRestockInfo } from '../utils/preBook.ts';
+import { calculateShippingFee } from '../utils/commerceConfig.ts';
 import { playTactileClickSound } from '../utils/audio.ts';
 import { trackInitiateCheckout, trackPurchase } from '../utils/analytics.ts';
 import { compressPrescriptionPhoto } from '../lib/rxCompression.ts';
@@ -131,8 +132,7 @@ export const CheckoutView: React.FC = () => {
     return !isPlainShades;
   });
 
-  const FREE_SHIPPING_THRESHOLD = 999;
-  const shippingFee = cartSubtotal >= FREE_SHIPPING_THRESHOLD ? 0 : 199;
+  const shippingFee = calculateShippingFee(cartSubtotal);
   const discountAmount = appliedCoupon ? appliedCoupon.discount : 0;
   const grandTotal = Math.max(0, cartSubtotal - discountAmount + shippingFee);
 
@@ -155,11 +155,7 @@ export const CheckoutView: React.FC = () => {
 
     if (paymentStatus === 'success' && orderId) {
       setVerifyingReturn(true);
-      if (txnid) {
-        updateOrderPayStatusByTxnid(txnid, 'paid').catch(err =>
-          console.warn('Firestore payStatus paid update note:', err)
-        );
-      }
+      // Do not mark orders as paid purely from URL query parameters; rely on server-verified payment status.
 
       const targetKey = orderId || txnid;
       const verifyPromise =
