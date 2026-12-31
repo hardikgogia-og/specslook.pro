@@ -422,7 +422,9 @@ export const ProductDetailView: React.FC = () => {
 
   const currentImage = allImages[activeImageIndex] || allImages[0];
   const inWishlist = isInWishlist(product.id);
-  const discountPercent = Math.round(((product.price - product.salePrice) / product.price) * 100);
+  const discountPercent = product.price > 0 && product.price > product.salePrice
+    ? Math.round(((product.price - product.salePrice) / product.price) * 100)
+    : 0;
 
   const effectiveUnitPrice = product.salePrice + selectedLensAddon.price;
   const restockInfo = getProductRestockInfo(product);
@@ -595,7 +597,7 @@ export const ProductDetailView: React.FC = () => {
                   {discountPercent}% OFF
                 </div>
               )}
-              {product.specifications.isPolarized && (
+              {product.specifications?.isPolarized && (
                 <div className="absolute top-4 right-4 z-10 bg-neutral-950 text-white text-[10px] font-bold px-2 py-0.5 uppercase tracking-widest border border-neutral-800 flex items-center gap-1 pointer-events-none">
                   <ShieldCheck className="w-3 h-3 text-amber-400" />
                   POLARIZED SPECPOLAR

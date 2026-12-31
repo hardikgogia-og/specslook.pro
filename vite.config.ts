@@ -51,7 +51,10 @@ export default defineConfig(() => {
         output: {
           manualChunks(id) {
             if (id.includes('node_modules')) {
-              // Isolate heavy charts and admin-only libraries
+              // Isolate heavy charts, Firebase SDK, and admin-only libraries
+              if (id.includes('firebase')) {
+                return 'vendor-firebase';
+              }
               if (id.includes('recharts') || id.includes('d3-') || id.includes('victory')) {
                 return 'vendor-charts';
               }

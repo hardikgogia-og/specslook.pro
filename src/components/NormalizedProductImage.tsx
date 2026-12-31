@@ -7,12 +7,44 @@ interface NormalizedResult {
 }
 
 const normalizationCache = new Map<string, NormalizedResult>();
-const pendingNormalizations = new Map<string, Promise<NormalizedResult>>();
+const aspectRatioCache = new Map<string, number>();
 
 const TARGET_WIDTH = 720;
 const TARGET_HEIGHT = 540; // 4:3 uniform studio aspect
 const SAFE_WIDTH_RATIO = 0.96;
 const SAFE_HEIGHT_RATIO = 0.88;
+
+// Throttle background canvas normalization so mounting 20+ product cards never blocks the main thread
+type QueueTask = () => void;
+const normalizationQueue: QueueTask[] = [];
+let activeNormalizations = 0;
+const MAX_CONCURRENT_NORMALIZATIONS = 1;
+
+function scheduleIdleTask(fn: () => void) {
+  if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+    (window as unknown as { requestIdleCallback: (cb: () => void, opts?: { timeout: number }) => number })
+      .requestIdleCallback(fn, { timeout: 600 });
+  } else {
+    setTimeout(fn, 16);
+  }
+}
+
+function drainNormalizationQueue() {
+  if (activeNormalizations >= MAX_CONCURRENT_NORMALIZATIONS) return;
+  const next = normalizationQueue.shift();
+  if (!next) return;
+  activeNormalizations++;
+  scheduleIdleTask(() => {
+    try {
+      next();
+    } finally {
+      activeNormalizations--;
+      if (normalizationQueue.length > 0) {
+        drainNormalizationQueue();
+      }
+    }
+  });
+}
 
 function canPixelRead(src: string): boolean {
   if (!src) return false;
@@ -30,43 +62,25 @@ function canPixelRead(src: string): boolean {
   return false;
 }
 
-function normalizeImageUrl(src: string): Promise<NormalizedResult> {
+function normalizeLoadedSameOriginImg(img: HTMLImageElement, src: string): Promise<NormalizedResult> {
   const cached = normalizationCache.get(src);
   if (cached) return Promise.resolve(cached);
 
-  const existing = pendingNormalizations.get(src);
-  if (existing) return existing;
+  const nw = img.naturalWidth || TARGET_WIDTH;
+  const nh = img.naturalHeight || TARGET_HEIGHT;
+  const naturalRatio = nw / nh;
 
-  const promise = new Promise<NormalizedResult>((resolve) => {
-    if (typeof window === 'undefined' || !src) {
-      resolve({ src, isNormalizedCanvas: false, aspectRatio: 4 / 3 });
-      return;
-    }
-
-    const img = new Image();
-    if (!src.startsWith('data:') && !src.startsWith('/')) {
-      img.crossOrigin = 'anonymous';
-    }
-
-    img.onload = () => {
-      const nw = img.naturalWidth || TARGET_WIDTH;
-      const nh = img.naturalHeight || TARGET_HEIGHT;
-      const naturalRatio = nw / nh;
-
-      if (!canPixelRead(src)) {
-        const res: NormalizedResult = {
-          src,
-          isNormalizedCanvas: false,
-          aspectRatio: naturalRatio
-        };
-        normalizationCache.set(src, res);
-        resolve(res);
+  return new Promise<NormalizedResult>((resolve) => {
+    normalizationQueue.push(() => {
+      const again = normalizationCache.get(src);
+      if (again) {
+        resolve(again);
         return;
       }
 
       try {
-        // Sample onto a bounded analysis canvas for fast bounding-box detection
-        const maxDim = 480;
+        // Lightweight 160px probe canvas avoids main-thread pixel-scan stalls
+        const maxDim = 160;
         const scale = Math.min(1, maxDim / Math.max(nw, nh));
         const sw = Math.max(1, Math.round(nw * scale));
         const sh = Math.max(1, Math.round(nh * scale));
@@ -85,7 +99,6 @@ function normalizeImageUrl(src: string): Promise<NormalizedResult> {
         probeCtx.drawImage(img, 0, 0, sw, sh);
         const { data } = probeCtx.getImageData(0, 0, sw, sh);
 
-        // Verify corners are light/transparent before trimming (avoid trimming full-bleed photos)
         const isLightOrTransparent = (px: number, py: number) => {
           const idx = (py * sw + px) * 4;
           const a = data[idx + 3];
@@ -94,6 +107,8 @@ function normalizeImageUrl(src: string): Promise<NormalizedResult> {
         };
 
         const cornersLight =
+          sw >= 4 &&
+          sh >= 4 &&
           isLightOrTransparent(1, 1) &&
           isLightOrTransparent(sw - 2, 1) &&
           isLightOrTransparent(1, sh - 2) &&
@@ -135,8 +150,7 @@ function normalizeImageUrl(src: string): Promise<NormalizedResult> {
           return;
         }
 
-        // Map detected bounding box back to full-resolution coordinates with a small safety pad
-        const pad = 4;
+        const pad = 2;
         const srcX = Math.max(0, Math.floor((minX - pad) / scale));
         const srcY = Math.max(0, Math.floor((minY - pad) / scale));
         const srcRight = Math.min(nw, Math.ceil((maxX + pad + 1) / scale));
@@ -144,7 +158,6 @@ function normalizeImageUrl(src: string): Promise<NormalizedResult> {
         const cropW = Math.max(1, srcRight - srcX);
         const cropH = Math.max(1, srcBottom - srcY);
 
-        // Draw onto standardized 720x540 pure white studio canvas
         const outCanvas = document.createElement('canvas');
         outCanvas.width = TARGET_WIDTH;
         outCanvas.height = TARGET_HEIGHT;
@@ -171,7 +184,7 @@ function normalizeImageUrl(src: string): Promise<NormalizedResult> {
 
         outCtx.drawImage(img, srcX, srcY, cropW, cropH, drawX, drawY, drawW, drawH);
 
-        const dataUrl = outCanvas.toDataURL('image/webp', 0.92);
+        const dataUrl = outCanvas.toDataURL('image/webp', 0.9);
         const res: NormalizedResult = {
           src: dataUrl,
           isNormalizedCanvas: true,
@@ -184,19 +197,9 @@ function normalizeImageUrl(src: string): Promise<NormalizedResult> {
         normalizationCache.set(src, res);
         resolve(res);
       }
-    };
-
-    img.onerror = () => {
-      resolve({ src, isNormalizedCanvas: false, aspectRatio: 4 / 3 });
-    };
-
-    img.src = src;
-  }).finally(() => {
-    pendingNormalizations.delete(src);
+    });
+    drainNormalizationQueue();
   });
-
-  pendingNormalizations.set(src, promise);
-  return promise;
 }
 
 interface NormalizedProductImageProps {
@@ -226,52 +229,37 @@ export const NormalizedProductImage: React.FC<NormalizedProductImageProps> = ({
   fetchPriority,
   blendMultiply = true
 }) => {
-  const [activeSrc, setActiveSrc] = useState(src || fallbackSrc);
+  const target = src || fallbackSrc;
+  const [activeSrc, setActiveSrc] = useState(target);
   const [didFallback, setDidFallback] = useState(false);
+  const [aspectRatio, setAspectRatio] = useState<number | undefined>(() => {
+    return normalizationCache.get(target)?.aspectRatio ?? aspectRatioCache.get(target);
+  });
   const [normalized, setNormalized] = useState<NormalizedResult | null>(() => {
-    const target = src || fallbackSrc;
     return normalizationCache.get(target) || null;
   });
 
   useEffect(() => {
-    const target = src || fallbackSrc;
-    setActiveSrc(target);
+    const nextTarget = src || fallbackSrc;
+    setActiveSrc(nextTarget);
     setDidFallback(false);
-    const cached = normalizationCache.get(target);
-    if (cached) {
-      setNormalized(cached);
-      return;
-    }
-
-    let cancelled = false;
-    setNormalized(null);
-
-    normalizeImageUrl(target).then((res) => {
-      if (!cancelled) {
-        setNormalized(res);
-      }
-    });
-
-    return () => {
-      cancelled = true;
-    };
+    const cached = normalizationCache.get(nextTarget);
+    setNormalized(cached || null);
+    setAspectRatio(cached?.aspectRatio ?? aspectRatioCache.get(nextTarget));
   }, [src, fallbackSrc]);
 
   const resolvedSrc = normalized?.src || activeSrc;
 
-  // For non-canvas external images, compensate internal studio margins so all frames fill the display
   const getStudioStyle = (): React.CSSProperties | undefined => {
     if (normalized?.isNormalizedCanvas) {
       return undefined;
     }
-    const ratio = normalized?.aspectRatio;
+    const ratio = normalized?.aspectRatio ?? aspectRatio;
     if (!ratio) return { transform: 'scale(1.06)' };
     if (ratio >= 1.85) {
-      // Wide tight-cropped frame -> full width without clipping
       return { transform: 'scale(1)' };
     }
     if (ratio <= 1.05) {
-      // Square / tall image with built-in studio padding -> zoom to fill card width cleanly
       return { transform: 'scale(1.18)' };
     }
     return { transform: 'scale(1.08)' };
@@ -289,13 +277,28 @@ export const NormalizedProductImage: React.FC<NormalizedProductImageProps> = ({
         sizes={sizes}
         draggable={draggable}
         {...(fetchPriority ? ({ fetchPriority } as Record<string, string>) : {})}
+        onLoad={(e) => {
+          const imgEl = e.currentTarget;
+          if (!imgEl.naturalWidth || !imgEl.naturalHeight) return;
+          const ratio = imgEl.naturalWidth / imgEl.naturalHeight;
+          aspectRatioCache.set(activeSrc, ratio);
+          setAspectRatio(ratio);
+
+          // Never fire extra CORS image fetches for external URLs — only normalize same-origin assets
+          if (!normalized && canPixelRead(activeSrc)) {
+            normalizeLoadedSameOriginImg(imgEl, activeSrc).then((res) => {
+              if (res.isNormalizedCanvas) {
+                setNormalized(res);
+              }
+            });
+          }
+        }}
         onError={(e) => {
           if (!didFallback && fallbackSrc && activeSrc !== fallbackSrc) {
             setDidFallback(true);
             setActiveSrc(fallbackSrc);
             setNormalized(null);
           } else {
-            // Stop retry loop if even fallback fails
             (e.currentTarget as HTMLImageElement).onerror = null;
           }
         }}

@@ -380,11 +380,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const [loadingData, setLoadingData] = useState<boolean>(false);
 
-  // Cart & Wishlist from localStorage
+  // Cart & Wishlist from localStorage (filtered to prevent corrupted entries from crashing renders)
   const [cart, setCart] = useState<CartItem[]>(() => {
     try {
       const saved = localStorage.getItem('specslook_cart');
-      return saved ? JSON.parse(saved) : [];
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed)
+        ? parsed.filter((item) => item && item.product && typeof item.product.id === 'string' && Number(item.quantity) > 0)
+        : [];
     } catch {
       return [];
     }
@@ -395,7 +398,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [wishlist, setWishlist] = useState<Product[]>(() => {
     try {
       const saved = localStorage.getItem('specslook_wishlist');
-      return saved ? JSON.parse(saved) : [];
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed.filter((item) => item && typeof item.id === 'string') : [];
     } catch {
       return [];
     }
@@ -589,37 +593,23 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   };
 
-  // Fetch initial data with resilient fallback and dynamic cache-busting
+  // Fetch initial data concurrently to eliminate API startup waterfall
   const fetchData = async () => {
     setLoadingData(true);
     try {
-      await refreshProducts();
-    } catch (err) {
-      console.warn('StoreContext: initial product refresh note:', err);
-    }
+      const fetchJsonArray = async (endpoint: string) => {
+        const r = await fetch(endpoint, { headers: { Accept: 'application/json' } });
+        if (!r.ok) return null;
+        const data = await r.json();
+        return Array.isArray(data) ? data : null;
+      };
 
-    try {
-      const [cRes, sRes, bRes, bnRes] = await Promise.allSettled([
-        fetch('/api/categories', { headers: { Accept: 'application/json' } }).then(async r => {
-          if (!r.ok) return null;
-          const data = await r.json();
-          return Array.isArray(data) ? data : null;
-        }),
-        fetch('/api/stores', { headers: { Accept: 'application/json' } }).then(async r => {
-          if (!r.ok) return null;
-          const data = await r.json();
-          return Array.isArray(data) ? data : null;
-        }),
-        fetch('/api/blogs', { headers: { Accept: 'application/json' } }).then(async r => {
-          if (!r.ok) return null;
-          const data = await r.json();
-          return Array.isArray(data) ? data : null;
-        }),
-        fetch('/api/banners', { headers: { Accept: 'application/json' } }).then(async r => {
-          if (!r.ok) return null;
-          const data = await r.json();
-          return Array.isArray(data) ? data : null;
-        })
+      const [, cRes, sRes, bRes, bnRes] = await Promise.allSettled([
+        refreshProducts(),
+        fetchJsonArray('/api/categories'),
+        fetchJsonArray('/api/stores'),
+        fetchJsonArray('/api/blogs'),
+        fetchJsonArray('/api/banners'),
       ]);
 
       if (cRes.status === 'fulfilled' && cRes.value && cRes.value.length > 0) {

@@ -38,14 +38,15 @@ export const Navbar: React.FC = () => {
     }
   }, [isSearchOpen]);
 
-  const searchResults = searchQuery.trim()
+  const qLower = searchQuery.trim().toLowerCase();
+  const searchResults = qLower
     ? products
         .filter(
           p =>
-            p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            p.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            (p.specifications?.gender && p.specifications.gender.toLowerCase().includes(searchQuery.toLowerCase())) ||
-            p.specifications.frameShape.toLowerCase().includes(searchQuery.toLowerCase())
+            (p.name || '').toLowerCase().includes(qLower) ||
+            (p.category || '').toLowerCase().includes(qLower) ||
+            (p.specifications?.gender || '').toLowerCase().includes(qLower) ||
+            (p.specifications?.frameShape || '').toLowerCase().includes(qLower)
         )
         .slice(0, 5)
     : [];

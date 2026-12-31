@@ -25,16 +25,22 @@ export function isMiniStore(store: Partial<StoreLocation> | null | undefined): b
   return /\bsl1\b/i.test(store.name || '');
 }
 
-const BUNDLED_STORE_PATH_RE = /^\/assets\/stores\/sl[1-5][-_]store\./i;
-const HASHED_LEGACY_STORE_RE = /^\/assets\/sl[1-5]_store-/i;
+const BUNDLED_OR_LEGACY_STORE_RE = /^\/(?:src\/)?assets\/(?:stores\/|images\/)?sl([1-5])[-_]store(?:\.|-[a-z0-9]+)/i;
 
 export function getStoreImage(store: Partial<StoreLocation> | null | undefined): string {
   if (!store) return '';
 
   const rawImg = (store.image || (store as { imageUrl?: string }).imageUrl || '').trim();
+  const bundledMatch = rawImg.match(BUNDLED_OR_LEGACY_STORE_RE);
 
-  // Always prefer custom uploaded/pasted photos over static defaults
-  if (rawImg && !BUNDLED_STORE_PATH_RE.test(rawImg) && !HASHED_LEGACY_STORE_RE.test(rawImg)) {
+  if (bundledMatch) {
+    const key = `store-sl${bundledMatch[1]}`;
+    if (storeImages[key]) return storeImages[key];
+  }
+
+  // Always prefer valid custom uploaded/pasted photos over static defaults
+  // Ignore unresolvable Vite source paths (/src/...) so they never 404 in production
+  if (rawImg && !bundledMatch && !rawImg.startsWith('/src/')) {
     return rawImg;
   }
 
@@ -52,5 +58,5 @@ export function getStoreImage(store: Partial<StoreLocation> | null | undefined):
   }
 
   // No photo assigned yet — caller renders a clean placeholder instead of reusing SL1
-  return rawImg || '';
+  return '';
 }

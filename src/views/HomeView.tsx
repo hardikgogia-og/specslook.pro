@@ -31,6 +31,7 @@ import sunglassWomanImg from '../assets/images/sunglass_woman_face_1789314512198
 import sunglassKidImg from '../assets/images/sunglass_kid_smile_1789314525399.webp';
 import { getBlogImage } from '../data/blogImages.ts';
 import { getStoreImage, isMiniStore } from '../data/storeImages.ts';
+import { StoreImage } from '../components/StoreImage.tsx';
 
 export const HomeView: React.FC = () => {
   const { products, categories, stores, blogs, navigateTo, showToast } = useStore();
@@ -777,23 +778,20 @@ export const HomeView: React.FC = () => {
                   className="group bg-white border border-neutral-200 overflow-hidden hover:border-neutral-900 hover:shadow-lg transition-all cursor-pointer rounded-xs"
                 >
                   <div className="aspect-16/9 overflow-hidden bg-neutral-900 relative">
-                    {storeImg ? (
-                      <img
-                        src={storeImg}
-                        alt={store.name}
-                        loading="lazy"
-                        decoding="async"
-                        onError={(e) => {
-                          (e.currentTarget as HTMLImageElement).style.display = 'none';
-                        }}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-                    ) : (
-                      <div className="w-full h-full bg-gradient-to-br from-neutral-900 via-neutral-800 to-neutral-950 flex flex-col items-center justify-center text-neutral-300 gap-1">
-                        <MapPin className="w-6 h-6 text-red-500" />
-                        <span className="text-[11px] font-black uppercase tracking-widest">{store.city}</span>
-                      </div>
-                    )}
+                    <StoreImage
+                      src={storeImg}
+                      alt={store.name}
+                      width={640}
+                      height={360}
+                      loading="lazy"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      fallback={
+                        <div className="w-full h-full bg-gradient-to-br from-neutral-900 via-neutral-800 to-neutral-950 flex flex-col items-center justify-center text-neutral-300 gap-1">
+                          <MapPin className="w-6 h-6 text-red-500" />
+                          <span className="text-[11px] font-black uppercase tracking-widest">{store.city}</span>
+                        </div>
+                      }
+                    />
                     <span className={`absolute top-2.5 right-2.5 text-[9px] font-black px-2 py-0.5 uppercase tracking-wider rounded-xs shadow-xs ${
                       mini
                         ? 'bg-amber-400 text-neutral-950 font-black'
@@ -910,8 +908,10 @@ export const HomeView: React.FC = () => {
             >
               <div className="aspect-16/9 bg-neutral-100 overflow-hidden relative">
                 <img
-                  src="/assets/aistudio/Gemini_Generated_Image_151195fa46ce32b8_ab6ecbca.png"
+                  src="/assets/aistudio/lens_guide_preview.webp"
                   alt="The Complete Specslook Eyeglass Lens Guide"
+                  width={960}
+                  height={540}
                   loading="lazy"
                   decoding="async"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"

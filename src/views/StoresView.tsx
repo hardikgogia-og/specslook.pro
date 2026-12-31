@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
 import { StoreLocatorForm } from '../components/StoreLocatorForm.tsx';
+import { StoreImage } from '../components/StoreImage.tsx';
 import { getStoreImage, isMiniStore } from '../data/storeImages.ts';
 
 export const StoresView: React.FC = () => {
@@ -225,30 +226,27 @@ export const StoresView: React.FC = () => {
               className="bg-white border border-neutral-200 rounded-xs overflow-hidden shadow-xs hover:border-neutral-900 transition-all flex flex-col"
             >
               <div className="aspect-16/10 bg-neutral-900 overflow-hidden relative">
-                {storeImg ? (
-                  <img
-                    src={storeImg}
-                    alt={store.name}
-                    loading="lazy"
-                    decoding="async"
-                    onError={(e) => {
-                      (e.currentTarget as HTMLImageElement).style.display = 'none';
-                    }}
-                    className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-neutral-950 via-neutral-900 to-neutral-800 flex flex-col items-center justify-center text-center px-6 gap-2">
-                    <div className="w-11 h-11 rounded-full bg-red-600/15 border border-red-500/40 flex items-center justify-center">
-                      <Store className="w-5 h-5 text-red-500" />
+                <StoreImage
+                  src={storeImg}
+                  alt={store.name}
+                  width={640}
+                  height={400}
+                  loading="lazy"
+                  className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+                  fallback={
+                    <div className="w-full h-full bg-gradient-to-br from-neutral-950 via-neutral-900 to-neutral-800 flex flex-col items-center justify-center text-center px-6 gap-2">
+                      <div className="w-11 h-11 rounded-full bg-red-600/15 border border-red-500/40 flex items-center justify-center">
+                        <Store className="w-5 h-5 text-red-500" />
+                      </div>
+                      <div className="text-sm font-black uppercase tracking-wider text-white">
+                        {store.name}
+                      </div>
+                      <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">
+                        Store Photos Coming Soon
+                      </div>
                     </div>
-                    <div className="text-sm font-black uppercase tracking-wider text-white">
-                      {store.name}
-                    </div>
-                    <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">
-                      Store Photos Coming Soon
-                    </div>
-                  </div>
-                )}
+                  }
+                />
                 <span className="absolute top-3 left-3 bg-neutral-950/90 text-white text-[10px] font-extrabold px-2.5 py-0.5 uppercase tracking-wider backdrop-blur-xs">
                   {store.country && store.country.toLowerCase() !== 'india' ? `${store.city}, ${store.country}` : store.city}
                 </span>

@@ -178,7 +178,7 @@
           "stock": 12,
           "size": "Standard (50mm)",
           "images": [
-            "/uploads/cd6159f3-65c7-4ff2-94fe-fac752_1789917546278_48tap.webp"
+            "/uploads/prod-eye-men-01_img_2.jpg"
           ]
         }
       ],
@@ -1608,7 +1608,7 @@
         "Custom Prescription Lens Lab",
         "Complimentary Ultrasonic Cleaning"
       ],
-      "image": "/src/assets/images/sl1_store.webp"
+      "image": "/assets/stores/sl1_store.webp"
     },
     {
       "id": "store-sl2",
@@ -1624,7 +1624,7 @@
         "Zero-Power Blue Cut Testing Bar",
         "Same-Day Lens Dispensing"
       ],
-      "image": "/src/assets/images/sl2_store.webp"
+      "image": "/assets/stores/sl2_store.webp"
     },
     {
       "id": "store-sl3",
@@ -1640,7 +1640,7 @@
         "Polarized Glare Simulator",
         "VIP Doorstep Trial Service"
       ],
-      "image": "/src/assets/images/sl3_store.webp"
+      "image": "/assets/stores/sl3_store.webp"
     },
     {
       "id": "store-sl4",
@@ -1656,7 +1656,7 @@
         "High-Index Ultra-Thin Lenses",
         "Contact Lens Solutions Bar"
       ],
-      "image": "/src/assets/images/sl4_store.webp"
+      "image": "/assets/stores/sl4_store.webp"
     },
     {
       "id": "store-sl5",
@@ -1672,7 +1672,7 @@
         "Bespoke Laser Monogramming",
         "Valet Parking Available"
       ],
-      "image": "/src/assets/images/sl5_store.webp"
+      "image": "/assets/stores/sl5_store.webp"
     },
     {
       "id": "sl-06",

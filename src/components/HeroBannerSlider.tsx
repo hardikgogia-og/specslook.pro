@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
 
-import coupleEyeglassesImg from '../assets/images/couple_wearing_eyeglasses_1797930151699.jpg';
+import coupleEyeglassesImg from '../assets/images/couple_wearing_eyeglasses_1797930151699.webp';
 
 interface SlideData {
   id: string;
@@ -53,7 +53,7 @@ export const HeroBannerSlider: React.FC = () => {
       badge: 'FLAGSHIP SPOTLIGHT • PREMIUM OPTICALS',
       badgeColor: 'bg-blue-600 text-white',
       image: coupleEyeglassesImg,
-      srcSet: `${coupleEyeglassesImg} 1280w`,
+      srcSet: `/assets/hero/hero_couple_eyeglasses_mobile.webp 750w, ${coupleEyeglassesImg} 1280w`,
       primaryCtaText: 'Shop Eyeglasses',
       primaryAction: {
         view: 'shop',

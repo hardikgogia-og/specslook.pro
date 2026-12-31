@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, Glasses } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
 
@@ -10,15 +10,15 @@ interface PurchaseNotification {
 }
 
 const NOTIFICATIONS: PurchaseNotification[] = [
-  { name: 'Rahul Sharma', city: 'Delhi', product: '6-in-1 Clip-On Glasses', categoryHint: 'Attachments' },
+  { name: 'Rahul Sharma', city: 'Delhi', product: 'Magnetic Clip-On Glasses', categoryHint: 'Attachments' },
   { name: 'Arjun Verma', city: 'Gurugram', product: 'Classic Black Frame', categoryHint: 'Eyeglasses' },
   { name: 'Rohan Mehta', city: 'Mumbai', product: 'Premium Aviator Sunglasses', categoryHint: 'Sunglasses' },
-  { name: 'Aditya Kapoor', city: 'Bengaluru', product: '6-in-1 Attachment Glasses', categoryHint: 'Attachments' },
+  { name: 'Aditya Kapoor', city: 'Bengaluru', product: 'Magnetic Clip-On Glasses', categoryHint: 'Attachments' },
   { name: 'Karan Singh', city: 'Chandigarh', product: 'Blue Light Glasses', categoryHint: 'Eyeglasses' },
   { name: 'Ankit Gupta', city: 'Jaipur', product: 'Premium Round Frame', categoryHint: 'Eyeglasses' },
   { name: 'Yash Malhotra', city: 'Noida', product: 'Classic Rectangle Frame', categoryHint: 'Eyeglasses' },
   { name: 'Vivek Kumar', city: 'Lucknow', product: 'Polarized Sunglasses', categoryHint: 'Sunglasses' },
-  { name: 'Harsh Bansal', city: 'Pune', product: '6-in-1 Clip-On Glasses', categoryHint: 'Attachments' },
+  { name: 'Harsh Bansal', city: 'Pune', product: 'Magnetic Clip-On Glasses', categoryHint: 'Attachments' },
   { name: 'Aman Arora', city: 'Hyderabad', product: 'Premium Metal Frame', categoryHint: 'Eyeglasses' },
   { name: 'Nikhil Jain', city: 'Ahmedabad', product: 'UV Protection Sunglasses', categoryHint: 'Sunglasses' },
   { name: 'Mohit Saini', city: 'Faridabad', product: 'Classic Black Frame', categoryHint: 'Eyeglasses' },
@@ -29,6 +29,7 @@ export const RecentPurchasePopup: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isVisible, setIsVisible] = useState(false);
   const [isDismissedByUser, setIsDismissedByUser] = useState(false);
+  const intervalTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Hidden on admin panel and checkout to avoid distraction
   const isHiddenView = currentView === 'admin' || currentView === 'checkout';
@@ -36,11 +37,12 @@ export const RecentPurchasePopup: React.FC = () => {
   useEffect(() => {
     if (isHiddenView || isDismissedByUser) {
       setIsVisible(false);
+      if (intervalTimerRef.current) {
+        clearTimeout(intervalTimerRef.current);
+        intervalTimerRef.current = null;
+      }
       return;
     }
-
-    let hideTimer: ReturnType<typeof setTimeout>;
-    let intervalTimer: ReturnType<typeof setTimeout>;
 
     // Initial trigger after page load (3.5 seconds)
     const initialTimer = setTimeout(() => {
@@ -49,28 +51,29 @@ export const RecentPurchasePopup: React.FC = () => {
 
     return () => {
       clearTimeout(initialTimer);
-      clearTimeout(hideTimer);
-      clearTimeout(intervalTimer);
+      if (intervalTimerRef.current) {
+        clearTimeout(intervalTimerRef.current);
+        intervalTimerRef.current = null;
+      }
     };
   }, [isHiddenView, isDismissedByUser]);
 
   useEffect(() => {
     if (!isVisible || isHiddenView || isDismissedByUser) return;
 
-    // Display for exactly 4 seconds
+    // Display for 4 seconds, then schedule next popup 30s later
     const hideTimer = setTimeout(() => {
       setIsVisible(false);
-
-      // Wait 30-second interval before showing next notification
-      const intervalTimer = setTimeout(() => {
+      if (intervalTimerRef.current) clearTimeout(intervalTimerRef.current);
+      intervalTimerRef.current = setTimeout(() => {
         setCurrentIndex((prevIndex) => (prevIndex + 1) % NOTIFICATIONS.length);
         setIsVisible(true);
       }, 30000);
-
-      return () => clearTimeout(intervalTimer);
     }, 4000);
 
-    return () => clearTimeout(hideTimer);
+    return () => {
+      clearTimeout(hideTimer);
+    };
   }, [isVisible, isHiddenView, isDismissedByUser]);
 
   if (isHiddenView || isDismissedByUser) {

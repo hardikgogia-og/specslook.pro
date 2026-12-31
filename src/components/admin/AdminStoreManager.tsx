@@ -3,6 +3,7 @@ import { Plus, Edit2, Trash2, MapPin, Phone, Mail, Clock, Check, X, Image as Ima
 import { StoreLocation } from '../../types.ts';
 import { useStore } from '../../context/StoreContext.tsx';
 import { getStoreImage } from '../../data/storeImages.ts';
+import { StoreImage } from '../StoreImage.tsx';
 
 interface AdminStoreManagerProps {
   stores: StoreLocation[];
@@ -10,11 +11,11 @@ interface AdminStoreManagerProps {
 }
 
 const STORE_IMAGE_PRESETS = [
-  { label: 'SPECSLOOK SL1 - Dreamz Mall (Mini)', url: '/assets/stores/sl1_store.jpg' },
-  { label: 'SPECSLOOK SL2 - Sec 5 Circle', url: '/assets/stores/sl2_store.jpg' },
-  { label: 'SPECSLOOK SL3 - Sector 85', url: '/assets/stores/sl3_store.jpg' },
-  { label: 'SPECSLOOK SL4 - Sector 103', url: '/assets/stores/sl4_store.jpg' },
-  { label: 'SPECSLOOK SL5 - Sector 89', url: '/assets/stores/sl5_store.jpg' },
+  { label: 'SPECSLOOK SL1 - Dreamz Mall (Mini)', url: '/assets/stores/sl1_store.webp' },
+  { label: 'SPECSLOOK SL2 - Sec 5 Circle', url: '/assets/stores/sl2_store.webp' },
+  { label: 'SPECSLOOK SL3 - Sector 85', url: '/assets/stores/sl3_store.webp' },
+  { label: 'SPECSLOOK SL4 - Sector 103', url: '/assets/stores/sl4_store.webp' },
+  { label: 'SPECSLOOK SL5 - Sector 89', url: '/assets/stores/sl5_store.webp' },
   { label: 'Flagship Lounge (DLF)', url: 'https://images.unsplash.com/photo-1577495508048-b635879837f1?auto=format&fit=crop&w=1000&q=80' },
   { label: 'Heritage Boutique (CP)', url: 'https://images.unsplash.com/photo-1582533561751-ef6f6ab93a2e?auto=format&fit=crop&w=1000&q=80' },
   { label: 'Mall Experience Center', url: 'https://images.unsplash.com/photo-1555421689-491a97ff2040?auto=format&fit=crop&w=1000&q=80' },
@@ -170,23 +171,22 @@ export const AdminStoreManager: React.FC<AdminStoreManagerProps> = ({ stores, on
               const storeImg = getStoreImage(store);
               return (
                 <div className="relative h-44 bg-neutral-900 overflow-hidden group">
-                  {storeImg ? (
-                    <img
-                      src={storeImg}
-                      alt={store.name}
-                      onError={(e) => {
-                        (e.currentTarget as HTMLImageElement).style.display = 'none';
-                      }}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                  ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-neutral-900 via-neutral-800 to-neutral-950 flex flex-col items-center justify-center text-neutral-400 gap-1.5 pb-8">
-                      <ImageIcon className="w-6 h-6 text-neutral-500" />
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">
-                        No Photo Uploaded Yet
-                      </span>
-                    </div>
-                  )}
+                  <StoreImage
+                    src={storeImg}
+                    alt={store.name}
+                    width={480}
+                    height={300}
+                    loading="lazy"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    fallback={
+                      <div className="w-full h-full bg-gradient-to-br from-neutral-900 via-neutral-800 to-neutral-950 flex flex-col items-center justify-center text-neutral-400 gap-1.5 pb-8">
+                        <ImageIcon className="w-6 h-6 text-neutral-500" />
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">
+                          No Photo Uploaded Yet
+                        </span>
+                      </div>
+                    }
+                  />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent flex items-end p-4">
                     <div>
                       <span className="text-[10px] font-bold uppercase tracking-wider bg-red-600 text-white px-2 py-0.5 rounded-xs shadow-xs">

@@ -125,7 +125,7 @@ function getInitialSeedData(): DatabaseSchema {
       email: 'sl1.dreamz@specslook.com',
       timings: 'Mon - Sun: 10:30 AM - 9:30 PM',
       features: ['Mini Optical Studio', 'Comprehensive Zeiss Eye Exam', 'Custom Prescription Lens Lab', 'Complimentary Ultrasonic Cleaning'],
-      image: '/assets/stores/sl1_store.jpg'
+      image: '/assets/stores/sl1_store.webp'
     },
     {
       id: 'store-sl2',
@@ -136,7 +136,7 @@ function getInitialSeedData(): DatabaseSchema {
       email: 'sl2.sec5@specslook.com',
       timings: 'Mon - Sun: 10:30 AM - 9:30 PM',
       features: ['Iconic Aviator & Wayfarer Vault', '3D Facial Scanning & Fitting', 'Zero-Power Blue Cut Testing Bar', 'Same-Day Lens Dispensing'],
-      image: '/assets/stores/sl2_store.jpg'
+      image: '/assets/stores/sl2_store.webp'
     },
     {
       id: 'store-sl3',
@@ -147,7 +147,7 @@ function getInitialSeedData(): DatabaseSchema {
       email: 'sl3.sec85@specslook.com',
       timings: 'Mon - Sun: 10:30 AM - 9:30 PM',
       features: ['Handcrafted Titanium & Acetate Gallery', 'Certified Senior Optometrists', 'Polarized Glare Simulator', 'VIP Doorstep Trial Service'],
-      image: '/assets/stores/sl3_store.jpg'
+      image: '/assets/stores/sl3_store.webp'
     },
     {
       id: 'store-sl4',
@@ -158,7 +158,7 @@ function getInitialSeedData(): DatabaseSchema {
       email: 'sl4.sec103@specslook.com',
       timings: 'Mon - Sun: 10:30 AM - 9:30 PM',
       features: ['Express Precision Optical Lab', 'Junior Eyewear & Flexible Frames', 'High-Index Ultra-Thin Lenses', 'Contact Lens Solutions Bar'],
-      image: '/assets/stores/sl4_store.jpg'
+      image: '/assets/stores/sl4_store.webp'
     },
     {
       id: 'store-sl5',
@@ -169,7 +169,7 @@ function getInitialSeedData(): DatabaseSchema {
       email: 'sl5.sec89@specslook.com',
       timings: 'Mon - Sun: 10:30 AM - 9:30 PM',
       features: ['Haute Eyewear & Solar Atelier', 'Computer Vision Eye Strain Clinic', 'Bespoke Laser Monogramming', 'Valet Parking Available'],
-      image: '/assets/stores/sl5_store.jpg'
+      image: '/assets/stores/sl5_store.webp'
     },
     {
       id: 'sl-06',

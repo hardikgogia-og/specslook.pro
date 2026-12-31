@@ -1605,7 +1605,7 @@ export const initialStores: StoreLocation[] = [
       "Custom Prescription Lens Lab",
       "Complimentary Ultrasonic Cleaning"
     ],
-    "image": "/assets/stores/sl1_store.jpg"
+    "image": "/assets/stores/sl1_store.webp"
   },
   {
     "id": "store-sl2",
@@ -1621,7 +1621,7 @@ export const initialStores: StoreLocation[] = [
       "Zero-Power Blue Cut Testing Bar",
       "Same-Day Lens Dispensing"
     ],
-    "image": "/assets/stores/sl2_store.jpg"
+    "image": "/assets/stores/sl2_store.webp"
   },
   {
     "id": "store-sl3",
@@ -1637,7 +1637,7 @@ export const initialStores: StoreLocation[] = [
       "Polarized Glare Simulator",
       "VIP Doorstep Trial Service"
     ],
-    "image": "/assets/stores/sl3_store.jpg"
+    "image": "/assets/stores/sl3_store.webp"
   },
   {
     "id": "store-sl4",
@@ -1653,7 +1653,7 @@ export const initialStores: StoreLocation[] = [
       "High-Index Ultra-Thin Lenses",
       "Contact Lens Solutions Bar"
     ],
-    "image": "/assets/stores/sl4_store.jpg"
+    "image": "/assets/stores/sl4_store.webp"
   },
   {
     "id": "store-sl5",
@@ -1669,7 +1669,7 @@ export const initialStores: StoreLocation[] = [
       "Bespoke Laser Monogramming",
       "Valet Parking Available"
     ],
-    "image": "/assets/stores/sl5_store.jpg"
+    "image": "/assets/stores/sl5_store.webp"
   },
   {
     "id": "sl-06",

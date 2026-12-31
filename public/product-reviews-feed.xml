@@ -1,0 +1,1565 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="http://www.google.com/shopping/reviews/schema/product/2.3/product_reviews.xsd">
+  <version>2.3</version>
+  <aggregator>
+    <name>WEBSITE-SPECSLOOK.COM</name>
+  </aggregator>
+  <publisher>
+    <name>Specslook</name>
+    <favicon>https://www.specslook.com/favicon.ico</favicon>
+  </publisher>
+  <reviews>
+    <review>
+      <review_id>rev-01</review_id>
+      <reviewer>
+        <name><![CDATA[Siddharth Rao]]></name>
+      </reviewer>
+      <review_timestamp>2026-08-20T12:00:00Z</review_timestamp>
+      <title><![CDATA[Unbelievable Ray-Ban feel and optical clarity]]></title>
+      <content><![CDATA[The gold plating is flawless and the G-15 crystal lenses make the harsh sun soothing while maintaining razor-sharp contrast. Feels identical to my heirloom pair from Milan.]]></content>
+      <review_url type="group">https://www.specslook.com/product/aviator-classic-gold-g15/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-AV-3025-GLD</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-AV-3025-GLD</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook Aviator Classic Gold]]></product_name>
+          <product_url>https://www.specslook.com/product/aviator-classic-gold-g15/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-02</review_id>
+      <reviewer>
+        <name><![CDATA[Ananya Deshmukh]]></name>
+      </reviewer>
+      <review_timestamp>2026-08-25T12:00:00Z</review_timestamp>
+      <title><![CDATA[Packaging is pure luxury]]></title>
+      <content><![CDATA[Arrived within 48 hours via BlueDart in a heavy magnetic gift box, velvet case, and microfiber cloth. Fits perfectly without sliding.]]></content>
+      <review_url type="group">https://www.specslook.com/product/aviator-classic-gold-g15/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-AV-3025-GLD</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-AV-3025-GLD</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook Aviator Classic Gold]]></product_name>
+          <product_url>https://www.specslook.com/product/aviator-classic-gold-g15/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-03</review_id>
+      <reviewer>
+        <name><![CDATA[Kabir Varma]]></name>
+      </reviewer>
+      <review_timestamp>2026-09-01T12:00:00Z</review_timestamp>
+      <title><![CDATA[The Italian acetate has serious heft]]></title>
+      <content><![CDATA[You can immediately tell this is real Mazzucchelli acetate, not cheap injection plastic. The hinges are 7-barrel solid metal. 10/10.]]></content>
+      <review_url type="group">https://www.specslook.com/product/original-wayfarer-classic-black/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-WF-2140-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-WF-2140-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook Original Wayfarer Classic (G-BLK)]]></product_name>
+          <product_url>https://www.specslook.com/product/original-wayfarer-classic-black/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-01</review_id>
+      <reviewer>
+        <name><![CDATA[Rahul Sharma]]></name>
+      </reviewer>
+      <review_timestamp>2026-12-20T12:00:00Z</review_timestamp>
+      <title><![CDATA[Finally found glasses that suit my face]]></title>
+      <content><![CDATA[The XL size is what I liked the most. Regular frames usually look a little small on my face but this one fits properly. Clip-ons are easy to change too.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-02</review_id>
+      <reviewer>
+        <name><![CDATA[Ankit Verma]]></name>
+      </reviewer>
+      <review_timestamp>2026-12-19T12:00:00Z</review_timestamp>
+      <title><![CDATA[Good concept and practical product]]></title>
+      <content><![CDATA[I was looking for something that could work for both regular use and outdoors. This is a convenient option. Overall happy with the design.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-03</review_id>
+      <reviewer>
+        <name><![CDATA[Priya Mehta]]></name>
+      </reviewer>
+      <review_timestamp>2026-12-17T12:00:00Z</review_timestamp>
+      <title><![CDATA[Looks premium]]></title>
+      <content><![CDATA[The frame looks much better in person. I particularly liked the different clip-on options. Packaging was also quite nice.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-04</review_id>
+      <reviewer>
+        <name><![CDATA[Karan Malhotra]]></name>
+      </reviewer>
+      <review_timestamp>2026-12-16T12:00:00Z</review_timestamp>
+      <title><![CDATA[XL size is perfect]]></title>
+      <content><![CDATA[Most glasses feel narrow on my face. This one has a comfortable fit and looks stylish. Good experience overall.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-05</review_id>
+      <reviewer>
+        <name><![CDATA[Aditya Gupta]]></name>
+      </reviewer>
+      <review_timestamp>2026-12-15T12:00:00Z</review_timestamp>
+      <title><![CDATA[Something different from regular eyewear]]></title>
+      <content><![CDATA[The interchangeable clip-on concept is genuinely interesting. It gives multiple looks without carrying different pairs of glasses.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-06</review_id>
+      <reviewer>
+        <name><![CDATA[Sneha Kapoor]]></name>
+      </reviewer>
+      <review_timestamp>2026-12-14T12:00:00Z</review_timestamp>
+      <title><![CDATA[Nice everyday glasses]]></title>
+      <content><![CDATA[Lightweight and easy to wear. I liked how quickly the magnetic clips attach and come off.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-07</review_id>
+      <reviewer>
+        <name><![CDATA[Mohit Bansal]]></name>
+      </reviewer>
+      <review_timestamp>2026-12-13T12:00:00Z</review_timestamp>
+      <title><![CDATA[Worth exploring]]></title>
+      <content><![CDATA[Bought these mainly because of the 6-in-1 concept. The design is good and the XL frame suits my face.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-08</review_id>
+      <reviewer>
+        <name><![CDATA[Rohan Arora]]></name>
+      </reviewer>
+      <review_timestamp>2026-12-11T12:00:00Z</review_timestamp>
+      <title><![CDATA[Impressed with the design]]></title>
+      <content><![CDATA[The frame has a clean and modern look. The clip-on mechanism is quite convenient once you get used to it.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-09</review_id>
+      <reviewer>
+        <name><![CDATA[Saurabh Jain]]></name>
+      </reviewer>
+      <review_timestamp>2026-12-10T12:00:00Z</review_timestamp>
+      <title><![CDATA[Good for people with broader faces]]></title>
+      <content><![CDATA[Finally a frame that doesn’t look too small. The XL dimensions make a noticeable difference.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-10</review_id>
+      <reviewer>
+        <name><![CDATA[Neha Agarwal]]></name>
+      </reviewer>
+      <review_timestamp>2026-12-09T12:00:00Z</review_timestamp>
+      <title><![CDATA[Practical and stylish]]></title>
+      <content><![CDATA[I like products that serve more than one purpose. This one is useful for switching between different looks.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-11</review_id>
+      <reviewer>
+        <name><![CDATA[Varun Khanna]]></name>
+      </reviewer>
+      <review_timestamp>2026-12-08T12:00:00Z</review_timestamp>
+      <title><![CDATA[Nice collection of clips]]></title>
+      <content><![CDATA[The different clip-on styles make this product interesting. Easy to attach and remove.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-12</review_id>
+      <reviewer>
+        <name><![CDATA[Abhishek Sinha]]></name>
+      </reviewer>
+      <review_timestamp>2026-12-06T12:00:00Z</review_timestamp>
+      <title><![CDATA[Comfortable fit]]></title>
+      <content><![CDATA[The frame feels good on my face and the overall appearance is quite premium. Happy with the design.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-13</review_id>
+      <reviewer>
+        <name><![CDATA[Nitin Yadav]]></name>
+      </reviewer>
+      <review_timestamp>2026-12-05T12:00:00Z</review_timestamp>
+      <title><![CDATA[Better than carrying multiple glasses]]></title>
+      <content><![CDATA[I travel frequently and carrying multiple glasses is inconvenient. This concept makes things simpler.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-14</review_id>
+      <reviewer>
+        <name><![CDATA[Divya Nair]]></name>
+      </reviewer>
+      <review_timestamp>2026-12-04T12:00:00Z</review_timestamp>
+      <title><![CDATA[Loved the magnetic system]]></title>
+      <content><![CDATA[The magnetic attachment is a nice touch. Makes changing the clips very easy.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-15</review_id>
+      <reviewer>
+        <name><![CDATA[Akash Tiwari]]></name>
+      </reviewer>
+      <review_timestamp>2026-12-02T12:00:00Z</review_timestamp>
+      <title><![CDATA[Good looking frame]]></title>
+      <content><![CDATA[Simple, classy and not too flashy. Exactly the kind of frame I prefer.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-16</review_id>
+      <reviewer>
+        <name><![CDATA[Manish Chawla]]></name>
+      </reviewer>
+      <review_timestamp>2026-12-01T12:00:00Z</review_timestamp>
+      <title><![CDATA[Great XL fit]]></title>
+      <content><![CDATA[The size was my biggest concern before ordering. Fortunately the XL frame has the proportions I wanted.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-17</review_id>
+      <reviewer>
+        <name><![CDATA[Pooja Malhotra]]></name>
+      </reviewer>
+      <review_timestamp>2026-11-29T12:00:00Z</review_timestamp>
+      <title><![CDATA[Unique eyewear concept]]></title>
+      <content><![CDATA[Haven’t seen this combination very often. The multiple clip-ons make it more versatile than a standard frame.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-18</review_id>
+      <reviewer>
+        <name><![CDATA[Harsh Vardhan]]></name>
+      </reviewer>
+      <review_timestamp>2026-11-28T12:00:00Z</review_timestamp>
+      <title><![CDATA[Really liked the finish]]></title>
+      <content><![CDATA[The finish looks neat and the frame has a nice overall appearance. Good attention to design.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-19</review_id>
+      <reviewer>
+        <name><![CDATA[Deepak Sharma]]></name>
+      </reviewer>
+      <review_timestamp>2026-11-27T12:00:00Z</review_timestamp>
+      <title><![CDATA[Convenient for daily use]]></title>
+      <content><![CDATA[Easy to switch between the clips depending on where I’m going. Quite a practical idea.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-20</review_id>
+      <reviewer>
+        <name><![CDATA[Gaurav Bhatia]]></name>
+      </reviewer>
+      <review_timestamp>2026-11-25T12:00:00Z</review_timestamp>
+      <title><![CDATA[Fits my face perfectly]]></title>
+      <content><![CDATA[I have a relatively broad face so finding the right frame isn’t easy. This XL version works well for me.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-21</review_id>
+      <reviewer>
+        <name><![CDATA[Shreya Gupta]]></name>
+      </reviewer>
+      <review_timestamp>2026-11-24T12:00:00Z</review_timestamp>
+      <title><![CDATA[Good value concept]]></title>
+      <content><![CDATA[I liked the idea of getting different styles in one package. The interchangeable design is the main highlight.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-22</review_id>
+      <reviewer>
+        <name><![CDATA[Kunal Mehra]]></name>
+      </reviewer>
+      <review_timestamp>2026-11-22T12:00:00Z</review_timestamp>
+      <title><![CDATA[Stylish and functional]]></title>
+      <content><![CDATA[Looks like regular fashionable eyewear but has the added benefit of magnetic clips. Nice combination.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-23</review_id>
+      <reviewer>
+        <name><![CDATA[Ritesh Kumar]]></name>
+      </reviewer>
+      <review_timestamp>2026-11-21T12:00:00Z</review_timestamp>
+      <title><![CDATA[Easy to use]]></title>
+      <content><![CDATA[The clips are quite straightforward to attach. Took me barely any time to understand how everything works.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-24</review_id>
+      <reviewer>
+        <name><![CDATA[Aditi Sharma]]></name>
+      </reviewer>
+      <review_timestamp>2026-11-20T12:00:00Z</review_timestamp>
+      <title><![CDATA[Nice experience overall]]></title>
+      <content><![CDATA[Liked the frame design and the overall presentation. Something different from the usual eyewear options.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-25</review_id>
+      <reviewer>
+        <name><![CDATA[Prateek Singh]]></name>
+      </reviewer>
+      <review_timestamp>2026-11-18T12:00:00Z</review_timestamp>
+      <title><![CDATA[Finally an XL option]]></title>
+      <content><![CDATA[The XL size is the real selling point for me. Looks proportionate and doesn’t feel like a small frame.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-26</review_id>
+      <reviewer>
+        <name><![CDATA[Ishita Khurana]]></name>
+      </reviewer>
+      <review_timestamp>2026-11-17T12:00:00Z</review_timestamp>
+      <title><![CDATA[Good for changing your look]]></title>
+      <content><![CDATA[Different clips give the frame a different appearance. Quite fun to experiment with different combinations.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-27</review_id>
+      <reviewer>
+        <name><![CDATA[Siddharth Jain]]></name>
+      </reviewer>
+      <review_timestamp>2026-11-15T12:00:00Z</review_timestamp>
+      <title><![CDATA[Impressive packaging]]></title>
+      <content><![CDATA[The presentation was nice and the frame looks clean. I also liked the magnetic clip-on idea.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-28</review_id>
+      <reviewer>
+        <name><![CDATA[Abhinav Rao]]></name>
+      </reviewer>
+      <review_timestamp>2026-11-14T12:00:00Z</review_timestamp>
+      <title><![CDATA[A clever eyewear design]]></title>
+      <content><![CDATA[Instead of buying separate frames for different occasions, this gives you more flexibility. Interesting product.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-29</review_id>
+      <reviewer>
+        <name><![CDATA[Nisha Arora]]></name>
+      </reviewer>
+      <review_timestamp>2026-11-13T12:00:00Z</review_timestamp>
+      <title><![CDATA[Comfortable and modern]]></title>
+      <content><![CDATA[I liked the modern design and the fit. Doesn’t look overly complicated despite having multiple attachments.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-30</review_id>
+      <reviewer>
+        <name><![CDATA[Amit Goel]]></name>
+      </reviewer>
+      <review_timestamp>2026-11-11T12:00:00Z</review_timestamp>
+      <title><![CDATA[Happy with the purchase]]></title>
+      <content><![CDATA[The frame looks good and the clips are easy to interchange. Overall a nice addition to my eyewear collection.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-31</review_id>
+      <reviewer>
+        <name><![CDATA[Rajat Malhotra]]></name>
+      </reviewer>
+      <review_timestamp>2026-11-10T12:00:00Z</review_timestamp>
+      <title><![CDATA[Great concept for travellers]]></title>
+      <content><![CDATA[One frame with multiple clip-on options is definitely convenient when travelling. Saves carrying extra pairs.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-32</review_id>
+      <reviewer>
+        <name><![CDATA[Tanmay Agarwal]]></name>
+      </reviewer>
+      <review_timestamp>2026-11-08T12:00:00Z</review_timestamp>
+      <title><![CDATA[Looks classy]]></title>
+      <content><![CDATA[The design is subtle and works well with both casual and formal outfits. Liked it.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-33</review_id>
+      <reviewer>
+        <name><![CDATA[Shubham Mishra]]></name>
+      </reviewer>
+      <review_timestamp>2026-11-07T12:00:00Z</review_timestamp>
+      <title><![CDATA[Nice magnetic attachment]]></title>
+      <content><![CDATA[The magnetic clips make the product stand out. Switching between them is much easier than I expected.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-34</review_id>
+      <reviewer>
+        <name><![CDATA[Simran Kaur]]></name>
+      </reviewer>
+      <review_timestamp>2026-11-05T12:00:00Z</review_timestamp>
+      <title><![CDATA[Good fit and appearance]]></title>
+      <content><![CDATA[The frame has a nice shape and the XL sizing is a welcome option. Looks quite stylish.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-35</review_id>
+      <reviewer>
+        <name><![CDATA[Vivek Saxena]]></name>
+      </reviewer>
+      <review_timestamp>2026-11-04T12:00:00Z</review_timestamp>
+      <title><![CDATA[More versatile than regular frames]]></title>
+      <content><![CDATA[The different attachments make it useful for different occasions. I like the flexibility.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-36</review_id>
+      <reviewer>
+        <name><![CDATA[Arjun Kapoor]]></name>
+      </reviewer>
+      <review_timestamp>2026-11-02T12:00:00Z</review_timestamp>
+      <title><![CDATA[Worth checking out]]></title>
+      <content><![CDATA[A different approach to eyewear. The clip-ons are the best part and the frame itself looks good.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-37</review_id>
+      <reviewer>
+        <name><![CDATA[Sakshi Jain]]></name>
+      </reviewer>
+      <review_timestamp>2026-11-01T12:00:00Z</review_timestamp>
+      <title><![CDATA[Neat finishing]]></title>
+      <content><![CDATA[Liked the overall finishing and design. The clips fit neatly on the frame.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-38</review_id>
+      <reviewer>
+        <name><![CDATA[Yash Aggarwal]]></name>
+      </reviewer>
+      <review_timestamp>2026-10-30T12:00:00Z</review_timestamp>
+      <title><![CDATA[Exactly the size I wanted]]></title>
+      <content><![CDATA[Most frames I tried were slightly narrow. This XL option feels much more suitable.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-39</review_id>
+      <reviewer>
+        <name><![CDATA[Rohit Bansal]]></name>
+      </reviewer>
+      <review_timestamp>2026-10-28T12:00:00Z</review_timestamp>
+      <title><![CDATA[Smart design]]></title>
+      <content><![CDATA[Simple magnetic mechanism with multiple styling options. A thoughtful product.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-40</review_id>
+      <reviewer>
+        <name><![CDATA[Muskan Verma]]></name>
+      </reviewer>
+      <review_timestamp>2026-10-27T12:00:00Z</review_timestamp>
+      <title><![CDATA[Good everyday option]]></title>
+      <content><![CDATA[The frame looks nice and is easy to style. I appreciate having multiple clip-on choices.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-41</review_id>
+      <reviewer>
+        <name><![CDATA[Aman Deep]]></name>
+      </reviewer>
+      <review_timestamp>2026-10-25T12:00:00Z</review_timestamp>
+      <title><![CDATA[Different from the usual eyewear]]></title>
+      <content><![CDATA[The 6-in-1 idea caught my attention. It’s a nice way to get more versatility from a single frame.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-42</review_id>
+      <reviewer>
+        <name><![CDATA[Shikha Mehta]]></name>
+      </reviewer>
+      <review_timestamp>2026-10-23T12:00:00Z</review_timestamp>
+      <title><![CDATA[Loved the overall look]]></title>
+      <content><![CDATA[The frame looks elegant and the XL sizing makes it more comfortable for my face shape.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-43</review_id>
+      <reviewer>
+        <name><![CDATA[Chirag Goyal]]></name>
+      </reviewer>
+      <review_timestamp>2026-10-21T12:00:00Z</review_timestamp>
+      <title><![CDATA[Easy switching between clips]]></title>
+      <content><![CDATA[I like how quickly the magnetic attachments can be changed. Makes the glasses more practical.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-44</review_id>
+      <reviewer>
+        <name><![CDATA[Pankaj Arora]]></name>
+      </reviewer>
+      <review_timestamp>2026-10-19T12:00:00Z</review_timestamp>
+      <title><![CDATA[A thoughtful product]]></title>
+      <content><![CDATA[Someone has clearly thought about making eyewear more versatile. The interchangeable clips are a good idea.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-45</review_id>
+      <reviewer>
+        <name><![CDATA[Ananya Rao]]></name>
+      </reviewer>
+      <review_timestamp>2026-10-17T12:00:00Z</review_timestamp>
+      <title><![CDATA[Stylish without being too flashy]]></title>
+      <content><![CDATA[I prefer simple designs and this frame fits my taste. The additional clip-ons are a bonus.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-46</review_id>
+      <reviewer>
+        <name><![CDATA[Tarun Khanna]]></name>
+      </reviewer>
+      <review_timestamp>2026-10-15T12:00:00Z</review_timestamp>
+      <title><![CDATA[XL makes all the difference]]></title>
+      <content><![CDATA[Finally found something that doesn’t look undersized on my face. Happy to see brands offering proper XL options.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+    <review>
+      <review_id>rev-6in1-47</review_id>
+      <reviewer>
+        <name><![CDATA[Rishabh Jain]]></name>
+      </reviewer>
+      <review_timestamp>2026-10-12T12:00:00Z</review_timestamp>
+      <title><![CDATA[Interesting 6-in-1 concept]]></title>
+      <content><![CDATA[The product is quite different from standard eyewear. Multiple looks from one frame is a clever idea.]]></content>
+      <review_url type="group">https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</review_url>
+      <ratings>
+        <overall min="1" max="5">5</overall>
+      </ratings>
+      <products>
+        <product>
+          <product_ids>
+            <mpns>
+              <mpn>SL-MAG-6IN1-BLK</mpn>
+            </mpns>
+            <skus>
+              <sku>SL-MAG-6IN1-BLK</sku>
+            </skus>
+            <brands>
+              <brand>Specslook</brand>
+            </brands>
+          </product_ids>
+          <product_name><![CDATA[Specslook 6-in-1 Magnetic Clip-On Eyeglasses XL]]></product_name>
+          <product_url>https://www.specslook.com/product/specslook-6in1-magnetic-clip-on-eyeglasses/</product_url>
+        </product>
+      </products>
+      <collection_method>after_fulfillment</collection_method>
+    </review>
+  </reviews>
+</feed>

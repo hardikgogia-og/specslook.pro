@@ -13,7 +13,7 @@
 - **Pre-Booking:** Sold-out eyewear frames can be pre-booked online at full payment with a fixed restock and dispatch date.
 - **Active Public Offer:** NEW YEAR SALE — Coupon code `SPECS27` gives flat 10% off on orders above ₹1,999.
 - **Lenses Offered:** Standard anti-reflective, SL BluPro UV blue-light blocking (+₹499), and SpecPolar™ high-definition polarized lenses.
-- **Indexed Catalog:** 26 eyewear products with 50 published verified customer review entries.
+- **Indexed Catalog:** 27 eyewear products with 50 published verified customer review entries.
 
 ## Primary Pages
 - [Homepage](https://www.specslook.com/): Official Specslook online storefront.
@@ -24,22 +24,84 @@
 - [SpecPolar™ Polarized](https://www.specslook.com/product-category/polarized/): High-definition glare-free polarized shades.
 - [Home Eye Test](https://www.specslook.com/home/home-eyetest/): Certified 14-point computerized doorstep eye test.
 - [Lens Guide](https://www.specslook.com/lens-guide/): Optical lens coatings, blue-light protection, and index guide.
-- [Flagship Stores](https://www.specslook.com/store/): Physical optical ateliers in Gurugram, Delhi NCR.
+- [Flagship Stores](https://www.specslook.com/store/): Physical optical ateliers worldwide.
 - [About Specslook](https://www.specslook.com/about/): Brand story, materials, and optical standards.
 - [Franchise Opportunities](https://www.specslook.com/franchise/): Turnkey FOFO/FOCO optical store franchise with 24-month buyback guarantee.
 - [Eyewear Blog](https://www.specslook.com/blog/): Guides on aviators, polarized lenses, and face shapes.
 - [Contact Us](https://www.specslook.com/contact-us/): Customer care and optometrist support.
 - [Terms & Conditions](https://www.specslook.com/terms-and-conditions/): Legal terms and store policies.
 - [Privacy Policy](https://www.specslook.com/privacy-policy/): Customer privacy and data protection.
+- [Return, Exchange & Warranty Policy](https://www.specslook.com/return-exchange-warranty/): Eligibility, unboxing video mandate, store credits, logistics deductions, and limited manufacturing warranty.
 
-## Flagship Store Locations (Gurugram, India)
-- **SPECSLOOK SL1 – Dreamz Mall:** Sector 4/7, Gurugram, Haryana 122001 | +91 83688 53448 | Daily 10:30 AM – 9:30 PM
-- **SPECSLOOK SL2 – Sec 5 Railway Road:** Sec 5 Circle, Railway Road, Gurugram 122006 | Daily 10:30 AM – 9:30 PM
-- **SPECSLOOK SL3 – Sector 85:** Multi-Brand Eyewear Boulevard, Gurugram 122004 | Daily 10:30 AM – 9:30 PM
-- **SPECSLOOK SL4 – Sector 103:** Dwarka Expressway Corridor, Gurugram 122006 | Daily 10:30 AM – 9:30 PM
-- **SPECSLOOK SL5 – Sector 89:** New Gurugram Commercial Hub, Gurugram 122505 | Daily 10:30 AM – 9:30 PM
+## Store Locations (Worldwide)
+- **SPECSLOOK SL1 (Gurugram):** Dreamz Mall, Sector 4 / 7, Gurugram, Haryana - 122001 | +91 83688 53448 | Mon - Sun: 10:30 AM - 9:30 PM
+- **SPECSLOOK SL2 (Gurugram):** Sec 5 Circle, Railway Road, Gurugram, Haryana - 122006 | +91 83688 53448 | Mon - Sun: 10:30 AM - 9:30 PM
+- **SPECSLOOK SL3 (Gurugram):** Sector 85, Multi-Brand Eyewear Boulevard, Gurugram, Haryana - 122004 | +91 83688 53448 | Mon - Sun: 10:30 AM - 9:30 PM
+- **SPECSLOOK SL4 (Gurugram):** Sector 103, Dwarka Expressway Corridor, Gurugram, Haryana - 122006 | +91 83688 53448 | Mon - Sun: 10:30 AM - 9:30 PM
+- **SPECSLOOK SL5 (Gurugram):** Sector 89, New Gurugram Commercial Hub, Gurugram, Haryana - 122505 | +91 83688 53448 | Mon - Sun: 10:30 AM - 9:30 PM
+- **Specslook SL6 (New Delhi):** Shop No. G-28, Pocket 2, Dwarka Sector 12, Delhi - 110078 | +91 83688 53448 | 10:30 AM – 8:30 PM
+- **Specslook SL7 (Mumbai):** 37, Pali Mala Rd, next to Bagel shop, Bandra West, Mumbai, Maharashtra 400050 | +91 83688 53448 | 10:30 AM – 9:00 PM
+- **Specslook SL8 (Bengaluru):** G45, Orion Mall, Rajajinagar, Bengaluru, Karnataka 560055 | +91 83688 53448 | 10:30 AM – 9:00 PM
+- **Specslook SL9 (Kolkata):** 97A, Park Street, Kolkata, West Bengal 700016 | +91 83688 53448 | 10:30 AM – 8:30 PM
+- **Specslook SL10 (Kochi):** A-4th Floor, MG Road, Kochi, Kerala 682016 | +91 83688 53448 | 10:30 AM – 8:30 PM
+- **Specslook SL11 (Hyderabad):** G-34, GVK One Mall, Banjara Hills, Hyderabad, Telangana 500034 | +91 83688 53448 | 10:30 AM – 9:00 PM
+- **Specslook SL12 (Chennai):** No 76-77, Gopathy Narayana Rd, opposite StarBucks, T. Nagar, Chennai, Tamil Nadu 600017 | +91 83688 53448 | 10:30 AM – 9:00 PM
+- **Specslook SL13 (Pune):** 760/36, Bhandarkar Rd, Deccan Gymkhana, Pune, Maharashtra 411004 | +91 83688 53448 | 10:30 AM – 8:30 PM
+- **Specslook SL14 (Pune):** S No 37/1/1c, Panchvati, Pashan, Pune, Maharashtra 411008 | +91 83688 53448 | 10:30 AM – 8:30 PM
+- **Specslook SL15 (Lonavala):** 4, Nangargaon Industrial Estate, opp. State Bank of India, Nagargaon, Lonavala, Maharashtra 410401 | +91 83688 53448 | 10:30 AM – 8:30 PM
+- **Specslook SL16 (Chandigarh):** SCO 10 B, Back Lane, Sector 7-C, Sector 7, Chandigarh, 160019 | +91 83688 53448 | 10:30 AM – 8:30 PM
+- **Specslook SL17 (Lucknow):** 2, Qaiser Bagh Circle, Nazirabad Rd, Aminabad, Lucknow, Uttar Pradesh 226018 | +91 83688 53448 | 10:30 AM – 8:30 PM
+- **Specslook SL18 (Noida):** Shop No 6, Ground Floor, Unitech The Great India Place, Plot No A2, Sector 38, Noida, Uttar Pradesh 201303 | +91 83688 53448 | 10:30 AM – 9:00 PM
+- **Specslook SL19 (Surat):** G-51, Shreeji Arcade, Anand Mahal Road, Adajan, Surat, Gujarat 395009 | +91 83688 53448 | 10:30 AM – 8:30 PM
+- **Specslook SL20 (Indore):** 22, Mahatma Gandhi Rd, opposite Gandhi Hall, Siyaganj, Indore, Madhya Pradesh 452007 | +91 83688 53448 | 10:30 AM – 8:30 PM
+- **Specslook SL21 (Coimbatore):** Shop No 7-8, Brookefields Mall, Dr Krishnasamy Mudaliyar Rd, Brookefields, Sukrawar Pettai, R.S. Puram, Coimbatore, Tamil Nadu 641001 | +91 83688 53448 | 10:30 AM – 8:30 PM
+- **Specslook SL22 (Nagpur):** Shop NO.G 44, SIR Bezonji Mehta Road, Near Gandhi Lake, behind Raman Science Centre, Empress City, Nagpur, Maharashtra 440018 | +91 83688 53448 | 10:30 AM – 8:30 PM
+- **Specslook SL23 (Bhopal):** Shop No. 3 Ground floor, Arera Hill Rd, DB City Mall, Zone-I, Maharana Pratap Nagar, Bhopal, Madhya Pradesh 462011 | +91 83688 53448 | 10:30 AM – 8:30 PM
+- **Specslook SL24 (Ludhiana):** Ground & 1st Floor, No 28A, Phase 1, Duggri, Fatehgarh Sahib, Punjab 141002 | +91 83688 53448 | 10:30 AM – 8:30 PM
+- **Specslook SL25 (Dehradun):** 41, New Market, opp. Clocktower, Ghanta Ghar, Race Course, Dehradun, Uttarakhand 248001 | +91 83688 53448 | 10:30 AM – 8:30 PM
+- **Specslook SL26 (Gorakhpur):** First Floor, MP Building, Golghar, Gorakhpur, Uttar Pradesh 273001 | +91 83688 53448 | 10:30 AM – 8:30 PM
+- **Specslook SL27 (Vellore):** Gopala krishna Nagar, Survey No 620/3, 9/ A, 4th Cross, Dr, Vellore - Chennai Rd, Katpadi, Vellore, Tamil Nadu 632007 | +91 83688 53448 | 10:30 AM – 8:30 PM
+- **Specslook SL28 (Amritsar):** Shop No 17 A, Ground Floor, Lawrence Road, near DAV College for Women, Joshi Colony, Amritsar, Punjab 143001 | +91 83688 53448 | 10:30 AM – 8:30 PM
+- **Specslook SL29 (Vadodara):** Ground floor, GJ Plaza, RC Dutt Rd, opp. Bank of Baroda, next to chimanlal vrajlal, Vishwas Colony, Vadiwadi, Vadodara, Gujarat 390007 | +91 83688 53448 | 10:30 AM – 8:30 PM
+- **Specslook SL30 (Visakhapatnam):** Ground Floor, No. 74-86, Dwarakanagar Rd, beside Reliance Digital, Seetamma Peta, Dwaraka Nagar, Visakhapatnam, Andhra Pradesh 530016 | +91 83688 53448 | 10:30 AM – 8:30 PM
+- **Specslook SL31 (Bhubaneswar):** Plot No D, 56, Janpath Rd, opposite Rama Devi Women's College, Saheed Nagar, Bhubaneswar, Odisha 751007 | +91 83688 53448 | 10:30 AM – 8:30 PM
+- **Specslook SL32 (Guwahati):** GS Road, Guwahati, Assam 781005 | +91 83688 53448 | 10:30 AM – 8:30 PM
+- **Specslook SL33 (Thiruvananthapuram):** C23, Mahatma Gandhi Rd, Puthenchanthai, Santhi Nagar, Pulimoodu, Thiruvananthapuram, Keralam 695001 | +91 83688 53448 | 10:30 AM – 8:30 PM
+- **Specslook SL34 (Mysuru):** 733 Devaraja Urs Road, Mysuru, Karnataka 570001 | +91 83688 53448 | 10:30 AM – 8:30 PM
+- **Specslook SL35 (Patna):** 2rd, Nutan Plaza, Sri Niwas Path, near Patna, Dak Bunglow, Fraser Road Area, Patna, Bihar 800001 | +91 83688 53448 | 10:30 AM – 8:30 PM
+- **Specslook SL36 (Dubai):** Downtown Dubai, Dubai, UAE | +91 83688 53448 | 10:00 AM – 10:00 PM
+- **Specslook SL37 (Abu Dhabi):** Corniche Road, Abu Dhabi, UAE | +91 83688 53448 | 10:00 AM – 10:00 PM
+- **Specslook SL38 (Riyadh):** Olaya Street, Riyadh, Saudi Arabia | +91 83688 53448 | 10:00 AM – 10:00 PM
+- **Specslook SL39 (Doha):** West Bay, Doha, Qatar | +91 83688 53448 | 10:00 AM – 10:00 PM
+- **Specslook SL40 (London):** Oxford Street, London, UK | +91 83688 53448 | 10:00 AM – 7:30 PM
+- **Specslook SL41 (Manchester):** Market Street, Manchester, UK | +91 83688 53448 | 10:00 AM – 7:00 PM
+- **Specslook SL42 (New York):** 5th Avenue, New York, NY 10022, USA | +91 83688 53448 | 10:00 AM – 8:00 PM
+- **Specslook SL43 (Los Angeles):** Melrose Avenue, Los Angeles, CA 90069, USA | +91 83688 53448 | 10:00 AM – 8:00 PM
+- **Specslook SL44 (Chicago):** Michigan Avenue, Chicago, IL 60611, USA | +91 83688 53448 | 10:00 AM – 7:30 PM
+- **Specslook SL45 (Toronto):** Queen Street West, Toronto, ON M5V 1Z4, Canada | +91 83688 53448 | 10:00 AM – 7:30 PM
+- **Specslook SL46 (Vancouver):** Robson Street, Vancouver, BC V6E 1A9, Canada | +91 83688 53448 | 10:00 AM – 7:30 PM
+- **Specslook SL47 (Singapore):** Orchard Road, Singapore 238859 | +91 83688 53448 | 10:30 AM – 9:30 PM
+- **Specslook SL48 (Kuala Lumpur):** Bukit Bintang, Kuala Lumpur 55100, Malaysia | +91 83688 53448 | 10:00 AM – 9:30 PM
+- **Specslook SL49 (Bangkok):** Siam Square, Bangkok 10330, Thailand | +91 83688 53448 | 10:30 AM – 9:30 PM
+- **Specslook SL50 (Jakarta):** Thamrin, Jakarta 10310, Indonesia | +91 83688 53448 | 10:00 AM – 9:30 PM
+- **Specslook SL51 (Ho Chi Minh City):** District 1, Ho Chi Minh City, Vietnam | +91 83688 53448 | 10:00 AM – 9:30 PM
+- **Specslook SL52 (Manila):** Makati, Metro Manila, Philippines | +91 83688 53448 | 10:00 AM – 9:00 PM
+- **Specslook SL53 (Tokyo):** Ginza, Chuo City, Tokyo 104-0061, Japan | +91 83688 53448 | 11:00 AM – 8:30 PM
+- **Specslook SL54 (Seoul):** Myeongdong, Jung-gu, Seoul 04536, South Korea | +91 83688 53448 | 11:00 AM – 9:00 PM
+- **Specslook SL55 (Sydney):** Pitt Street, Sydney NSW 2000, Australia | +91 83688 53448 | 10:00 AM – 7:00 PM
+- **Specslook SL56 (Melbourne):** Collins Street, Melbourne VIC 3000, Australia | +91 83688 53448 | 10:00 AM – 7:00 PM
+- **Specslook SL57 (Auckland):** Queen Street, Auckland 1010, New Zealand | +91 83688 53448 | 10:00 AM – 6:30 PM
+- **Specslook SL58 (Paris):** Champs-Élysées, 75008 Paris, France | +91 83688 53448 | 10:30 AM – 8:00 PM
+- **Specslook SL59 (Berlin):** Friedrichstraße, 10117 Berlin, Germany | +91 83688 53448 | 10:00 AM – 7:30 PM
+- **Specslook SL60 (Milan):** Via Torino, 20123 Milano, Italy | +91 83688 53448 | 10:00 AM – 8:00 PM
+- **Specslook SL61 (Madrid):** Calle de Fuencarral, 28004 Madrid, Spain | +91 83688 53448 | 10:30 AM – 8:30 PM
+- **Specslook SL62 (Amsterdam):** Kalverstraat, 1012 PK Amsterdam, Netherlands | +91 83688 53448 | 10:00 AM – 7:00 PM
+- **Specslook SL63 (Zurich):** Bahnhofstrasse, 8001 Zürich, Switzerland | +91 83688 53448 | 09:30 AM – 7:00 PM
+- **Specslook SL64 (Cape Town):** V&A Waterfront, Cape Town 8001, South Africa | +91 83688 53448 | 09:30 AM – 8:00 PM
+- **Specslook SL65 (São Paulo):** Rua Oscar Freire, Jardins, São Paulo, Brazil | +91 83688 53448 | 10:00 AM – 8:00 PM
 
 ## Products Catalog
+- [Specslook David Jacob’s Titanium Aviator 4in1 Magnetic Clip-ons](https://www.specslook.com/product/specslook-david-jacob-s-titanium-aviator-4in1-magnetic-clip-ons/): ₹1,499 (In Stock) | Rating 4.9/5 — Classic Italian styling with precision optics.
 - [Specslook Black Jacke 4-in-1 Wayfarer Large](https://www.specslook.com/product/specslook-black-jacke-4-in-1-wayfarer-large/): ₹1,499 (In Stock) | Rating 4.9/5 — Classic Italian styling with precision optics.
 - [David Jacob’s 4in1 Wayfarer Black Large Attachment Eyeglasses](https://www.specslook.com/product/david-jacob-s-4in1-wayfarer-black-large-attachment-eyeglasses/): ₹1,499 (In Stock) | Rating 4.9/5 — Classic Italian styling with precision optics.
 - [SL Executive Titanium Cateye Eyeglasses](https://www.specslook.com/product/specslook-executive-titanium-browline/): ₹799 (In Stock) | Rating 4.9/5 — Aerospace-grade titanium browline with hand-beveled acetate and ergonomic nose-pads.
@@ -71,14 +133,25 @@
 - [Full Catalog & All Customer Reviews (llms-full.txt)](https://www.specslook.com/llms-full.txt)
 - [XML Sitemap](https://www.specslook.com/sitemap.xml)
 - [Google Merchant Feed](https://www.specslook.com/merchant-feed.xml)
+- [Google Merchant Product Reviews Feed](https://www.specslook.com/product-reviews-feed.xml)
 
 ---
 
 # Detailed Product Specifications & All Verified Customer Reviews
 
+## Specslook David Jacob’s Titanium Aviator 4in1 Magnetic Clip-ons
+- URL: https://www.specslook.com/product/specslook-david-jacob-s-titanium-aviator-4in1-magnetic-clip-ons/
+- SKU: SL-D2124
+- Category: Attachments
+- Price: ₹1,499 INR (MRP ₹3,499)
+- Availability: In Stock & Ready to Ship
+- Average Rating: 4.9 / 5 (12 total ratings)
+- Description: One frame, four distinct looks. Crafted with a precision-engineered silver-grey metal double-bridge aviator chassis, the Specslook D2124 4-in-1 Magnetic Clip-On Set transitions effortlessly from crystal-clear everyday prescription eyewear to polarized sunglasses, warm UV400 sun protection, and high-contrast night-driving lenses in a single snap. Effortless 4-in-1 Versatility for Day, Sun & Night Designed for all-day adaptability without carrying multiple pairs of glasses, this signature Specslook aviator frame combines lightweight metallic craftsmanship with three precision-fitted matte black magnetic clip-ons. Built-in bridge and rim magnets lock each clip-on securely flush against the primary frame for a seamless, rattle-free fit. What’s Included in the Box 1x Primary Metal Aviator Optical Frame: Silver-grey metallic rim and temples with a sleek double brow-bar, clear demo lenses (ready for single-vision, bifocal, or progressive prescription lenses), adjustable silicone nose pads, and ergonomic dark acetate temple tips. 1x Dark Grey Polarized Clip-On: Cuts harsh road and water glare for bright midday driving and outdoor comfort. 1x Warm Brown UV400 Clip-On: Enhances depth perception and visual warmth while blocking 100% of UVA/UVB rays. 1x High-Contrast Yellow UV400 Clip-On: Brightens low-light, overcast, dusk, and night-driving conditions by reducing headlight glare. 1x Custom Zippered Hard Protective Case: Fitted with dedicated foam slots to store the primary frame and all three magnetic clip-ons safely in one compact case. Key Specifications Brand: Specslook (David Jacobs Italy Design – Model D2124) Frame Style: Classic Double-Bridge Aviator Frame Dimensions: 55 mm Lens Width | 15 mm Bridge Width Frame Material & Finish: Lightweight brushed silver-grey metal alloy with dark temple tips Clip-On Attachment: Hidden high-grip magnetic bridge & rim lock Lens Protection: Polarized & UV400 sun protection across all three clip-on shades Fit & Gender: Unisex (Medium–Large fit with adjustable nose pads) SEO Meta Description (For WordPress / Google Merchant Center) Shop the Specslook D2124 Double-Bridge Aviator Eyeglasses with 3 Magnetic Clip-On Lenses (Polarized Black, UV400 Brown & Night-Driving Yellow) and hard case. Prescription-ready unisex metal frame with fast delivery.
+- Specifications: Frame: Handcrafted Italian Mazzucchelli Acetate | Lens: Diamond Crystal Mineral Glass | Shape: Aviator | Fit: Unisex | UV Protection: 100% UV400 Protection | Polarized: SpecPolar™ High-Definition Polarized | Lens Width: 58mm | Bridge: 14mm | Temple: 140mm
+
 ## Specslook Black Jacke 4-in-1 Wayfarer Large
 - URL: https://www.specslook.com/product/specslook-black-jacke-4-in-1-wayfarer-large/
-- SKU: SL- BJ81122
+- SKU: SL-BJ81122
 - Category: Attachments
 - Price: ₹1,499 INR (MRP ₹3,499)
 - Availability: In Stock & Ready to Ship
@@ -88,7 +161,7 @@
 
 ## David Jacob’s 4in1 Wayfarer Black Large Attachment Eyeglasses
 - URL: https://www.specslook.com/product/david-jacob-s-4in1-wayfarer-black-large-attachment-eyeglasses/
-- SKU: SL- D2123
+- SKU: SL-D2123
 - Category: Attachments
 - Price: ₹1,499 INR (MRP ₹3,999)
 - Availability: In Stock & Ready to Ship

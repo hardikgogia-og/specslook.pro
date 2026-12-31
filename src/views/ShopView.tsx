@@ -84,47 +84,49 @@ export const ShopView: React.FC = () => {
         }
 
         // Shape
-        if (selectedShape !== 'All' && p.specifications.frameShape !== selectedShape) return false;
+        if (selectedShape !== 'All' && p.specifications?.frameShape !== selectedShape) return false;
 
         // Gender
         if (selectedGender !== 'All') {
+          const pGender = p.specifications?.gender;
           if (selectedGender === 'Kids') {
-            if (p.specifications.gender !== 'Kids') return false;
+            if (pGender !== 'Kids') return false;
           } else if (selectedGender === 'Men') {
-            if (p.specifications.gender !== 'Men' && p.specifications.gender !== 'Unisex') return false;
+            if (pGender !== 'Men' && pGender !== 'Unisex') return false;
           } else if (selectedGender === 'Women') {
-            if (p.specifications.gender !== 'Women' && p.specifications.gender !== 'Unisex') return false;
+            if (pGender !== 'Women' && pGender !== 'Unisex') return false;
           } else if (selectedGender === 'Unisex') {
-            if (p.specifications.gender !== 'Unisex') return false;
+            if (pGender !== 'Unisex') return false;
           }
         }
 
         // Polarized
-        if (onlyPolarized && !p.specifications.isPolarized) return false;
+        if (onlyPolarized && !p.specifications?.isPolarized) return false;
 
         // Search query
         if (searchQuery.trim()) {
           const q = searchQuery.toLowerCase();
-          const matchName = p.name.toLowerCase().includes(q);
-          const matchDesc = p.description.toLowerCase().includes(q);
-          const matchShape = p.specifications.frameShape.toLowerCase().includes(q);
-          const matchCat = p.category.toLowerCase().includes(q);
-          const matchGender = p.specifications.gender?.toLowerCase().includes(q);
+          const matchName = (p.name || '').toLowerCase().includes(q);
+          const matchDesc = (p.description || '').toLowerCase().includes(q);
+          const matchShape = (p.specifications?.frameShape || '').toLowerCase().includes(q);
+          const matchCat = (p.category || '').toLowerCase().includes(q);
+          const matchGender = (p.specifications?.gender || '').toLowerCase().includes(q);
           if (!matchName && !matchDesc && !matchShape && !matchCat && !matchGender) return false;
         }
 
         // Price range
         if (priceRange !== 'All') {
           const [min, max] = priceRange.split('-').map(Number);
-          if (p.salePrice < min || p.salePrice > max) return false;
+          const pPrice = Number(p.salePrice) || 0;
+          if (pPrice < min || pPrice > max) return false;
         }
 
         return true;
       })
       .sort((a, b) => {
-        if (sortBy === 'price-low') return a.salePrice - b.salePrice;
-        if (sortBy === 'price-high') return b.salePrice - a.salePrice;
-        if (sortBy === 'rating') return b.rating - a.rating;
+        if (sortBy === 'price-low') return (Number(a.salePrice) || 0) - (Number(b.salePrice) || 0);
+        if (sortBy === 'price-high') return (Number(b.salePrice) || 0) - (Number(a.salePrice) || 0);
+        if (sortBy === 'rating') return (Number(b.rating) || 0) - (Number(a.rating) || 0);
         if (sortBy === 'newest') return (b.newArrival ? 1 : 0) - (a.newArrival ? 1 : 0);
         return 0; // default featured
       });

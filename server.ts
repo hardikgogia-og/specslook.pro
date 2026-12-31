@@ -67,18 +67,6 @@ app.use(compression({
   level: 6,
 }));
 
-// Apply long-term immutable caching ONLY to fingerprinted /assets/ bundles on successful 200 responses
-// (Never cache 404s or missing /uploads/ images globally for 1 year!)
-app.use((req: Request, res: Response, next: NextFunction) => {
-  const url = req.url.split('?')[0];
-  if (url.startsWith('/assets/') && !url.startsWith('/api')) {
-    res.on('finish', () => {
-      // Header already sent via static middleware; guard kept explicit below
-    });
-  }
-  next();
-});
-
 // Ensure public/uploads directory exists for system image uploads (safe on read-only environments like Vercel)
 const uploadsDir = path.join(process.cwd(), 'public', 'uploads');
 try {
@@ -152,7 +140,8 @@ function parseCookies(req: Request): Record<string, string> {
   return list;
 }
 
-// Prevent all client/proxy caching of dynamic API data so admin updates reflect instantly on all customer devices
+// Default API responses to no-store so dynamic mutations/admin updates never serve stale auth or mutations;
+// public read-only catalog endpoints override via setPublicApiCache below.
 app.use('/api', (req: Request, res: Response, next: NextFunction) => {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0');
   res.setHeader('Pragma', 'no-cache');
@@ -160,6 +149,13 @@ app.use('/api', (req: Request, res: Response, next: NextFunction) => {
   res.setHeader('Surrogate-Control', 'no-store');
   next();
 });
+
+function setPublicApiCache(res: Response, maxAgeSec: number = 60, swrSec: number = 300) {
+  res.removeHeader('Pragma');
+  res.removeHeader('Expires');
+  res.removeHeader('Surrogate-Control');
+  res.setHeader('Cache-Control', `public, max-age=${maxAgeSec}, stale-while-revalidate=${swrSec}`);
+}
 
 // Normalize URL in case serverless / proxy rewrites stripped the /api prefix or redirected through /api/index
 app.use((req: Request, res: Response, next: NextFunction) => {
@@ -595,7 +591,14 @@ app.use('/public/uploads', express.static(uploadsDir, { maxAge: '30d', immutable
 
 // Serve public static assets (stores, logos, icons, fonts)
 const publicDir = path.join(process.cwd(), 'public');
-app.use(express.static(publicDir, { maxAge: '7d' }));
+app.use(express.static(publicDir, {
+  maxAge: '7d',
+  setHeaders: (res, filePath) => {
+    if (filePath.endsWith('specslook_db.json') || filePath.endsWith('.html')) {
+      res.setHeader('Cache-Control', 'no-cache');
+    }
+  }
+}));
 app.use('/assets', express.static(path.join(publicDir, 'assets'), { maxAge: '30d', immutable: true }));
 
 // Fallback dynamic photo server for serverless or multi-folder deployments
@@ -1108,7 +1111,7 @@ app.get('/api/products', (req: Request, res: Response) => {
     sort: sort ? String(sort) : undefined
   });
 
-  res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
+  setPublicApiCache(res, 30, 120);
   return res.json(products);
 });
 
@@ -2895,7 +2898,7 @@ app.delete('/api/coupons/:id', requireAdminAuth, (req: Request, res: Response) =
 
 // Categories
 app.get('/api/categories', (req: Request, res: Response) => {
-  res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+  setPublicApiCache(res, 60, 300);
   return res.json(dbService.getCategories());
 });
 
@@ -2931,7 +2934,7 @@ app.delete('/api/categories/:id', requireAdminAuth, (req: Request, res: Response
 
 // Stores
 app.get('/api/stores', (req: Request, res: Response) => {
-  res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+  setPublicApiCache(res, 60, 300);
   return res.json(dbService.getStores());
 });
 
@@ -2954,7 +2957,7 @@ app.delete('/api/stores/:id', requireAdminAuth, (req: Request, res: Response) =>
 
 // Blogs
 app.get('/api/blogs', (req: Request, res: Response) => {
-  res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+  setPublicApiCache(res, 60, 300);
   return res.json(dbService.getBlogs());
 });
 
@@ -2986,6 +2989,7 @@ app.delete('/api/blogs/:id', requireAdminAuth, (req: Request, res: Response) => 
 
 // Banners
 app.get('/api/banners', (req: Request, res: Response) => {
+  setPublicApiCache(res, 60, 300);
   return res.json(dbService.getBanners());
 });
 
@@ -3376,7 +3380,14 @@ async function startServer() {
     }
   } else {
     const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
+    app.use('/assets', express.static(path.join(distPath, 'assets'), { maxAge: '365d', immutable: true }));
+    app.use(express.static(distPath, {
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith('.html') || filePath.endsWith('specslook_db.json')) {
+          res.setHeader('Cache-Control', 'no-cache');
+        }
+      }
+    }));
 
     // 1. Homepage Prerender Handler in production
     app.get('/', (req: Request, res: Response) => {
