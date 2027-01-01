@@ -1,6 +1,41 @@
 {
   "products": [
     {
+      "name": "Specslook David Jacob’s Medium Square 4-in-1 Magnetic Clip-On Eyeglasses – Gunmetal/Black",
+      "sku": "SL-D2451",
+      "category": "Attachments",
+      "price": 3499,
+      "salePrice": 1499,
+      "stock": 25,
+      "description": "<p><strong>Specslook David Jacob’s Medium Square 4-in-1 Magnetic Clip-On Eyeglasses – Gunmetal/Black</strong></p><p>Upgrade your everyday vision with the <strong>Specslook David Jacob’s Medium Square 4-in-1 Magnetic Clip-On Set</strong>—designed for seamless transitions between work, bright sunlight, and night driving. Featuring a lightweight gunmetal double-bridge frame with flexible spring hinges, it locks effortlessly onto three matte black magnetic clip-on lenses in seconds.</p><p><strong>What’s Included:</strong></p><ul><li><p><strong>1x Metal Optical Frame:</strong> Medium square double-bridge design in gunmetal with clear demo lenses (ready for prescription lenses), adjustable nose pads, and spring hinges for all-day comfort.</p></li><li><p><strong>1x Dark Grey Polarized Clip-On:</strong> Cuts harsh glare from roads, water, and reflective surfaces.</p></li><li><p><strong>1x Brown UV400 Clip-On:</strong> Blocks 100% of UVA/UVB rays while enhancing contrast and warmth.</p></li><li><p><strong>1x Night-Driving Yellow UV400 Clip-On:</strong> Reduces headlight glare and brightens low-light, dusk, and overcast vision.</p></li><li><p><strong>1x Zippered Hard Travel Case:</strong> Compact protective case with storage for the frame and all three clip-ons.   </p></li></ul><p><strong>Key Specifications:</strong></p><ul><li><p><strong>Brand:</strong> Specslook (David Jacob’s Design)</p></li><li><p><strong>Shape:</strong> Medium Square Double-Bridge</p></li><li><p><strong>Size:</strong> 54 mm Lens Width | 16 mm Bridge | 142 mm Total Frame Width</p></li><li><p><strong>Material:</strong> Lightweight Metal Alloy (Gunmetal with dark temple tips)</p></li><li><p><strong>Hinges:</strong> Flexible Spring Hinges</p></li><li><p><strong>Attachment:</strong> Hidden Magnetic Clip-On System</p></li><li><p><strong>Protection:</strong> Polarized &amp; UV400</p></li><li><p><strong>Fit:</strong> Unisex (Medium)</p></li></ul>",
+      "shortDescription": "Classic Italian styling with precision optics.",
+      "images": [
+        "https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=800&q=80"
+      ],
+      "specifications": {
+        "frameMaterial": "Handcrafted Italian Mazzucchelli Acetate",
+        "lensMaterial": "Diamond Crystal Mineral Glass",
+        "lensWidthMm": 58,
+        "bridgeMm": 14,
+        "templeLengthMm": 140,
+        "uvProtection": "100% UV400 Protection",
+        "isPolarized": true,
+        "frameShape": "Square",
+        "gender": "Unisex",
+        "weightGrams": 28
+      },
+      "slug": "specslook-david-jacob-s-medium-square-4-in-1-magnetic-clip-on-eyeglasses-gunmetal-black",
+      "brand": "SPECSLOOK LUXURY",
+      "rating": 4.9,
+      "reviewsCount": 12,
+      "featured": true,
+      "newArrival": true,
+      "bestSeller": false,
+      "createdAt": "2027-01-01T07:13:14.715Z",
+      "variants": [],
+      "id": "prod-1798787594715-lc5oq"
+    },
+    {
       "name": "Specslook David Jacob’s Titanium Aviator 4in1 Magnetic Clip-ons",
       "sku": "SL-D2124",
       "category": "Attachments",
@@ -1608,7 +1643,7 @@
         "Custom Prescription Lens Lab",
         "Complimentary Ultrasonic Cleaning"
       ],
-      "image": "/assets/stores/sl1_store.webp"
+      "image": "/assets/sl1_store-BMigeH9u.webp"
     },
     {
       "id": "store-sl2",
@@ -1624,7 +1659,7 @@
         "Zero-Power Blue Cut Testing Bar",
         "Same-Day Lens Dispensing"
       ],
-      "image": "/assets/stores/sl2_store.webp"
+      "image": "/assets/sl2_store-DXqZbg89.webp"
     },
     {
       "id": "store-sl3",
@@ -1640,7 +1675,7 @@
         "Polarized Glare Simulator",
         "VIP Doorstep Trial Service"
       ],
-      "image": "/assets/stores/sl3_store.webp"
+      "image": "/assets/sl3_store-DIORXQ3D.webp"
     },
     {
       "id": "store-sl4",
@@ -1656,7 +1691,7 @@
         "High-Index Ultra-Thin Lenses",
         "Contact Lens Solutions Bar"
       ],
-      "image": "/assets/stores/sl4_store.webp"
+      "image": "/assets/sl4_store-DJNQvpwO.webp"
     },
     {
       "id": "store-sl5",
@@ -1672,7 +1707,7 @@
         "Bespoke Laser Monogramming",
         "Valet Parking Available"
       ],
-      "image": "/assets/stores/sl5_store.webp"
+      "image": "/assets/sl5_store-BADe3qoZ.webp"
     },
     {
       "id": "sl-06",
