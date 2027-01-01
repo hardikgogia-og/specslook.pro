@@ -187,40 +187,12 @@
         "templeLengthMm": 145,
         "uvProtection": "100% UV400 Protection",
         "isPolarized": false,
-        "frameShape": "Round",
+        "frameShape": "Cat-Eye",
         "gender": "Women",
-        "weightGrams": 28
+        "weightGrams": 28,
+        "fit": "Standard"
       },
-      "variants": [
-        {
-          "id": "var-egm1-1",
-          "colorName": "Polished Black & Gunmetal",
-          "colorHex": "#1C1C1C",
-          "frameColor": "Gloss Black / Gunmetal",
-          "lensColor": "Clear Optical Demo",
-          "sku": "SL-EG-BRW-MEN01-BLK",
-          "stock": 16,
-          "size": "Standard (50mm)",
-          "images": [
-            "/uploads/prod-eye-men-01_img_1.jpg",
-            "/uploads/prod-eye-men-01_img_2.jpg",
-            "/uploads/prod-eye-men-01_img_3.jpg"
-          ]
-        },
-        {
-          "id": "var-egm1-2",
-          "colorName": "Vintage Tortoise & Gold",
-          "colorHex": "#6D4C41",
-          "frameColor": "Havana Tortoise / 18K Gold",
-          "lensColor": "Clear Optical Demo",
-          "sku": "SL-EG-BRW-MEN01-TRT",
-          "stock": 12,
-          "size": "Standard (50mm)",
-          "images": [
-            "/uploads/prod-eye-men-01_img_2.jpg"
-          ]
-        }
-      ],
+      "variants": [],
       "rating": 4.9,
       "reviewsCount": 84,
       "createdAt": "2026-09-13T15:32:17.489Z"
@@ -517,7 +489,7 @@
         "/uploads/prod-eye-wom-03_img_3.webp"
       ],
       "specifications": {
-        "frameMaterial": "Italian Mazzucchelli Acetate",
+        "frameMaterial": "Ultra-Light TR90",
         "lensMaterial": "Clear Optical Demo",
         "lensWidthMm": 50,
         "bridgeMm": 18,
@@ -527,24 +499,9 @@
         "frameShape": "Cat-Eye",
         "gender": "Women",
         "fit": "Standard",
-        "weightGrams": 28
+        "weightGrams": 18
       },
-      "variants": [
-        {
-          "id": "var-egw3-1",
-          "colorName": "Rich Amber Havana Tortoise",
-          "colorHex": "#8B4513",
-          "frameColor": "Amber Tortoise",
-          "lensColor": "Clear Optical Demo",
-          "sku": "SL-EG-GEO-WOM03-AMB",
-          "stock": 20,
-          "images": [
-            "/uploads/prod-eye-wom-03_img_1.webp",
-            "/uploads/prod-eye-wom-03_img_2.webp",
-            "/uploads/prod-eye-wom-03_img_3.webp"
-          ]
-        }
-      ],
+      "variants": [],
       "rating": 4.9,
       "reviewsCount": 39,
       "createdAt": "2026-09-13T15:32:17.489Z"
