@@ -187,9 +187,8 @@
         "templeLengthMm": 145,
         "uvProtection": "100% UV400 Protection",
         "isPolarized": false,
-        "frameShape": "Cat-Eye",
+        "frameShape": "Round",
         "gender": "Women",
-        "fit": "Standard",
         "weightGrams": 28
       },
       "variants": [
@@ -525,8 +524,9 @@
         "templeLengthMm": 140,
         "uvProtection": "100% UV400 Protection",
         "isPolarized": false,
-        "frameShape": "Round",
+        "frameShape": "Cat-Eye",
         "gender": "Women",
+        "fit": "Standard",
         "weightGrams": 28
       },
       "variants": [
