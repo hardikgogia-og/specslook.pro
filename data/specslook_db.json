@@ -411,42 +411,10 @@
         "isPolarized": false,
         "frameShape": "Square",
         "gender": "Women",
-        "weightGrams": 28
+        "weightGrams": 32,
+        "fit": "Standard"
       },
-      "variants": [
-        {
-          "id": "var-egw2-1",
-          "colorName": "Champagne Crystal",
-          "colorHex": "#F7E7CE",
-          "frameColor": "Transparent Champagne",
-          "lensColor": "Clear Optical Demo",
-          "sku": "SL-EG-RND-WOM02-CHM",
-          "stock": 15,
-          "images": [
-            "https://m.media-amazon.com/images/I/51NO-lJarVL._SX679_.jpg",
-            "https://m.media-amazon.com/images/I/51o5O0erw3L._SX679_.jpg",
-            "https://m.media-amazon.com/images/I/51k4DbGIwLL._SX679_.jpg",
-            "https://m.media-amazon.com/images/I/71Va8kJyvOL._SY741_.jpg",
-            "https://m.media-amazon.com/images/I/71+yFQc3XGL._SX679_.jpg"
-          ]
-        },
-        {
-          "id": "var-egw2-2",
-          "colorName": "Smoky Lavender Crystal",
-          "colorHex": "#E6E6FA",
-          "frameColor": "Lavender Crystal",
-          "lensColor": "Clear Optical Demo",
-          "sku": "SL-EG-RND-WOM02-LAV",
-          "stock": 10,
-          "images": [
-            "https://m.media-amazon.com/images/I/51NO-lJarVL._SX679_.jpg",
-            "https://m.media-amazon.com/images/I/51o5O0erw3L._SX679_.jpg",
-            "https://m.media-amazon.com/images/I/51k4DbGIwLL._SX679_.jpg",
-            "https://m.media-amazon.com/images/I/71Va8kJyvOL._SY741_.jpg",
-            "https://m.media-amazon.com/images/I/71+yFQc3XGL._SX679_.jpg"
-          ]
-        }
-      ],
+      "variants": [],
       "rating": 4.8,
       "reviewsCount": 51,
       "createdAt": "2026-09-13T15:32:17.489Z"
@@ -522,41 +490,10 @@
         "isPolarized": false,
         "frameShape": "Cat-Eye",
         "gender": "Kids",
-        "fit": "Standard",
-        "weightGrams": 28
+        "weightGrams": 28,
+        "fit": "Standard"
       },
-      "variants": [
-        {
-          "id": "var-egk1-1",
-          "colorName": "Royal Navy & Cyan Blue",
-          "colorHex": "#0077B6",
-          "frameColor": "Navy Blue / Cyan",
-          "lensColor": "Clear Optical Demo",
-          "sku": "SL-EG-KID-FLX01-BLU",
-          "stock": 22,
-          "images": [
-            "https://d1311wbk6unapo.cloudfront.net/NushopCatalogue/tr:f-webp,w-1200,fo-auto/65ce2fa2ec4b6fd4e34e16d0/cat_img/Peter_Jones_I_Hip_Hop_Kids_Collection_I_Matte_Finished_I_Computer_Gaming_Glasses_I_For_Girls_I_Age_Group_6_12__1008RD__C0NAHV16QA_2025-07-17_2.jpg",
-            "https://d1311wbk6unapo.cloudfront.net/NushopCatalogue/tr:f-webp,w-1200,fo-auto/65ce2fa2ec4b6fd4e34e16d0/cat_img/Peter_Jones_I_Hip_Hop_Kids_Collection_I_Matte_Finished_I_Computer_Gaming_Glasses_I_For_Girls_I_Age_Group_6_12__1008RD__AEQ3VJNQB5_2025-07-17_1.jpg",
-            "https://d1311wbk6unapo.cloudfront.net/NushopCatalogue/tr:f-webp,w-1200,fo-auto/65ce2fa2ec4b6fd4e34e16d0/cat_img/Peter_Jones_I_Hip_Hop_Kids_Collection_I_Matte_Finished_I_Computer_Gaming_Glasses_I_For_Girls_I_Age_Group_6_12__1008RD__8OTA7KJ5F1_2025-07-17_3.jpg",
-            "https://d1311wbk6unapo.cloudfront.net/NushopCatalogue/tr:f-webp,w-1200,fo-auto/65ce2fa2ec4b6fd4e34e16d0/cat_img/Peter_Jones_I_Hip_Hop_Kids_Collection_I_Matte_Finished_I_Computer_Gaming_Glasses_I_For_Girls_I_Age_Group_6_12__1008RD__F7ZJVYKHOG_2025-07-17_4.jpg"
-          ]
-        },
-        {
-          "id": "var-egk1-2",
-          "colorName": "Candy Pink & Purple",
-          "colorHex": "#E056FD",
-          "frameColor": "Pink / Violet",
-          "lensColor": "Clear Optical Demo",
-          "sku": "SL-EG-KID-FLX01-PNK",
-          "stock": 18,
-          "images": [
-            "https://d1311wbk6unapo.cloudfront.net/NushopCatalogue/tr:f-webp,w-1200,fo-auto/65ce2fa2ec4b6fd4e34e16d0/cat_img/Peter_Jones_I_Hip_Hop_Kids_Collection_I_Matte_Finished_I_Computer_Gaming_Glasses_I_For_Girls_I_Age_Group_6_12__1008RD__C0NAHV16QA_2025-07-17_2.jpg",
-            "https://d1311wbk6unapo.cloudfront.net/NushopCatalogue/tr:f-webp,w-1200,fo-auto/65ce2fa2ec4b6fd4e34e16d0/cat_img/Peter_Jones_I_Hip_Hop_Kids_Collection_I_Matte_Finished_I_Computer_Gaming_Glasses_I_For_Girls_I_Age_Group_6_12__1008RD__AEQ3VJNQB5_2025-07-17_1.jpg",
-            "https://d1311wbk6unapo.cloudfront.net/NushopCatalogue/tr:f-webp,w-1200,fo-auto/65ce2fa2ec4b6fd4e34e16d0/cat_img/Peter_Jones_I_Hip_Hop_Kids_Collection_I_Matte_Finished_I_Computer_Gaming_Glasses_I_For_Girls_I_Age_Group_6_12__1008RD__8OTA7KJ5F1_2025-07-17_3.jpg",
-            "https://d1311wbk6unapo.cloudfront.net/NushopCatalogue/tr:f-webp,w-1200,fo-auto/65ce2fa2ec4b6fd4e34e16d0/cat_img/Peter_Jones_I_Hip_Hop_Kids_Collection_I_Matte_Finished_I_Computer_Gaming_Glasses_I_For_Girls_I_Age_Group_6_12__1008RD__F7ZJVYKHOG_2025-07-17_4.jpg"
-          ]
-        }
-      ],
+      "variants": [],
       "rating": 4.9,
       "reviewsCount": 78,
       "createdAt": "2026-09-13T15:32:17.489Z"
