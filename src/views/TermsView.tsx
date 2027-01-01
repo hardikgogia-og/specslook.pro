@@ -174,7 +174,7 @@ export const TermsView: React.FC = () => {
           </h2>
           <div className="space-y-3 text-sm text-neutral-600">
             <p>
-              <strong>Easy Returns &amp; Eligibility:</strong> Customers may initiate an Easy Return or exchange request for eligible non-custom items within 7 days of delivery. To qualify, the product must be completely unused, unworn, unaltered, and returned in its original hardshell case accompanied by the microfibre cleaning cloth, original tags, and invoice. Custom prescription lenses, clearance/promotional items, and products showing signs of wear or missing accessories are ineligible.
+              <strong>Easy Returns &amp; Eligibility:</strong> Customers may initiate an Easy Return or exchange request for eligible non-custom items within 7 days of delivery. To qualify, the product must be tried on indoors only without damage, lens scratches, or manual bending, and returned in its original hardshell case accompanied by the microfibre cleaning cloth, original tags, and invoice. Standard coupon codes (such as SPECS27) and regular site discounts remain fully eligible for returns and exchanges. Custom prescription lenses, items explicitly tagged &ldquo;Clearance / Final Sale&rdquo; on the product page, and products showing signs of wear or missing accessories are ineligible.
             </p>
             <p>
               <strong>Limited Warranty (Manufacturing Defects Only — Up to 1 Year):</strong> Specslook provides a limited warranty covering <strong>only verified manufacturing defects for up to 1 year depending on the specific product</strong> (actual warranty duration and coverage vary by frame model and category). <strong>Physical damage is strictly not covered</strong> under this warranty—including accidental drops, breakage, bending, crushing, frame warping from heat, deep lens scratches, chemical/perfume/sweat corrosion, improper handling, unauthorized third-party repairs, or normal wear and tear.
@@ -183,7 +183,7 @@ export const TermsView: React.FC = () => {
               <strong>Final Decision &amp; Specslook Team Discretion:</strong> All return, exchange, refund, and warranty requests undergo thorough physical quality inspection by the <strong>Specslook team</strong>. The <strong>final and binding decision</strong> on eligibility, defect classification, return acceptance, or replacement rests solely with the Specslook team. If any issue, usage mark, physical damage, missing component, or policy discrepancy is found during evaluation—or if Specslook determines the item does not meet return or warranty conditions—<strong>Specslook reserves the absolute right to reject the return or warranty claim at its sole discretion, and Specslook shall bear no liability, obligation, claim, or issues whatsoever in the event a return or warranty request is rejected.</strong>
             </p>
             <p>
-              <strong>Refund Processing:</strong> Refunds apply solely to return requests approved after physical inspection and final clearance by the Specslook team, and are credited back to the original payment source within 5 to 7 banking days. For full rules on 360&deg; unboxing videos, store credits, logistics deductions, and exclusions, read our dedicated{' '}
+              <strong>Refund Processing:</strong> Refunds apply to return requests approved after physical inspection and clearance by the Specslook team, carry <strong>&#8377;0 return or restocking charges</strong>, and are credited back to the original payment source within 5 to 7 banking days (or as optional store credit if preferred). For full rules on 360&deg; unboxing videos, eligibility, and warranty exclusions, read our dedicated{' '}
               <button onClick={() => navigateTo('return-policy')} className="text-red-600 underline font-semibold hover:text-red-700">
                 Return, Exchange &amp; Warranty Policy
               </button>.
@@ -199,6 +199,9 @@ export const TermsView: React.FC = () => {
           </h2>
           <p className="text-sm">
             All brand trademarks, logos, optical frame designs, product photography, editorial journal text, and software code on specslook.com are the exclusive intellectual property of Specslook. Unauthorized reproduction, scraping, or commercial exploitation is strictly prohibited under the Copyright Act, 1957 and Trademarks Act, 1999.
+          </p>
+          <p className="text-sm text-neutral-600">
+            <strong>Payment Disputes &amp; Chargebacks:</strong> In the event of an unwarranted payment chargeback or bank dispute raised while an order is in transit, in lens crafting, or without completing Specslook&apos;s standard support and QC verification process, Specslook reserves the right to submit complete order records, prescription confirmations, courier delivery proofs, and QC inspection documentation to the relevant payment processor and authorities to resolve the dispute.
           </p>
           <p className="text-sm">
             These Terms shall be governed by, construed, and enforced in accordance with the substantive laws of the Republic of India. Any legal dispute, controversy, or claim arising out of or relating to these Terms or orders placed on this platform shall be subject to the exclusive jurisdiction of the competent courts in <strong>Gurugram, Haryana, India</strong>.

@@ -21,6 +21,7 @@ import { HeroBannerSlider } from '../components/HeroBannerSlider.tsx';
 import { ProductSlider } from '../components/ProductSlider.tsx';
 import { StoreLocatorForm } from '../components/StoreLocatorForm.tsx';
 import { YouTubeFacade } from '../components/YouTubeFacade.tsx';
+import { FactoryDirectSection } from '../components/FactoryDirectSection.tsx';
 
 // AI-Generated Category Backgrounds (Matching Characters Looking Left - High-performance WebP)
 import eyeglassManImg from '../assets/images/man_glasses_1789719136120.webp';
@@ -581,6 +582,9 @@ export const HomeView: React.FC = () => {
           />
         </div>
       )}
+
+      {/* FACTORY-DIRECT CRAFTSMANSHIP & TRANSPARENT PRICING */}
+      <FactoryDirectSection variant="full" />
 
       {/* SPECSLOOK SECURE CHECKOUT PROMISE BANNER */}
       <section className="relative bg-neutral-950 text-white py-14 border-y border-neutral-800 overflow-hidden">

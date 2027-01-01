@@ -252,6 +252,7 @@ export interface ProductSpecification {
   isPolarized: boolean;
   frameShape: 'Aviator' | 'Wayfarer' | 'Clubmaster' | 'Round' | 'Square' | 'Hexagonal' | 'Cat-Eye' | 'Oval' | 'Geometric' | 'Rectangular';
   gender: 'Men' | 'Women' | 'Kids' | 'Unisex';
+  fit?: 'Small' | 'Medium' | 'Standard' | 'Wide' | 'Extra Wide' | 'Oversized' | string;
   weightGrams?: number;
 }
 
@@ -302,9 +303,11 @@ export interface Review {
   id: string;
   productId: string;
   customerName: string;
+  city?: string;
   rating: number;
   title: string;
   comment: string;
+  photos?: string[];
   verifiedPurchase: boolean;
   createdAt: string;
 }

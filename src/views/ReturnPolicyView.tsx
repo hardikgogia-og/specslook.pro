@@ -240,7 +240,7 @@ export const ReturnPolicyView: React.FC = () => {
                         <div>
                           <div className="text-xs font-black uppercase tracking-wider">Return</div>
                           <div className={`text-[10px] ${requestType === 'Return' ? 'text-neutral-300' : 'text-neutral-500'}`}>
-                            Refund / Store Credit
+                            Refund to Original Source
                           </div>
                         </div>
                       </button>
@@ -350,11 +350,11 @@ export const ReturnPolicyView: React.FC = () => {
               Final &amp; Binding Authority of the Specslook QC Team
             </p>
             <p className="leading-relaxed">
-              Every return, exchange, cancellation, store credit, or warranty request is strictly conditional upon physical Quality Control (QC) inspection by the <strong>Specslook inspection team</strong> at our Gurugram facility. The <strong>final and binding decision</strong> on eligibility, product condition, defect classification, deduction amounts, or rejection rests solely with Specslook. If any usage trace, micro-scratch, adjustment mark, physical damage, missing accessory, or policy discrepancy is found, <strong>Specslook reserves the absolute right to reject the request at its sole discretion and shall bear zero liability, obligation, or financial responsibility whatsoever</strong>.
+              Every return, exchange, cancellation, or warranty request is subject to physical Quality Control (QC) inspection by the <strong>Specslook inspection team</strong> at our Gurugram facility. The <strong>final decision</strong> on eligibility, product condition, and defect classification rests with Specslook. If any usage trace, micro-scratch, adjustment mark, physical damage, missing accessory, or policy discrepancy is found, Specslook reserves the right to reject the request.
             </p>
           </div>
           <p className="text-sm text-neutral-600">
-            Any rejected item will be shipped back to the customer solely upon advance payment of two-way courier &amp; handling charges. Rejected parcels left unclaimed for more than <strong>15 calendar days</strong> from notification shall be forfeited and disposed of by Specslook with zero liability or compensation.
+            Approved returns and exchanges carry <strong>&#8377;0 return, pickup, or restocking charges</strong>. Rejected parcels returned to the customer will be notified prior to dispatch; unclaimed rejected parcels left for more than <strong>15 calendar days</strong> from notification may be disposed of by Specslook.
           </p>
         </section>
 
@@ -365,14 +365,17 @@ export const ReturnPolicyView: React.FC = () => {
             <span>Return Window, Pristine Condition &amp; Final-Sale Exclusions</span>
           </h2>
           <p className="text-sm">
-            Subject to strict compliance with every condition below, customers may submit a return or exchange request for <strong>eligible non-custom, non-discounted items</strong> within <strong>7 calendar days</strong> from the recorded courier delivery timestamp (or within <strong>48 hours</strong> for transit damage / wrong item claims):
+            Subject to strict compliance with every condition below, customers may submit a return or exchange request for <strong>eligible non-custom, non-clearance items</strong> within <strong>7 calendar days</strong> from the recorded courier delivery timestamp (or within <strong>48 hours</strong> for transit damage / wrong item claims):
           </p>
           <ul className="list-disc pl-5 space-y-2 text-sm text-neutral-600">
             <li>
-              <strong>100% Factory-Fresh Condition:</strong> Frames must be completely unused, unworn, unwashed, and unaltered (zero temple adjustment, zero nose-pad alteration, and free of sweat, makeup, skin oil, or hairline scratches).
+              <strong>Clean Try-On Condition:</strong> Frames must be <strong>tried on indoors only without damage, lens scratches, or manual bending</strong> (zero temple adjustment, zero nose-pad alteration, and free of sweat, makeup, or skin oil).
             </li>
             <li>
               <strong>Complete Original Packaging:</strong> All factory tags, temple protective sleeves, tamper seals, original hardshell case, unopened microfiber cloth, magnetic clip-on attachments (all pieces intact), warranty insert, and original tax invoice must accompany the returned unit. Missing any single item automatically voids return eligibility.
+            </li>
+            <li>
+              <strong>Standard Coupons &amp; Site Discounts Eligible:</strong> Orders placed with standard coupon codes (including <strong>SPECS27</strong>) and regular site-wide discounts are <strong>fully eligible for returns and exchanges</strong>, subject to the standard conditions above.
             </li>
           </ul>
           <div className="p-4 bg-red-50/70 border border-red-200 rounded-xs space-y-2">
@@ -382,7 +385,7 @@ export const ReturnPolicyView: React.FC = () => {
             </h3>
             <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-neutral-700">
               <li><strong>All Prescription &amp; Custom Optical Lenses:</strong> Single Vision, Anti-Glare, Blue-Light Cut, Bifocal, Freeform Progressive, High-Index, Photochromic, or custom-tinted lenses fitted to customer power or frame.</li>
-              <li><strong>Discounted, Clearance &amp; Promotional Orders:</strong> Any product purchased during flash sales, clearance drops, festive deals, BOGO offers, or with coupon/promo codes or complimentary gift items.</li>
+              <li><strong>Items Tagged &ldquo;Clearance / Final Sale&rdquo;:</strong> Final Sale exclusions apply strictly to products explicitly tagged <strong>&ldquo;Clearance / Final Sale&rdquo;</strong> on the product page. Regular site discounts and standard coupon codes (such as <strong>SPECS27</strong>) remain eligible for returns and exchanges.</li>
               <li><strong>Pre-Booked &amp; Special Allocation Orders:</strong> Custom restock pre-bookings or specially sourced frame finishes.</li>
               <li><strong>Accessories &amp; Care Products:</strong> Standalone magnetic clip-on attachments, cases, cleaning sprays, cloths, chains, and nose pads.</li>
               <li><strong>Second-Time / Exchanged Orders:</strong> Any item previously exchanged or issued under warranty replacement is strictly final sale.</li>
@@ -406,18 +409,18 @@ export const ReturnPolicyView: React.FC = () => {
           </ul>
         </section>
 
-        {/* Section 4: Exchanges, Store Credit & Logistics Deductions */}
+        {/* Section 4: Exchanges, Refunds & Zero Return Charges */}
         <section className="space-y-4 text-neutral-700 leading-relaxed border-t border-neutral-100 pt-8">
           <h2 className="text-xl sm:text-2xl font-black text-neutral-950 uppercase tracking-tight flex items-center gap-2.5">
             <span className="text-red-600 text-sm font-mono">04.</span>
-            <span>Exchanges, Store Credit &amp; Mandatory Logistics Deductions</span>
+            <span>Exchanges, Refunds &amp; Zero Return Charges</span>
           </h2>
           <div className="space-y-3 text-sm text-neutral-600">
             <p>
-              <strong>Store Credit / Exchange First Policy:</strong> Approved returns of eligible non-custom products are settled as <strong>Specslook Store Credit (Exchange Voucher)</strong> valid for <strong>90 days</strong> on specslook.com, or a <strong>one-time exchange</strong> for an alternate frame of equal or higher value (price difference payable upfront by customer; no partial cash refund if a lower-priced frame is chosen). Direct monetary refunds are issued strictly at Specslook management&apos;s sole exception discretion.
+              <strong>Refunds to Original Payment Source (or Optional Exchange / Store Credit):</strong> Upon passing QC inspection, approved returns of eligible non-custom products are eligible for a <strong>full refund directly back to your original payment source</strong> (UPI, card, net banking, or wallet), a <strong>one-time exchange</strong> for an alternate frame, or <strong>Specslook Store Credit</strong> if you prefer. Refunds are never restricted solely to store credit.
             </p>
             <p>
-              <strong>Non-Refundable Shipping, Handling &amp; Processing Deductions:</strong> Forward shipping, reverse pickup logistics, protective packaging, Cash-on-Delivery (COD) convenience fees, and payment-gateway charges are strictly non-refundable. For every customer-initiated return, exchange, or RTO (Return-to-Origin), a flat logistics &amp; restocking recovery fee of <strong>&#8377;199 to &#8377;350 per unit (or actual two-way courier charges, whichever is higher)</strong> will be deducted from any approved store credit/refund or must be paid prior to replacement dispatch.
+              <strong>&#8377;0 Return, Pickup &amp; Restocking Charges:</strong> Specslook charges <strong>&#8377;0 (zero fees)</strong> for approved returns and exchanges. There are <strong>no restocking fees, no handling fees, no reverse-pickup charges, and no deductions</strong> on eligible approved returns.
             </p>
             <p>
               <strong>Single Exchange Cap:</strong> Each order is eligible for a maximum of <strong>one (1) exchange</strong>. No repeat exchanges or returns are permitted on replacement units.
@@ -436,7 +439,7 @@ export const ReturnPolicyView: React.FC = () => {
               <strong>Pre-Processing Window Only:</strong> Cancellation requests are accepted strictly before optical lab lens allocation or warehouse packing begins. Once a prescription lens enters edging/surfacing or a frame shipment is packed/manifested with our courier partner, <strong>cancellation is strictly prohibited</strong> and no refund applies.
             </p>
             <p>
-              <strong>Doorstep Refusal / Undeliverable RTO:</strong> If a customer refuses delivery at the doorstep, provides an incorrect address/contact number, or fails to accept delivery after courier attempts, Specslook reserves the right to deduct full forward + reverse logistics, packaging, and restocking charges before issuing any remaining balance strictly as Store Credit, and may permanently disable COD eligibility on the customer&apos;s account.
+              <strong>Doorstep Refusal / Undeliverable RTO:</strong> For undeliverable or refused prepaid shipments that return to our warehouse intact, any eligible refund is processed back to your <strong>original payment source with &#8377;0 return or restocking charges</strong> (or as optional Store Credit upon customer request). Repeated delivery refusals may result in disabling COD eligibility on the customer&apos;s account.
             </p>
           </div>
         </section>
@@ -476,7 +479,7 @@ export const ReturnPolicyView: React.FC = () => {
             </div>
           </div>
           <p className="text-sm text-neutral-600">
-            <strong>Warranty Shipping &amp; Sole Remedy:</strong> To initiate a warranty inspection, the customer must ship the frame safely at their <strong>own courier cost and transit risk</strong> along with the original tax invoice to our Gurugram QC facility. Upon Specslook QC verification, our sole and exclusive obligation is limited to <strong>repairing the frame or issuing a one-time equivalent replacement / pro-rated store credit</strong> at Specslook&apos;s sole option (identical color/discontinued SKU not guaranteed; zero cash refunds). Any warranty service is strictly <strong>one-time per order</strong> and does not extend or restart the original warranty period.
+            <strong>Warranty Service &amp; Remedy:</strong> To initiate a warranty inspection, contact our QC desk with your original tax invoice and photos/video of the issue. Approved manufacturing-defect claims carry <strong>&#8377;0 processing charges</strong> and are resolved through repair, one-time equivalent replacement, refund to the original payment source, or optional store credit if preferred (identical color/discontinued SKU not guaranteed). Any warranty service is limited to <strong>one-time per order</strong> and does not extend or restart the original warranty period.
           </p>
         </section>
 
@@ -491,21 +494,18 @@ export const ReturnPolicyView: React.FC = () => {
           </p>
         </section>
 
-        {/* Section 8: Refund Timelines, Chargebacks & Jurisdiction */}
+        {/* Section 8: Refund Timelines & Governing Law */}
         <section className="space-y-4 text-neutral-700 leading-relaxed border-t border-neutral-100 pt-8">
           <h2 className="text-xl sm:text-2xl font-black text-neutral-950 uppercase tracking-tight flex items-center gap-2.5">
             <span className="text-red-600 text-sm font-mono">08.</span>
-            <span>Settlement Timelines, Chargebacks &amp; Exclusive Jurisdiction</span>
+            <span>Settlement Timelines &amp; Governing Law</span>
           </h2>
           <div className="space-y-3 text-sm text-neutral-600">
             <p className="flex items-start gap-2">
               <Clock className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
               <span>
-                <strong>Settlement Timelines:</strong> Approved Specslook Store Credits are issued within 48 business hours of physical QC clearance. Exceptionally approved bank/UPI refunds are processed strictly to the original payment instrument within <strong>7 to 10 banking days</strong> after QC clearance, net of all applicable logistics, packaging, lens, and processing deductions.
+                <strong>Settlement Timelines:</strong> Approved refunds are processed directly back to your <strong>original payment source within 5 to 7 business days</strong> after physical QC clearance, with <strong>&#8377;0 return or restocking deductions</strong>. If you choose Specslook Store Credit instead, it is issued within 48 business hours of QC clearance.
               </span>
-            </p>
-            <p>
-              <strong>Chargeback &amp; Payment Dispute Safeguard:</strong> Initiating an unwarranted payment chargeback or bank dispute while an order is in transit, in lens crafting, or without completing Specslook&apos;s physical QC process automatically voids all warranties, credits, and support privileges. Specslook reserves the right to present complete order logs, prescription confirmations, courier delivery proofs, and QC inspection records to payment processors and legal authorities to contest unauthorized chargebacks and recover costs.
             </p>
             <p>
               <strong>Governing Law &amp; Jurisdiction:</strong> This policy is governed exclusively by the laws of the Republic of India, and any dispute, claim, or legal proceeding shall fall under the <strong>exclusive jurisdiction of the competent courts in Gurugram, Haryana, India</strong>. Specslook reserves the right to amend this policy at any time without prior notice.

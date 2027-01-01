@@ -1071,6 +1071,20 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   };
 
+  // Resolve max purchasable inventory (null means unlimited for active Pre-Book items)
+  const getMaxPurchasableStock = (prod: Product, variant?: ProductVariant, isPreBookItem?: boolean): number | null => {
+    const liveProd = products.find(p => p.id === prod.id || (prod.slug && p.slug === prod.slug)) || prod;
+    const restockInfo = getProductRestockInfo(liveProd);
+    if (isPreBookItem || restockInfo.isPreBook) return null;
+    if (variant) {
+      const liveVariant = liveProd.variants?.find(v => v.id === variant.id) || variant;
+      const vStock = Number(liveVariant.stock);
+      if (Number.isFinite(vStock)) return Math.max(0, vStock);
+    }
+    const pStock = Number(liveProd.stock);
+    return Number.isFinite(pStock) ? Math.max(0, pStock) : 0;
+  };
+
   // Cart operations
   const addToCart = (
     product: Product,
@@ -1081,6 +1095,36 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     nearAdd?: { odAdd: string; osAdd: string },
     prescription?: PrescriptionPower
   ) => {
+    const safeRequestedQty = Math.max(1, Math.floor(Number(quantity) || 1));
+    const maxStock = getMaxPurchasableStock(product, variant);
+    const variantId = variant?.id;
+    const alreadyInCartQty = cart.reduce((sum, item) => {
+      if (item.productId === product.id && item.variantId === variantId) {
+        return sum + Math.max(0, Number(item.quantity) || 0);
+      }
+      return sum;
+    }, 0);
+
+    if (maxStock !== null) {
+      if (maxStock <= 0) {
+        showToast(`Sorry, ${product.name} is currently out of stock.`, 'error');
+        return;
+      }
+      const remaining = maxStock - alreadyInCartQty;
+      if (remaining <= 0) {
+        showToast(
+          `Only ${maxStock} ${maxStock === 1 ? 'unit' : 'units'} of ${product.name} available in stock — already in your bag.`,
+          'info'
+        );
+        setIsCartOpen(true);
+        return;
+      }
+    }
+
+    const allowedQty = maxStock === null
+      ? safeRequestedQty
+      : Math.min(safeRequestedQty, Math.max(0, maxStock - alreadyInCartQty));
+
     let lensType = 'Classic Mineral Lens';
     let lensAddon: LensAddon | undefined = explicitLensAddon;
 
@@ -1116,7 +1160,18 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const rxKey = cleanPrescription ? JSON.stringify(cleanPrescription) : '';
 
     setCart(prev => {
-      const variantId = variant?.id;
+      // Re-check live limit inside functional state updater so rapid double-clicks cannot exceed inventory
+      const currentTotalForKey = prev.reduce((sum, item) => {
+        if (item.productId === product.id && item.variantId === variantId) {
+          return sum + Math.max(0, Number(item.quantity) || 0);
+        }
+        return sum;
+      }, 0);
+      const qtyToAdd = maxStock === null
+        ? allowedQty
+        : Math.min(allowedQty, Math.max(0, maxStock - currentTotalForKey));
+      if (qtyToAdd <= 0) return prev;
+
       const lensAddonId = finalAddon.id || 'none';
       const existingIdx = prev.findIndex(
         item =>
@@ -1130,7 +1185,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       if (existingIdx > -1) {
         const next = [...prev];
-        next[existingIdx].quantity += quantity;
+        next[existingIdx] = {
+          ...next[existingIdx],
+          quantity: next[existingIdx].quantity + qtyToAdd
+        };
         return next;
       }
 
@@ -1143,7 +1201,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           product,
           variantId,
           variant,
-          quantity,
+          quantity: qtyToAdd,
           selectedLensType: lensType,
           lensAddon: finalAddon,
           ...(cleanNearAdd ? { nearAdd: cleanNearAdd } : {}),
@@ -1160,36 +1218,69 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     });
 
     const addedRestockInfo = getProductRestockInfo(product);
-    showToast(
-      addedRestockInfo.isPreBook
-        ? `Added ${product.name} to bag (Pre-Book • Dispatches ${addedRestockInfo.restockLabel})`
-        : `Added ${product.name} to bag`
-    );
+    if (maxStock !== null && allowedQty < safeRequestedQty) {
+      showToast(
+        `Only ${maxStock} ${maxStock === 1 ? 'unit' : 'units'} available in stock. Added ${allowedQty} to your bag.`,
+        'info'
+      );
+    } else {
+      showToast(
+        addedRestockInfo.isPreBook
+          ? `Added ${product.name} to bag (Pre-Book • Dispatches ${addedRestockInfo.restockLabel})`
+          : `Added ${product.name} to bag`
+      );
+    }
     setIsCartOpen(true);
 
     try {
-      trackAddToCart(product, quantity, variant, finalAddon);
+      trackAddToCart(product, allowedQty, variant, finalAddon);
     } catch (err) {
       console.warn('trackAddToCart error:', err);
     }
   };
 
   const updateCartQuantity = (productId: string, variantId: string | undefined, qty: number, lensAddonId?: string) => {
-    if (qty <= 0) {
+    const safeQty = Math.floor(Number(qty) || 0);
+    if (safeQty <= 0) {
       removeFromCart(productId, variantId, lensAddonId);
       return;
     }
 
-    setCart(prev =>
-      prev.map(item => {
+    let cappedNotice: string | null = null;
+    setCart(prev => {
+      const targetIdx = prev.findIndex(item => {
         const matchesProduct = item.productId === productId && item.variantId === variantId;
         const matchesLens = !lensAddonId || (item.lensAddon?.id || 'none') === lensAddonId;
-        if (matchesProduct && matchesLens) {
-          return { ...item, quantity: qty };
+        return matchesProduct && matchesLens;
+      });
+      if (targetIdx === -1) return prev;
+
+      const targetItem = prev[targetIdx];
+      const maxStock = getMaxPurchasableStock(targetItem.product, targetItem.variant, targetItem.isPreBook);
+      let nextQty = safeQty;
+
+      if (maxStock !== null) {
+        const otherLinesQty = prev.reduce((sum, item, idx) => {
+          if (idx === targetIdx) return sum;
+          if (item.productId === productId && item.variantId === variantId) {
+            return sum + Math.max(0, Number(item.quantity) || 0);
+          }
+          return sum;
+        }, 0);
+        const maxForThisLine = Math.max(0, maxStock - otherLinesQty);
+        if (safeQty > maxForThisLine) {
+          nextQty = maxForThisLine;
+          cappedNotice = `Only ${maxStock} ${maxStock === 1 ? 'unit' : 'units'} available in stock for ${targetItem.product.name}.`;
         }
-        return item;
-      })
-    );
+      }
+
+      if (nextQty <= 0) return prev;
+      return prev.map((item, idx) => (idx === targetIdx ? { ...item, quantity: nextQty } : item));
+    });
+
+    if (cappedNotice) {
+      showToast(cappedNotice, 'info');
+    }
   };
 
   const removeFromCart = (productId: string, variantId?: string, lensAddonId?: string) => {

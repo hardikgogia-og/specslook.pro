@@ -532,3 +532,111 @@ export async function uploadImageToGitHubDirect(params: {
   }
 }
 
+/**
+ * Directly commits updated product reviews (and optionally updated products array for rating/count sync)
+ * to both data/specslook_db.json and public/data/specslook_db.json in GitHub.
+ */
+export async function syncReviewsToGitHubDirect(params: {
+  reviews: Review[];
+  products?: Product[];
+  commitMessage?: string;
+  token?: string;
+  repo?: string;
+}): Promise<{ success: boolean; sha?: string; message?: string }> {
+  const creds = getStoredGitHubCredentials();
+  const activeToken = params.token
+    ? params.token.replace(/^(bearer|token)\s+/i, '').trim()
+    : creds?.token;
+  const activeRepo = params.repo || creds?.repo;
+
+  if (!activeToken || !activeRepo) {
+    return { success: false, message: 'No GitHub credentials configured' };
+  }
+
+  const parsed = parseGitHubRepo(activeRepo);
+  if (!parsed) {
+    throw new Error(`Invalid repository path: "${activeRepo}". Expected format: "owner/repo".`);
+  }
+
+  const { owner, repo } = parsed;
+  const headers = {
+    Authorization: `Bearer ${activeToken}`,
+    Accept: 'application/vnd.github.v3+json',
+    'Content-Type': 'application/json'
+  };
+
+  const fileUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${FILE_PATH}`;
+  let currentSha: string | undefined;
+  let currentSchema: Partial<DatabaseSchema> = {};
+
+  const getRes = await fetch(fileUrl, { method: 'GET', headers });
+  if (getRes.status === 200) {
+    const fileData = await getRes.json();
+    currentSha = fileData.sha;
+    if (fileData.content) {
+      try {
+        currentSchema = JSON.parse(base64ToUtf8(fileData.content));
+      } catch (e) {
+        console.warn('[GitHub Git Service] Could not decode existing schema:', e);
+      }
+    }
+  } else if (getRes.status !== 404) {
+    const errJson = await getRes.json().catch(() => ({}));
+    throw new Error(`GitHub API error (${getRes.status}): ${errJson.message || 'Could not read specslook_db.json'}`);
+  }
+
+  const updatedSchema: DatabaseSchema = {
+    ...currentSchema,
+    products: params.products || currentSchema.products || [],
+    reviews: params.reviews
+  };
+
+  const base64Content = utf8ToBase64(JSON.stringify(updatedSchema, null, 2));
+  const putRes = await fetch(fileUrl, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      message: params.commitMessage || 'chore(reviews): Update product reviews via Specslook Admin',
+      content: base64Content,
+      ...(currentSha ? { sha: currentSha } : {})
+    })
+  });
+
+  if (!putRes.ok) {
+    const putErr = await putRes.json().catch(() => ({}));
+    throw new Error(`GitHub review sync failed (HTTP ${putRes.status}): ${putErr.message || 'Check PAT permissions'}`);
+  }
+
+  const putData = await putRes.json().catch(() => ({}));
+  const newSha = putData?.content?.sha || putData?.commit?.sha || currentSha;
+
+  // Also sync public/data/specslook_db.json immediately for live Vercel deployments
+  try {
+    const publicFileUrl = `https://api.github.com/repos/${owner}/${repo}/contents/public/data/specslook_db.json`;
+    let publicSha: string | undefined;
+    const pubGetRes = await fetch(publicFileUrl, { method: 'GET', headers });
+    if (pubGetRes.status === 200) {
+      const pubData = await pubGetRes.json();
+      publicSha = pubData.sha;
+    }
+    await fetch(publicFileUrl, {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({
+        message: 'chore(public-db): sync reviews in public/data/specslook_db.json',
+        content: base64Content,
+        ...(publicSha ? { sha: publicSha } : {})
+      })
+    });
+  } catch (pubErr) {
+    console.warn('[GitHub Git Service] public/data/specslook_db.json review sync note:', pubErr);
+  }
+
+  return {
+    success: true,
+    sha: newSha,
+    message: `Reviews committed to GitHub ${owner}/${repo} (SHA: ${newSha?.substring(0, 7)})`
+  };
+}
+
+

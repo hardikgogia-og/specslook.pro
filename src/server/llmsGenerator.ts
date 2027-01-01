@@ -78,7 +78,7 @@ export function generateLlmsTxt(products: Product[], allReviews: Review[] = []):
     `- [Contact Us](${SITE_DOMAIN}/contact-us/): Customer care and optometrist support.`,
     `- [Terms & Conditions](${SITE_DOMAIN}/terms-and-conditions/): Legal terms and store policies.`,
     `- [Privacy Policy](${SITE_DOMAIN}/privacy-policy/): Customer privacy and data protection.`,
-    `- [Return, Exchange & Warranty Policy](${SITE_DOMAIN}/return-exchange-warranty/): Eligibility, unboxing video mandate, store credits, logistics deductions, and limited manufacturing warranty.`,
+    `- [Return, Exchange & Warranty Policy](${SITE_DOMAIN}/return-exchange-warranty/): Eligibility, unboxing video mandate, zero return charges, refunds to original payment source (or optional store credit), and limited manufacturing warranty.`,
     '',
     '## Store Locations (Worldwide)',
     ...dbService.getStores().map(s =>

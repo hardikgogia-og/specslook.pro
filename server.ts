@@ -3069,23 +3069,47 @@ function refreshReviewFeedsInBackground() {
   }
 }
 
-app.get('/api/reviews', (_req: Request, res: Response) => {
+function sanitizeReviewPhotos(raw: unknown): string[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const cleaned = raw
+    .map(v => String(v || '').trim())
+    .filter(v => v && (v.startsWith('/') || /^https?:\/\//i.test(v)))
+    .slice(0, 6);
+  return cleaned;
+}
+
+app.get('/api/reviews', (req: Request, res: Response) => {
+  const productId = typeof req.query.productId === 'string' ? req.query.productId.trim() : '';
+  if (productId) {
+    return res.json(dbService.getProductReviews(productId));
+  }
   return res.json(dbService.getAllReviews());
 });
 
+app.get('/api/products/:id/reviews', (req: Request, res: Response) => {
+  return res.json(dbService.getProductReviews(req.params.id));
+});
+
 app.post('/api/products/:id/reviews', (req: Request, res: Response) => {
-  const { customerName, rating, title, comment } = req.body;
+  const { customerName, city, rating, title, comment, photos, createdAt, verifiedPurchase, skipRecalc } = req.body || {};
   if (!customerName || !rating || !comment) {
     return res.status(400).json({ error: 'Customer name, rating, and comment are required' });
   }
-  const review = dbService.addReview({
-    productId: req.params.id,
-    customerName: String(customerName).trim(),
-    rating: Math.min(5, Math.max(1, Number(rating) || 5)),
-    title: String(title || 'Verified Experience').trim(),
-    comment: String(comment).trim(),
-    verifiedPurchase: true
-  });
+  const cleanPhotos = sanitizeReviewPhotos(photos);
+  const review = dbService.addReview(
+    {
+      productId: req.params.id,
+      customerName: String(customerName).trim(),
+      ...(city !== undefined && String(city).trim() ? { city: String(city).trim().slice(0, 80) } : {}),
+      rating: Math.min(5, Math.max(1, Number(rating) || 5)),
+      title: String(title || 'Verified Experience').trim(),
+      comment: String(comment).trim(),
+      ...(cleanPhotos && cleanPhotos.length > 0 ? { photos: cleanPhotos } : {}),
+      ...(createdAt && /^\d{4}-\d{2}-\d{2}$/.test(String(createdAt).trim()) ? { createdAt: String(createdAt).trim() } : {}),
+      verifiedPurchase: verifiedPurchase !== undefined ? Boolean(verifiedPurchase) : true
+    },
+    { skipRecalc: Boolean(skipRecalc) }
+  );
   refreshReviewFeedsInBackground();
   const prod = dbService.getProductByIdOrSlug(review.productId);
   syncProductReviewToMerchantApi(review, prod).catch(() => {});
@@ -3093,14 +3117,22 @@ app.post('/api/products/:id/reviews', (req: Request, res: Response) => {
 });
 
 app.put('/api/reviews/:id', requireAdminAuth, (req: Request, res: Response) => {
-  const { customerName, rating, title, comment, verifiedPurchase } = req.body || {};
-  const updated = dbService.updateReview(req.params.id, {
-    ...(customerName !== undefined ? { customerName: String(customerName).trim() } : {}),
-    ...(rating !== undefined ? { rating: Number(rating) } : {}),
-    ...(title !== undefined ? { title: String(title).trim() } : {}),
-    ...(comment !== undefined ? { comment: String(comment).trim() } : {}),
-    ...(verifiedPurchase !== undefined ? { verifiedPurchase: Boolean(verifiedPurchase) } : {})
-  });
+  const { customerName, city, rating, title, comment, verifiedPurchase, createdAt, photos, skipRecalc } = req.body || {};
+  const cleanPhotos = photos !== undefined ? sanitizeReviewPhotos(photos) || [] : undefined;
+  const updated = dbService.updateReview(
+    req.params.id,
+    {
+      ...(customerName !== undefined ? { customerName: String(customerName).trim() } : {}),
+      ...(city !== undefined ? { city: String(city).trim().slice(0, 80) } : {}),
+      ...(rating !== undefined ? { rating: Number(rating) } : {}),
+      ...(title !== undefined ? { title: String(title).trim() } : {}),
+      ...(comment !== undefined ? { comment: String(comment).trim() } : {}),
+      ...(verifiedPurchase !== undefined ? { verifiedPurchase: Boolean(verifiedPurchase) } : {}),
+      ...(createdAt !== undefined && /^\d{4}-\d{2}-\d{2}$/.test(String(createdAt).trim()) ? { createdAt: String(createdAt).trim() } : {}),
+      ...(cleanPhotos !== undefined ? { photos: cleanPhotos } : {})
+    },
+    { skipRecalc: Boolean(skipRecalc) }
+  );
   if (!updated) return res.status(404).json({ error: 'Review not found' });
   refreshReviewFeedsInBackground();
   const prod = dbService.getProductByIdOrSlug(updated.productId);
@@ -3109,7 +3141,8 @@ app.put('/api/reviews/:id', requireAdminAuth, (req: Request, res: Response) => {
 });
 
 app.delete('/api/reviews/:id', requireAdminAuth, (req: Request, res: Response) => {
-  const deleted = dbService.deleteReview(req.params.id);
+  const skipRecalc = req.query.skipRecalc === 'true' || req.body?.skipRecalc === true;
+  const deleted = dbService.deleteReview(req.params.id, { skipRecalc });
   if (!deleted) return res.status(404).json({ error: 'Review not found' });
   refreshReviewFeedsInBackground();
   deleteProductReviewFromMerchantApi(deleted.id).catch(() => {});

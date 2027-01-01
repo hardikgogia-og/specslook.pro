@@ -2820,7 +2820,13 @@ class DatabaseService {
   }
 
   public getProductReviews(productId: string): Review[] {
-    return this.getAllReviews().filter(r => r.productId === productId);
+    const matchedProd = this.getProductByIdOrSlug(productId);
+    const ids = new Set<string>([productId]);
+    if (matchedProd) {
+      ids.add(matchedProd.id);
+      if (matchedProd.slug) ids.add(matchedProd.slug);
+    }
+    return this.getAllReviews().filter(r => ids.has(r.productId));
   }
 
   private recalculateProductRating(productId: string): void {
@@ -2836,44 +2842,83 @@ class DatabaseService {
     }
   }
 
-  public addReview(reviewData: Omit<Review, 'id' | 'createdAt'>): Review {
+  public addReview(
+    reviewData: Omit<Review, 'id' | 'createdAt'> & { createdAt?: string },
+    options?: { skipRecalc?: boolean }
+  ): Review {
     if (!Array.isArray(this.data.reviews)) {
       this.data.reviews = [];
     }
     const matchedProd = this.getProductByIdOrSlug(reviewData.productId);
     const normalizedProductId = matchedProd ? matchedProd.id : reviewData.productId;
+    const rawDate = String(reviewData.createdAt || '').trim();
+    const validDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate)
+      ? rawDate
+      : new Date().toISOString().split('T')[0];
+    const cleanPhotos = Array.isArray(reviewData.photos)
+      ? reviewData.photos.map(u => String(u || '').trim()).filter(Boolean).slice(0, 6)
+      : undefined;
     const newRev: Review = {
       ...reviewData,
       productId: normalizedProductId,
-      id: `rev-${Date.now().toString(36)}`,
-      createdAt: new Date().toISOString().split('T')[0]
+      city: reviewData.city ? String(reviewData.city).trim() : undefined,
+      photos: cleanPhotos && cleanPhotos.length > 0 ? cleanPhotos : undefined,
+      id: `rev-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+      createdAt: validDate
     };
     this.data.reviews.unshift(newRev);
-    this.recalculateProductRating(normalizedProductId);
+    if (!options?.skipRecalc) {
+      this.recalculateProductRating(normalizedProductId);
+    }
     this.saveData();
     return newRev;
   }
 
-  public updateReview(id: string, updates: Partial<Pick<Review, 'customerName' | 'rating' | 'title' | 'comment' | 'verifiedPurchase'>>): Review | null {
+  public updateReview(
+    id: string,
+    updates: Partial<Pick<Review, 'customerName' | 'city' | 'rating' | 'title' | 'comment' | 'photos' | 'verifiedPurchase' | 'createdAt'>>,
+    options?: { skipRecalc?: boolean }
+  ): Review | null {
     const reviews = this.getAllReviews();
     const idx = reviews.findIndex(r => r.id === id);
     if (idx === -1) return null;
-    reviews[idx] = {
+    const next: Review = {
       ...reviews[idx],
       ...updates,
       ...(updates.rating !== undefined ? { rating: Math.min(5, Math.max(1, Number(updates.rating) || 5)) } : {})
     };
-    this.recalculateProductRating(reviews[idx].productId);
+    if (updates.city !== undefined) {
+      const c = String(updates.city || '').trim();
+      next.city = c || undefined;
+    }
+    if (updates.createdAt !== undefined) {
+      const d = String(updates.createdAt || '').trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+        next.createdAt = d;
+      }
+    }
+    if (updates.photos !== undefined) {
+      const cleanPhotos = Array.isArray(updates.photos)
+        ? updates.photos.map(u => String(u || '').trim()).filter(Boolean).slice(0, 6)
+        : [];
+      next.photos = cleanPhotos.length > 0 ? cleanPhotos : undefined;
+    }
+    reviews[idx] = next;
+    if (!options?.skipRecalc) {
+      this.recalculateProductRating(reviews[idx].productId);
+    }
     this.saveData();
     return reviews[idx];
   }
 
-  public deleteReview(id: string): Review | null {
+  public deleteReview(id: string, options?: { skipRecalc?: boolean }): Review | null {
     const reviews = this.getAllReviews();
     const idx = reviews.findIndex(r => r.id === id);
     if (idx === -1) return null;
     const [removed] = reviews.splice(idx, 1);
-    this.recalculateProductRating(removed.productId);
+    if (!options?.skipRecalc) {
+      this.recalculateProductRating(removed.productId);
+    }
     this.saveData();
     return removed;
   }

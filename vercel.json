@@ -219,6 +219,14 @@
       "destination": "/api/upload?productId=:id"
     },
     {
+      "source": "/api/reviews/(.*)",
+      "destination": "/api/store-data"
+    },
+    {
+      "source": "/api/reviews",
+      "destination": "/api/store-data"
+    },
+    {
       "source": "/api/products/(.*)",
       "destination": "/api/store-data"
     },

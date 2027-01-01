@@ -1053,7 +1053,7 @@ export function renderStaticPageHtml(
         <h3 class="font-bold text-neutral-900 text-base">2. Limited Warranty (Manufacturing Defects Only &mdash; Up to 1 Year)</h3>
         <p>Every Specslook frame carries a limited warranty covering only manufacturing defects for up to 1 year depending on the product. Physical damage is not covered under any circumstances (including accidental drops, breakage, bending, crushing, lens scratches, misuse, or wear and tear).</p>
         <h3 class="font-bold text-neutral-900 text-base">3. Easy Returns &amp; Final Team Decision</h3>
-        <p>Eligible unused non-custom items may be requested for Easy Returns within 7 days of delivery in pristine original packaging. All return and warranty requests undergo physical inspection, and the final decision rests solely with the Specslook team. Specslook reserves the absolute right to reject any return or claim if any issue or policy non-compliance is identified, with zero liability or issues arising from rejection.</p>
+        <p>Eligible non-custom items tried on indoors only without damage, lens scratches, or manual bending may be requested for Easy Returns within 7 days of delivery in original packaging. Standard coupon codes (such as SPECS27) and regular site discounts are fully eligible. All return and warranty requests undergo physical inspection by the Specslook team.</p>
       </div>
     `;
   } else if (pageKey === 'privacy') {
@@ -1072,20 +1072,20 @@ export function renderStaticPageHtml(
     `;
   } else if (pageKey === 'return-policy') {
     title = 'Return, Exchange & Warranty Policy | Specslook';
-    description = 'Official Specslook Return, Exchange, Cancellation, Store Credit & Limited Manufacturing Warranty Policy governing all eyewear orders in India.';
+    description = 'Official Specslook Return, Exchange, Cancellation & Limited Manufacturing Warranty Policy with ₹0 return charges and refunds to your original payment source.';
     canonicalPath = '/return-exchange-warranty/';
     h1 = 'Specslook Return, Exchange & Warranty Policy';
     content = `
       <div class="prose prose-neutral max-w-none text-sm text-neutral-700 space-y-4">
-        <p>All return, exchange, cancellation, store credit, and warranty claims at Specslook are strictly subject to physical Quality Control (QC) inspection and the final, binding decision of the Specslook team.</p>
+        <p>All return, exchange, cancellation, and warranty claims at Specslook are subject to physical Quality Control (QC) inspection and the final decision of the Specslook team.</p>
         <h3 class="font-bold text-neutral-900 text-base">1. Non-Returnable Items &amp; Eligibility Window</h3>
-        <p>Eligible unused, unaltered, non-custom frames with intact tags, hardshell case, cloth, magnetic clips, and invoice may be requested within 7 days of delivery. Custom prescription lenses (single vision, bifocal, progressive, blue-light, tinted), clearance/coupon orders, pre-bookings, and accessories are strictly final sale and non-refundable.</p>
+        <p>Eligible non-custom frames tried on indoors only without damage, lens scratches, or manual bending, with intact tags, hardshell case, cloth, magnetic clips, and invoice, may be requested within 7 days of delivery. Standard coupon codes (such as SPECS27) and regular site discounts are fully eligible for returns and exchanges. Custom prescription lenses (single vision, bifocal, progressive, blue-light, tinted), items explicitly tagged &ldquo;Clearance / Final Sale&rdquo; on the product page, pre-bookings, and accessories are final sale and non-refundable.</p>
         <h3 class="font-bold text-neutral-900 text-base">2. Mandatory 360&deg; Uncut Unboxing Video</h3>
         <p>Transit damage, wrong-item, or missing-accessory claims require an unedited, continuous single-take unboxing video submitted within 48 hours of delivery showing the intact shipping label and security tape prior to opening.</p>
-        <h3 class="font-bold text-neutral-900 text-base">3. Store Credit, Exchanges &amp; Deductions</h3>
-        <p>Approved returns are settled primarily via Specslook Store Credit or one-time exchange, subject to mandatory two-way shipping, packaging, COD, and payment gateway deductions (minimum &#8377;199&ndash;&#8377;350 per unit).</p>
+        <h3 class="font-bold text-neutral-900 text-base">3. Refunds, Exchanges &amp; &#8377;0 Return Charges</h3>
+        <p>Approved returns carry &#8377;0 return, pickup, or restocking charges and are refunded directly back to the original payment source within 5&ndash;7 business days (or settled via one-time exchange or optional Specslook Store Credit if preferred).</p>
         <h3 class="font-bold text-neutral-900 text-base">4. Limited Manufacturing Warranty (Up to 1 Year)</h3>
-        <p>Covers verified factory manufacturing defects only depending on SKU. Physical damage, drops, bends, lens scratches, heat/chemical corrosion, third-party repairs, and normal wear are strictly excluded. Specslook bears zero liability for rejected requests.</p>
+        <p>Covers verified factory manufacturing defects only depending on SKU. Physical damage, drops, bends, lens scratches, heat/chemical corrosion, third-party repairs, and normal wear are strictly excluded.</p>
       </div>
     `;
   } else if (pageKey === 'blog-aviator') {

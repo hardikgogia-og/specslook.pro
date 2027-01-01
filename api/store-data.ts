@@ -688,6 +688,80 @@ export default async function handler(req: any, res: any) {
     return sendJson(res, 200, Array.from(mergedMap.values()));
   }
 
+  // 6.5 REVIEWS (GET list / filtered by productId, POST/PUT/DELETE fallback for Vercel serverless)
+  if (urlPath.includes('/reviews')) {
+    const allReviews: any[] = Array.isArray(db?.reviews) ? db.reviews : [];
+    const prodMatch = fullUrl.match(/\/products\/([^/?#]+)\/reviews/i);
+    if (req.method === 'GET') {
+      let queryProdId = prodMatch ? decodeURIComponent(prodMatch[1]).trim() : '';
+      if (!queryProdId) {
+        const qIdx = fullUrl.indexOf('?');
+        if (qIdx >= 0) {
+          const sp = new URLSearchParams(fullUrl.slice(qIdx + 1));
+          queryProdId = (sp.get('productId') || '').trim();
+        }
+      }
+      if (queryProdId) {
+        const productsList: any[] = Array.isArray(db?.products) ? db.products : [];
+        const matchedProd = productsList.find(
+          (p: any) => p.id === queryProdId || p.slug === queryProdId
+        );
+        const idSet = new Set<string>([queryProdId]);
+        if (matchedProd) {
+          if (matchedProd.id) idSet.add(matchedProd.id);
+          if (matchedProd.slug) idSet.add(matchedProd.slug);
+        }
+        return sendJson(res, 200, allReviews.filter((r: any) => idSet.has(r.productId)));
+      }
+      return sendJson(res, 200, allReviews);
+    }
+
+    if (req.method === 'POST' && prodMatch) {
+      const body = await parseBody(req);
+      const customerName = String(body?.customerName || '').trim();
+      const comment = String(body?.comment || '').trim();
+      const rating = Math.min(5, Math.max(1, Number(body?.rating) || 5));
+      if (!customerName || !comment) {
+        return sendJson(res, 400, { error: 'Customer name, rating, and comment are required' });
+      }
+      const cleanPhotos = Array.isArray(body?.photos)
+        ? body.photos.map((v: any) => String(v || '').trim()).filter((v: string) => v && (v.startsWith('/') || /^https?:\/\//i.test(v))).slice(0, 6)
+        : undefined;
+      const rawDate = String(body?.createdAt || '').trim();
+      const createdAt = /^\d{4}-\d{2}-\d{2}$/.test(rawDate)
+        ? rawDate
+        : new Date().toISOString().split('T')[0];
+      const review = {
+        id: `rev-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+        productId: decodeURIComponent(prodMatch[1]).trim(),
+        customerName,
+        ...(body?.city ? { city: String(body.city).trim().slice(0, 80) } : {}),
+        rating,
+        title: String(body?.title || 'Verified Experience').trim(),
+        comment,
+        ...(cleanPhotos && cleanPhotos.length > 0 ? { photos: cleanPhotos } : {}),
+        verifiedPurchase: body?.verifiedPurchase !== undefined ? Boolean(body.verifiedPurchase) : true,
+        createdAt
+      };
+      return sendJson(res, 201, review);
+    }
+
+    if ((req.method === 'PUT' || req.method === 'DELETE') && !verifyAdminRequest(req)) {
+      return sendJson(res, 401, { error: 'Administrator authentication required to manage reviews.' });
+    }
+
+    if (req.method === 'PUT') {
+      const idMatch = fullUrl.match(/\/reviews\/([^/?#]+)/i);
+      const body = await parseBody(req);
+      return sendJson(res, 200, { ...body, id: idMatch ? decodeURIComponent(idMatch[1]) : body?.id, success: true });
+    }
+
+    if (req.method === 'DELETE') {
+      const idMatch = fullUrl.match(/\/reviews\/([^/?#]+)/i);
+      return sendJson(res, 200, { success: true, deletedId: idMatch ? decodeURIComponent(idMatch[1]) : '' });
+    }
+  }
+
   // 7. PRODUCTS (DEFAULT)
   return sendJson(res, 200, db?.products || []);
 }

@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
 import { StoreLocatorForm } from '../components/StoreLocatorForm.tsx';
+import { FactoryDirectSection } from '../components/FactoryDirectSection.tsx';
 
 interface EditorialImageProps {
   src: string;
@@ -444,6 +445,9 @@ export const AboutView: React.FC = () => {
             </aside>
           </div>
         </section>
+
+        {/* SECTION: Factory-Direct Craftsmanship Gallery */}
+        <FactoryDirectSection variant="gallery" />
 
         {/* SECTION: Our Leadership */}
         <section

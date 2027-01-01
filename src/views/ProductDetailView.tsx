@@ -18,10 +18,12 @@ import {
   Calendar,
   Bell,
   X,
-  ZoomIn
+  ZoomIn,
+  MapPin
 } from 'lucide-react';
 import { Product, Review, LensAddon, EYEGLASS_LENS_ADDONS, SUNGLASS_LENS_ADDONS, ATTACHMENT_LENS_ADDONS, SINGLE_VISION_LENS_ADDONS } from '../types.ts';
 import { useStore } from '../context/StoreContext.tsx';
+import { FactoryDirectSection } from '../components/FactoryDirectSection.tsx';
 import { ProductCard } from '../components/ProductCard.tsx';
 import { LensSelectionDrawer } from '../components/LensSelectionDrawer.tsx';
 import { updateSEO } from '../utils/seo.ts';
@@ -32,7 +34,7 @@ import { plainTextFromDescription } from '../utils/descriptionFormat.ts';
 import { SPECSLOOK_6IN1_PRODUCT_ID, SPECSLOOK_6IN1_REVIEWS } from '../data/specslook6in1Reviews.ts';
 
 export const ProductDetailView: React.FC = () => {
-  const { products, viewParams, navigateTo, addToCart, toggleWishlist, isInWishlist, showToast, setIsCartOpen } = useStore();
+  const { products, cart, viewParams, navigateTo, addToCart, toggleWishlist, isInWishlist, showToast, setIsCartOpen } = useStore();
 
   const [product, setProduct] = useState<Product | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -91,14 +93,17 @@ export const ProductDetailView: React.FC = () => {
   // Review Form
   const [showReviewForm, setShowReviewForm] = useState(false);
   const [reviewerName, setReviewerName] = useState('');
+  const [reviewerCity, setReviewerCity] = useState('');
   const [reviewerRating, setReviewerRating] = useState(5);
   const [reviewerTitle, setReviewerTitle] = useState('');
   const [reviewerComment, setReviewerComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [reviewPhotoPreview, setReviewPhotoPreview] = useState<string | null>(null);
 
-  // Reset paginated review count and gallery state when switching products
+  // Reset paginated review count, quantity, and gallery state when switching products
   useEffect(() => {
     setVisibleReviewsCount(5);
+    setQuantity(1);
     setActiveImageIndex(0);
     setIsLightboxOpen(false);
     pushedLightboxHistoryRef.current = false;
@@ -282,6 +287,7 @@ export const ProductDetailView: React.FC = () => {
 
     // 3. Attempt background fetch to get latest database updates or user reviews
     const fetchTarget = target || found?.slug || found?.id;
+    let cancelled = false;
     if (fetchTarget) {
       fetch(`/api/products/${encodeURIComponent(fetchTarget)}`)
         .then(async res => {
@@ -290,14 +296,42 @@ export const ProductDetailView: React.FC = () => {
           if (!contentType.includes('application/json')) return null;
           return res.json();
         })
-        .then(data => {
-          if (data && data.product) {
+        .then(async data => {
+          if (cancelled) return;
+          if (data && data.product && !Array.isArray(data)) {
             setProduct(data.product);
-            if (data.reviews && data.reviews.length > 0) {
-              setReviews(data.reviews);
+            if (Array.isArray(data.reviews)) {
+              setReviews(data.reviews.length > 0 ? data.reviews : (data.product.id === SPECSLOOK_6IN1_PRODUCT_ID ? SPECSLOOK_6IN1_REVIEWS : []));
             }
             if (data.related && data.related.length > 0) {
               setRelated(data.related);
+            }
+            return;
+          }
+
+          // Fallback for static/Vercel deployments where /api/products/:slug returns the product list
+          const revProdKey = found?.id || fetchTarget;
+          const revRes = await fetch(`/api/products/${encodeURIComponent(revProdKey)}/reviews?_t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
+          if (revRes && revRes.ok) {
+            const revCt = revRes.headers.get('content-type') || '';
+            if (revCt.includes('application/json')) {
+              const revData = await revRes.json().catch(() => null);
+              if (!cancelled && Array.isArray(revData) && revData.length > 0) {
+                setReviews(revData);
+                return;
+              }
+            }
+          }
+
+          const staticDbRes = await fetch(`/data/specslook_db.json?_t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
+          if (staticDbRes && staticDbRes.ok) {
+            const dbJson = await staticDbRes.json().catch(() => null);
+            if (!cancelled && Array.isArray(dbJson?.reviews)) {
+              const matchIds = new Set<string>([fetchTarget, found?.id || '', found?.slug || ''].filter(Boolean));
+              const matchedReviews = dbJson.reviews.filter((r: Review) => matchIds.has(r.productId));
+              if (matchedReviews.length > 0) {
+                setReviews(matchedReviews);
+              }
             }
           }
         })
@@ -305,11 +339,14 @@ export const ProductDetailView: React.FC = () => {
           console.warn('Background product sync: using client memory catalog:', err);
         })
         .finally(() => {
-          setLoading(false);
+          if (!cancelled) setLoading(false);
         });
     } else {
       setLoading(false);
     }
+    return () => {
+      cancelled = true;
+    };
   }, [viewParams.id, viewParams.slug, products]);
 
   // Keep Schema.org JSON-LD reviews synchronized when reviews load from API or after submission
@@ -482,6 +519,7 @@ export const ProductDetailView: React.FC = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           customerName: reviewerName,
+          city: reviewerCity.trim() || undefined,
           rating: reviewerRating,
           title: reviewerTitle,
           comment: reviewerComment
@@ -493,6 +531,7 @@ export const ProductDetailView: React.FC = () => {
         setReviews(prev => [newReview, ...prev]);
         setShowReviewForm(false);
         setReviewerName('');
+        setReviewerCity('');
         setReviewerTitle('');
         setReviewerComment('');
         showToast('Thank you! Your review has been published.');
@@ -742,8 +781,11 @@ export const ProductDetailView: React.FC = () => {
                     </span>
                   )}
                 </div>
-                <span className="text-[11px] text-neutral-500 font-medium">
+                <span className="text-[11px] text-neutral-500 font-medium block">
                   Inclusive of all taxes & complimentary insured protective hard case.
+                </span>
+                <span className="text-[11px] text-neutral-800 font-semibold block mt-1">
+                  Factory-direct craftsmanship &mdash; zero middlemen or licensing markups.
                 </span>
               </div>
 
@@ -915,8 +957,8 @@ export const ProductDetailView: React.FC = () => {
                   {product.specifications?.lensWidthMm || '52'}-{product.specifications?.bridgeMm || '18'}-{product.specifications?.templeLengthMm || '140'} mm
                 </span>
               </div>
-              <span className="text-[11px] text-neutral-500 uppercase tracking-wider font-semibold">
-                Fit: Standard
+              <span className="text-[11px] text-neutral-700 uppercase tracking-wider font-bold">
+                Fit: {product.specifications?.fit || 'Standard'}
               </span>
             </div>
 
@@ -1005,47 +1047,78 @@ export const ProductDetailView: React.FC = () => {
                     </button>
                   )}
 
-                  <div className="flex gap-3">
-                    {/* Quantity */}
-                    <div className="flex items-center border border-neutral-300 rounded-xs bg-white">
-                      <button
-                        onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                        className="px-3 py-3 text-neutral-600 hover:bg-neutral-100 font-bold"
-                      >
-                        -
-                      </button>
-                      <span className="w-8 text-center text-xs font-bold text-neutral-900">{quantity}</span>
-                      <button
-                        onClick={() => setQuantity(quantity + 1)}
-                        className="px-3 py-3 text-neutral-600 hover:bg-neutral-100 font-bold"
-                      >
-                        +
-                      </button>
-                    </div>
+                  {(() => {
+                    const maxProductStock = Math.max(0, Number(product.stock) || 0);
+                    const qtyInCart = cart.reduce((sum, ci) => (ci.productId === product.id && !ci.variantId ? sum + Math.max(0, Number(ci.quantity) || 0) : sum), 0);
+                    const remainingStock = Math.max(0, maxProductStock - qtyInCart);
+                    const effectiveQty = remainingStock > 0 ? Math.min(quantity, remainingStock) : 1;
+                    const outOfAddableStock = remainingStock <= 0;
+                    const atMaxSelectable = quantity >= remainingStock;
+                    return (
+                      <div className="space-y-1.5">
+                        <div className="flex gap-3">
+                          {/* Quantity */}
+                          <div className="flex items-center border border-neutral-300 rounded-xs bg-white">
+                            <button
+                              type="button"
+                              onClick={() => setQuantity(Math.max(1, effectiveQty - 1))}
+                              className="px-3 py-3 text-neutral-600 hover:bg-neutral-100 font-bold cursor-pointer"
+                            >
+                              -
+                            </button>
+                            <span className="w-8 text-center text-xs font-bold text-neutral-900">{effectiveQty}</span>
+                            <button
+                              type="button"
+                              disabled={atMaxSelectable}
+                              onClick={() => setQuantity(Math.min(remainingStock, effectiveQty + 1))}
+                              className="px-3 py-3 text-neutral-600 hover:bg-neutral-100 font-bold disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                              title={atMaxSelectable ? `Only ${maxProductStock} available in stock` : 'Increase quantity'}
+                            >
+                              +
+                            </button>
+                          </div>
 
-                    {/* Add to Bag */}
-                    <button
-                      id="detail-add-to-bag"
-                      onClick={handleAddToCart}
-                      className="flex-1 bg-neutral-900 hover:bg-neutral-950 text-white text-xs sm:text-sm font-extrabold py-3.5 px-4 uppercase tracking-widest transition-colors flex items-center justify-center gap-2 shadow-md rounded-xs"
-                    >
-                      <ShoppingBag className="w-4 h-4" />
-                      <span>
-                        Add to Bag • ₹{(effectiveUnitPrice * quantity).toLocaleString('en-IN')}
-                      </span>
-                    </button>
+                          {/* Add to Bag */}
+                          <button
+                            id="detail-add-to-bag"
+                            type="button"
+                            disabled={outOfAddableStock}
+                            onClick={() => {
+                              if (outOfAddableStock) return;
+                              addToCart(product, undefined, effectiveQty, selectedLensAddon.name, selectedLensAddon);
+                            }}
+                            className="flex-1 bg-neutral-900 hover:bg-neutral-950 disabled:bg-neutral-400 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-extrabold py-3.5 px-4 uppercase tracking-widest transition-colors flex items-center justify-center gap-2 shadow-md rounded-xs cursor-pointer"
+                          >
+                            <ShoppingBag className="w-4 h-4" />
+                            <span>
+                              {outOfAddableStock
+                                ? `Max Stock In Bag (${maxProductStock})`
+                                : `Add to Bag • ₹${(effectiveUnitPrice * effectiveQty).toLocaleString('en-IN')}`}
+                            </span>
+                          </button>
 
-                    {/* Wishlist */}
-                    <button
-                      onClick={() => toggleWishlist(product)}
-                      aria-label="Wishlist"
-                      className={`p-3.5 border rounded-xs transition-colors ${
-                        inWishlist ? 'border-red-600 text-red-600 bg-red-50' : 'border-neutral-300 text-neutral-700 hover:border-neutral-900'
-                      }`}
-                    >
-                      <Heart className={`w-5 h-5 ${inWishlist ? 'fill-red-600' : ''}`} />
-                    </button>
-                  </div>
+                          {/* Wishlist */}
+                          <button
+                            onClick={() => toggleWishlist(product)}
+                            aria-label="Wishlist"
+                            className={`p-3.5 border rounded-xs transition-colors ${
+                              inWishlist ? 'border-red-600 text-red-600 bg-red-50' : 'border-neutral-300 text-neutral-700 hover:border-neutral-900'
+                            }`}
+                          >
+                            <Heart className={`w-5 h-5 ${inWishlist ? 'fill-red-600' : ''}`} />
+                          </button>
+                        </div>
+
+                        {maxProductStock > 0 && (outOfAddableStock || remainingStock <= 5) && (
+                          <p className="text-[11px] font-semibold text-amber-800">
+                            {outOfAddableStock
+                              ? `All ${maxProductStock} available ${maxProductStock === 1 ? 'unit is' : 'units are'} already in your bag.`
+                              : `Only ${remainingStock} ${remainingStock === 1 ? 'unit' : 'units'} left available${qtyInCart > 0 ? ` (${qtyInCart} already in your bag)` : ''}.`}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })()}
 
                   {/* Instant Buy */}
                   <button
@@ -1104,8 +1177,11 @@ export const ProductDetailView: React.FC = () => {
           </div>
         </div>
 
+        {/* Factory-Direct Craftsmanship Proof Strip */}
+        <FactoryDirectSection variant="compact" className="mt-12" />
+
         {/* Specifications Table */}
-        <div className="mt-16 pt-12 border-t border-neutral-200">
+        <div className="mt-14 pt-12 border-t border-neutral-200">
           <h2 className="text-xl font-black uppercase tracking-tight text-neutral-900 mb-6">
             Detailed Optical Specifications
           </h2>
@@ -1131,6 +1207,16 @@ export const ProductDetailView: React.FC = () => {
             <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-xs">
               <span className="text-[11px] uppercase text-neutral-500 font-bold block">Frame Shape</span>
               <span className="text-xs font-semibold text-neutral-900 mt-0.5 block">{product.specifications?.frameShape || 'Classic'}</span>
+            </div>
+            <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-xs">
+              <span className="text-[11px] uppercase text-neutral-500 font-bold block">Frame Fit</span>
+              <span className="text-xs font-semibold text-neutral-900 mt-0.5 block">{product.specifications?.fit || 'Standard'}</span>
+            </div>
+            <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-xs">
+              <span className="text-[11px] uppercase text-neutral-500 font-bold block">Dimensions (W-B-T)</span>
+              <span className="text-xs font-semibold text-neutral-900 mt-0.5 block">
+                {product.specifications?.lensWidthMm || 52}-{product.specifications?.bridgeMm || 18}-{product.specifications?.templeLengthMm || 140} mm
+              </span>
             </div>
             <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-xs">
               <span className="text-[11px] uppercase text-neutral-500 font-bold block">Weight</span>
@@ -1170,10 +1256,13 @@ export const ProductDetailView: React.FC = () => {
               <div className="flex items-center gap-2 mt-1">
                 <div className="flex text-amber-500">
                   {[...Array(5)].map((_, i) => (
-                    <Star key={i} className="w-4 h-4 fill-amber-400" />
+                    <Star
+                      key={i}
+                      className={`w-4 h-4 ${i < Math.round(Number(product.rating) || 4.8) ? 'fill-amber-400 text-amber-500' : 'text-neutral-300'}`}
+                    />
                   ))}
                 </div>
-                <span className="text-xs font-bold text-neutral-800">{product.rating} out of 5 stars</span>
+                <span className="text-xs font-bold text-neutral-800">{(Number(product.rating) || 4.8).toFixed(1)} out of 5 stars</span>
                 {reviews.length > 0 && (
                   <span className="text-[11px] text-neutral-400">&bull; Showing verified reviews</span>
                 )}
@@ -1193,16 +1282,28 @@ export const ProductDetailView: React.FC = () => {
             <form onSubmit={handleSubmitReview} className="mb-10 p-6 bg-neutral-50 border border-neutral-300 rounded-xs space-y-4 max-w-xl">
               <h3 className="font-extrabold text-sm uppercase text-neutral-900">Write Your Feedback</h3>
 
-              <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-1">Your Name</label>
-                <input
-                  type="text"
-                  required
-                  value={reviewerName}
-                  onChange={(e) => setReviewerName(e.target.value)}
-                  placeholder="e.g. Honey Gogia"
-                  className="w-full text-xs p-2.5 bg-white border border-neutral-300 focus:outline-none focus:border-neutral-900"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-700 mb-1">Your Name</label>
+                  <input
+                    type="text"
+                    required
+                    value={reviewerName}
+                    onChange={(e) => setReviewerName(e.target.value)}
+                    placeholder="e.g. Honey Gogia"
+                    className="w-full text-xs p-2.5 bg-white border border-neutral-300 focus:outline-none focus:border-neutral-900"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-700 mb-1">City (Optional)</label>
+                  <input
+                    type="text"
+                    value={reviewerCity}
+                    onChange={(e) => setReviewerCity(e.target.value)}
+                    placeholder="e.g. Gurugram, Mumbai"
+                    className="w-full text-xs p-2.5 bg-white border border-neutral-300 focus:outline-none focus:border-neutral-900"
+                  />
+                </div>
               </div>
 
               <div>
@@ -1260,9 +1361,15 @@ export const ProductDetailView: React.FC = () => {
             ) : (
               reviews.slice(0, visibleReviewsCount).map((rev) => (
                 <div key={rev.id} className="pt-4 first:pt-0 space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="font-bold text-xs text-neutral-900">{rev.customerName}</span>
+                      {rev.city && (
+                        <span className="text-[11px] text-neutral-500 inline-flex items-center gap-0.5">
+                          <MapPin className="w-3 h-3 text-neutral-400" />
+                          {rev.city}
+                        </span>
+                      )}
                       {rev.verifiedPurchase && (
                         <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-1.5 py-0.2 rounded-xs flex items-center gap-0.5">
                           <Check className="w-2.5 h-2.5" />
@@ -1277,13 +1384,34 @@ export const ProductDetailView: React.FC = () => {
                     {[...Array(5)].map((_, i) => (
                       <Star
                         key={i}
-                        className={`w-3 h-3 ${i < rev.rating ? 'fill-amber-400' : 'text-neutral-200'}`}
+                        className={`w-3 h-3 ${i < Number(rev.rating || 5) ? 'fill-amber-400 text-amber-500' : 'text-neutral-200'}`}
                       />
                     ))}
                   </div>
 
                   {rev.title && <h4 className="font-bold text-xs text-neutral-900">{rev.title}</h4>}
                   <p className="text-xs text-neutral-600 leading-relaxed">{rev.comment}</p>
+
+                  {Array.isArray(rev.photos) && rev.photos.length > 0 && (
+                    <div className="flex flex-wrap gap-2 pt-1.5">
+                      {rev.photos.map((photoUrl, pIdx) => (
+                        <button
+                          key={`${rev.id}-img-${pIdx}`}
+                          type="button"
+                          onClick={() => setReviewPhotoPreview(photoUrl)}
+                          className="w-16 h-16 sm:w-20 sm:h-20 border border-neutral-200 rounded-xs overflow-hidden bg-neutral-50 hover:border-neutral-900 transition-colors cursor-pointer"
+                          aria-label={`View review photo ${pIdx + 1} from ${rev.customerName}`}
+                        >
+                          <img
+                            src={photoUrl}
+                            alt={`Customer review photo by ${rev.customerName}`}
+                            loading="lazy"
+                            className="w-full h-full object-cover"
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               ))
             )}
@@ -1298,6 +1426,28 @@ export const ProductDetailView: React.FC = () => {
               >
                 Show More Reviews
               </button>
+            </div>
+          )}
+
+          {/* Customer Review Photo Lightbox */}
+          {reviewPhotoPreview && (
+            <div
+              className="fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-4"
+              onClick={() => setReviewPhotoPreview(null)}
+            >
+              <button
+                type="button"
+                onClick={() => setReviewPhotoPreview(null)}
+                className="absolute top-4 right-4 text-white/80 hover:text-white cursor-pointer"
+                aria-label="Close review photo preview"
+              >
+                <X className="w-7 h-7" />
+              </button>
+              <img
+                src={reviewPhotoPreview}
+                alt="Customer review photo full view"
+                className="max-w-full max-h-[85vh] object-contain rounded-xs"
+              />
             </div>
           )}
         </div>

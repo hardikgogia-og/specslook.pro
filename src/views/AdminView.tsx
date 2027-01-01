@@ -60,6 +60,7 @@ import { testGitHubConnectionDirect, uploadImageToGitHubDirect } from '../utils/
 import { Product, Category, Coupon, StoreLocation } from '../types.ts';
 import { AdminCategoryManager } from '../components/admin/AdminCategoryManager.tsx';
 import { AdminStoreManager } from '../components/admin/AdminStoreManager.tsx';
+import { AdminProductReviewsModal } from '../components/admin/AdminProductReviewsModal.tsx';
 import { auth, signInWithGoogle, signOutFirebase } from '../lib/firebase.ts';
 import {
   subscribeRecentOrders,
@@ -318,6 +319,7 @@ export const AdminView: React.FC = () => {
   const [showUrlInput, setShowUrlInput] = useState(false);
   const [newImageUrl, setNewImageUrl] = useState('');
   const [isSavingProduct, setIsSavingProduct] = useState(false);
+  const [reviewsModalProduct, setReviewsModalProduct] = useState<Product | null>(null);
   const [productFormData, setProductFormData] = useState({
     name: '',
     sku: '',
@@ -325,12 +327,17 @@ export const AdminView: React.FC = () => {
     price: 6990,
     salePrice: 4990,
     stock: 25,
+    rating: 4.9,
+    reviewsCount: 12,
     description: '',
     shortDescription: '',
     frameMaterial: 'Handcrafted Italian Mazzucchelli Acetate',
     lensMaterial: 'Diamond Crystal Mineral Glass',
+    uvProtection: '100% UV400 Protection',
+    weightGrams: 24,
     frameShape: 'Aviator',
     gender: 'Unisex',
+    fit: 'Standard',
     isPolarized: true,
     lensWidthMm: 58,
     bridgeMm: 14,
@@ -1107,6 +1114,9 @@ export const AdminView: React.FC = () => {
       : ['https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=800&q=80'];
 
     setIsSavingProduct(true);
+    const existingProd = editingProductId
+      ? adminProducts.find(p => p.id === editingProductId || p.slug === editingProductId)
+      : undefined;
     const payload = {
       name: productFormData.name.trim(),
       sku: productFormData.sku.trim().toUpperCase(),
@@ -1114,6 +1124,8 @@ export const AdminView: React.FC = () => {
       price: Number(productFormData.price) || 4990,
       salePrice: Number(productFormData.salePrice) || 3990,
       stock: Number(productFormData.stock) >= 0 ? Number(productFormData.stock) : 10,
+      rating: Math.min(5, Math.max(1, Math.round((Number(productFormData.rating) || 4.8) * 10) / 10)),
+      reviewsCount: Math.max(0, Math.round(Number(productFormData.reviewsCount) || 0)),
       description: plainTextFromDescription(productFormData.description)
         ? productFormData.description
         : 'Handcrafted luxury eyewear with precision optics.',
@@ -1122,14 +1134,15 @@ export const AdminView: React.FC = () => {
       specifications: {
         frameMaterial: productFormData.frameMaterial || 'Handcrafted Italian Mazzucchelli Acetate',
         lensMaterial: productFormData.lensMaterial || 'Diamond Crystal Mineral Glass',
-        lensWidthMm: Number(productFormData.lensWidthMm) || 58,
-        bridgeMm: Number(productFormData.bridgeMm) || 14,
+        lensWidthMm: Number(productFormData.lensWidthMm) || 52,
+        bridgeMm: Number(productFormData.bridgeMm) || 18,
         templeLengthMm: Number(productFormData.templeLengthMm) || 140,
-        uvProtection: '100% UV400 Protection',
+        uvProtection: (productFormData.uvProtection || '').trim() || '100% UV400 Protection',
         isPolarized: Boolean(productFormData.isPolarized),
-        frameShape: productFormData.frameShape || 'Aviator',
-        gender: productFormData.gender || 'Unisex',
-        weightGrams: 28
+        frameShape: (productFormData.frameShape || 'Aviator') as Product['specifications']['frameShape'],
+        gender: (productFormData.gender || 'Unisex') as Product['specifications']['gender'],
+        fit: productFormData.fit || 'Standard',
+        weightGrams: Number(productFormData.weightGrams) > 0 ? Number(productFormData.weightGrams) : (existingProd?.specifications?.weightGrams || 24)
       }
     };
 
@@ -1145,8 +1158,6 @@ export const AdminView: React.FC = () => {
           ...payload,
           slug: payload.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
           brand: 'SPECSLOOK LUXURY',
-          rating: 4.9,
-          reviewsCount: 12,
           featured: true,
           newArrival: true,
           bestSeller: false,
@@ -1201,15 +1212,20 @@ export const AdminView: React.FC = () => {
       price: prod.price || 4990,
       salePrice: prod.salePrice || 3990,
       stock: prod.stock !== undefined ? prod.stock : 10,
+      rating: Number(prod.rating) > 0 ? Number(prod.rating) : 4.8,
+      reviewsCount: Math.max(0, Number(prod.reviewsCount) || 0),
       description: prod.description || '',
       shortDescription: prod.shortDescription || '',
       frameMaterial: prod.specifications?.frameMaterial || 'Handcrafted Italian Mazzucchelli Acetate',
       lensMaterial: prod.specifications?.lensMaterial || 'Diamond Crystal Mineral Glass',
+      uvProtection: prod.specifications?.uvProtection || '100% UV400 Protection',
+      weightGrams: prod.specifications?.weightGrams || 24,
       frameShape: prod.specifications?.frameShape || 'Aviator',
       gender: prod.specifications?.gender || 'Unisex',
+      fit: prod.specifications?.fit || 'Standard',
       isPolarized: Boolean(prod.specifications?.isPolarized),
-      lensWidthMm: prod.specifications?.lensWidthMm || 58,
-      bridgeMm: prod.specifications?.bridgeMm || 14,
+      lensWidthMm: prod.specifications?.lensWidthMm || 52,
+      bridgeMm: prod.specifications?.bridgeMm || 18,
       templeLengthMm: prod.specifications?.templeLengthMm || 140,
       images: Array.isArray(prod.images) ? [...prod.images] : []
     });
@@ -2541,15 +2557,20 @@ export const AdminView: React.FC = () => {
                       price: 6990,
                       salePrice: 4990,
                       stock: 25,
+                      rating: 4.9,
+                      reviewsCount: 12,
                       description: 'Handcrafted luxury eyewear silhouette with diamond crystal mineral lenses.',
                       shortDescription: 'Classic Italian styling with precision optics.',
                       frameMaterial: 'Handcrafted Italian Mazzucchelli Acetate',
                       lensMaterial: 'Diamond Crystal Mineral Glass',
+                      uvProtection: '100% UV400 Protection',
+                      weightGrams: 24,
                       frameShape: 'Aviator',
                       gender: 'Unisex',
+                      fit: 'Standard',
                       isPolarized: true,
-                      lensWidthMm: 58,
-                      bridgeMm: 14,
+                      lensWidthMm: 52,
+                      bridgeMm: 18,
                       templeLengthMm: 140,
                       images: []
                     });
@@ -2607,11 +2628,21 @@ export const AdminView: React.FC = () => {
                       </td>
                       <td className="py-3 px-4">
                         <div className="font-bold text-neutral-900">{prod.name}</div>
-                        <div className="text-[10px] text-neutral-400 font-mono">SKU: {prod.sku}</div>
+                        <div className="text-[10px] text-neutral-400 font-mono flex items-center gap-2 mt-0.5">
+                          <span>SKU: {prod.sku}</span>
+                          <span className="inline-flex items-center gap-0.5 text-amber-700 font-sans font-bold">
+                            <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-500" />
+                            {(Number(prod.rating) || 4.8).toFixed(1)} ({(Number(prod.reviewsCount) || 0).toLocaleString('en-IN')})
+                          </span>
+                        </div>
                       </td>
                       <td className="py-3 px-4">
                         <div>{prod.category}</div>
-                        <div className="text-[10px] text-neutral-400">{prod.specifications.frameShape}</div>
+                        <div className="text-[10px] text-neutral-400">
+                          {prod.specifications?.frameShape || 'Standard'}
+                          {prod.specifications?.lensWidthMm ? ` • ${prod.specifications.lensWidthMm}-${prod.specifications?.bridgeMm || 18}-${prod.specifications?.templeLengthMm || 140}mm` : ''}
+                          {` • ${prod.specifications?.fit || 'Standard'} Fit`}
+                        </div>
                       </td>
                       <td className="py-3 px-4">
                         <div className="font-bold text-neutral-900">₹{prod.salePrice.toLocaleString('en-IN')}</div>
@@ -2632,6 +2663,14 @@ export const AdminView: React.FC = () => {
                         )}
                       </td>
                       <td className="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
+                        <button
+                          onClick={() => setReviewsModalProduct(prod)}
+                          className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-900 rounded-xs font-bold text-[11px] inline-flex items-center gap-1 transition-colors border border-amber-200 cursor-pointer"
+                          title="Manage Reviews, Photos, Star Rating & Count"
+                        >
+                          <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
+                          <span>Reviews</span>
+                        </button>
                         <button
                           onClick={() => {
                             setPhotoUploadTargetProd(prod);
@@ -3411,26 +3450,92 @@ export const AdminView: React.FC = () => {
                     onChange={(e) => setProductFormData({ ...productFormData, frameShape: e.target.value })}
                     className="w-full p-2.5 border border-neutral-300 bg-white"
                   >
-                    <option>Aviator</option>
-                    <option>Wayfarer</option>
-                    <option>Clubmaster</option>
-                    <option>Round</option>
-                    <option>Hexagonal</option>
-                    <option>Square</option>
+                    <option value="Aviator">Aviator</option>
+                    <option value="Wayfarer">Wayfarer</option>
+                    <option value="Clubmaster">Clubmaster</option>
+                    <option value="Round">Round</option>
+                    <option value="Hexagonal">Hexagonal</option>
+                    <option value="Square">Square</option>
+                    <option value="Cat-Eye">Cat-Eye</option>
+                    <option value="Rectangular">Rectangular</option>
+                    <option value="Oval">Oval</option>
+                    <option value="Geometric">Geometric</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-neutral-700 mb-1">Gender Fit</label>
+                  <label className="block font-semibold text-neutral-700 mb-1">Gender</label>
                   <select
                     value={productFormData.gender}
                     onChange={(e) => setProductFormData({ ...productFormData, gender: e.target.value })}
                     className="w-full p-2.5 border border-neutral-300 bg-white"
                   >
-                    <option>Unisex</option>
-                    <option>Men</option>
-                    <option>Women</option>
+                    <option value="Unisex">Unisex</option>
+                    <option value="Men">Men</option>
+                    <option value="Women">Women</option>
+                    <option value="Kids">Kids</option>
                   </select>
+                </div>
+              </div>
+
+              <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-xs space-y-2">
+                <div className="flex items-center justify-between flex-wrap gap-1">
+                  <span className="font-bold text-neutral-800 uppercase tracking-wider text-[10px]">
+                    Frame Dimensions &amp; Fit
+                  </span>
+                  <span className="text-[10px] font-semibold text-neutral-500">
+                    Preview: {productFormData.lensWidthMm || 52}-{productFormData.bridgeMm || 18}-{productFormData.templeLengthMm || 140} mm • Fit: {productFormData.fit || 'Standard'}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div>
+                    <label className="block font-semibold text-neutral-700 mb-1 text-[11px]">Lens Width (mm)</label>
+                    <input
+                      type="number"
+                      min={30}
+                      max={80}
+                      value={productFormData.lensWidthMm}
+                      onChange={(e) => setProductFormData({ ...productFormData, lensWidthMm: Number(e.target.value) })}
+                      className="w-full p-2 border border-neutral-300 bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-neutral-700 mb-1 text-[11px]">Bridge (mm)</label>
+                    <input
+                      type="number"
+                      min={10}
+                      max={30}
+                      value={productFormData.bridgeMm}
+                      onChange={(e) => setProductFormData({ ...productFormData, bridgeMm: Number(e.target.value) })}
+                      className="w-full p-2 border border-neutral-300 bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-neutral-700 mb-1 text-[11px]">Temple (mm)</label>
+                    <input
+                      type="number"
+                      min={100}
+                      max={170}
+                      value={productFormData.templeLengthMm}
+                      onChange={(e) => setProductFormData({ ...productFormData, templeLengthMm: Number(e.target.value) })}
+                      className="w-full p-2 border border-neutral-300 bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-neutral-700 mb-1 text-[11px]">Frame Fit</label>
+                    <select
+                      value={productFormData.fit || 'Standard'}
+                      onChange={(e) => setProductFormData({ ...productFormData, fit: e.target.value })}
+                      className="w-full p-2 border border-neutral-300 bg-white"
+                    >
+                      <option value="Small">Small</option>
+                      <option value="Medium">Medium</option>
+                      <option value="Standard">Standard</option>
+                      <option value="Wide">Wide</option>
+                      <option value="Extra Wide">Extra Wide</option>
+                      <option value="Oversized">Oversized</option>
+                    </select>
+                  </div>
                 </div>
               </div>
 
@@ -3469,6 +3574,53 @@ export const AdminView: React.FC = () => {
                 </div>
               </div>
 
+              {/* Star Rating & Reviews Count Override */}
+              <div className="p-3 bg-amber-50/60 border border-amber-200 rounded-xs space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-bold text-neutral-800 uppercase tracking-wider text-[10px] flex items-center gap-1">
+                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
+                    Customer Star Rating &amp; Review Count
+                  </span>
+                  {editingProductId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = adminProducts.find((p) => p.id === editingProductId || p.slug === editingProductId);
+                        if (target) setReviewsModalProduct(target);
+                      }}
+                      className="text-[10px] font-bold bg-neutral-900 hover:bg-neutral-800 text-white px-2.5 py-1 rounded-xs cursor-pointer"
+                    >
+                      Manage Reviews &amp; Photos
+                    </button>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-semibold text-neutral-700 mb-1 text-[11px]">Star Rating (1.0 – 5.0)</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={5}
+                      step={0.1}
+                      value={productFormData.rating}
+                      onChange={(e) => setProductFormData({ ...productFormData, rating: Number(e.target.value) })}
+                      className="w-full p-2 border border-neutral-300 bg-white font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-neutral-700 mb-1 text-[11px]">Total Ratings / Reviews Count</label>
+                    <input
+                      type="number"
+                      min={0}
+                      step={1}
+                      value={productFormData.reviewsCount}
+                      onChange={(e) => setProductFormData({ ...productFormData, reviewsCount: Number(e.target.value) })}
+                      className="w-full p-2 border border-neutral-300 bg-white font-bold"
+                    />
+                  </div>
+                </div>
+              </div>
+
               <div>
                 <label className="block font-semibold text-neutral-700 mb-1">Description</label>
                 <RichDescriptionEditor
@@ -3478,17 +3630,103 @@ export const AdminView: React.FC = () => {
                 />
               </div>
 
-              {/* Polarized Checkbox */}
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  id="polCheck"
-                  checked={productFormData.isPolarized}
-                  onChange={(e) => setProductFormData({ ...productFormData, isPolarized: e.target.checked })}
-                  className="w-4 h-4 accent-red-600"
-                />
-                <label htmlFor="polCheck" className="font-bold text-neutral-800">
-                  SpecPolar Polarized Crystal Lens Technology
+              {/* Complete Optical Specifications */}
+              <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-xs space-y-3">
+                <div className="flex items-center justify-between flex-wrap gap-1">
+                  <span className="font-bold text-neutral-800 uppercase tracking-wider text-[10px]">
+                    Detailed Optical Specifications
+                  </span>
+                  <span className="text-[10px] font-medium text-neutral-500">
+                    Connected live to the product page specs grid
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-semibold text-neutral-700 mb-1 text-[11px]">Frame Material</label>
+                    <input
+                      type="text"
+                      list="sl-frame-materials"
+                      value={productFormData.frameMaterial}
+                      onChange={(e) => setProductFormData({ ...productFormData, frameMaterial: e.target.value })}
+                      placeholder="e.g. Japanese Beta-Titanium"
+                      className="w-full p-2 border border-neutral-300 bg-white"
+                    />
+                    <datalist id="sl-frame-materials">
+                      <option value="Handcrafted Italian Mazzucchelli Acetate" />
+                      <option value="Japanese Beta-Titanium" />
+                      <option value="Ultra-Light TR90" />
+                      <option value="Stainless Steel Alloy" />
+                      <option value="Acetate & Titanium Hybrid" />
+                    </datalist>
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-neutral-700 mb-1 text-[11px]">Lens Material</label>
+                    <input
+                      type="text"
+                      list="sl-lens-materials"
+                      value={productFormData.lensMaterial}
+                      onChange={(e) => setProductFormData({ ...productFormData, lensMaterial: e.target.value })}
+                      placeholder="e.g. Polarized TAC / Polycarbonate"
+                      className="w-full p-2 border border-neutral-300 bg-white"
+                    />
+                    <datalist id="sl-lens-materials">
+                      <option value="Diamond Crystal Mineral Glass" />
+                      <option value="Optical Grade Polycarbonate" />
+                      <option value="CR-39 High-Clarity Resin" />
+                      <option value="Polarized TAC Multi-Layer" />
+                      <option value="Auto SpecPolar Photochromic" />
+                    </datalist>
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-neutral-700 mb-1 text-[11px]">UV Protection</label>
+                    <input
+                      type="text"
+                      list="sl-uv-options"
+                      value={productFormData.uvProtection}
+                      onChange={(e) => setProductFormData({ ...productFormData, uvProtection: e.target.value })}
+                      placeholder="e.g. 100% UV400 Protection"
+                      className="w-full p-2 border border-neutral-300 bg-white"
+                    />
+                    <datalist id="sl-uv-options">
+                      <option value="100% UV400 Protection" />
+                      <option value="UV400 + Blue Light Filter" />
+                      <option value="UV380 Protection" />
+                      <option value="Standard Demo Lenses (Upgradeable to UV400)" />
+                    </datalist>
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-neutral-700 mb-1 text-[11px]">Weight (grams)</label>
+                    <input
+                      type="number"
+                      min={5}
+                      max={120}
+                      step={1}
+                      value={productFormData.weightGrams}
+                      onChange={(e) => setProductFormData({ ...productFormData, weightGrams: Number(e.target.value) })}
+                      className="w-full p-2 border border-neutral-300 bg-white"
+                    />
+                  </div>
+                </div>
+
+                {/* Polarised Optics Toggle */}
+                <label
+                  htmlFor="polCheck"
+                  className="flex items-center gap-2 pt-2 border-t border-neutral-200 cursor-pointer select-none"
+                >
+                  <input
+                    type="checkbox"
+                    id="polCheck"
+                    checked={productFormData.isPolarized}
+                    onChange={(e) => setProductFormData({ ...productFormData, isPolarized: e.target.checked })}
+                    className="w-4 h-4 accent-red-600"
+                  />
+                  <span className="font-bold text-neutral-800 text-xs">
+                    Polarised Optics (SpecPolar Glare Cancellation)
+                  </span>
                 </label>
               </div>
 
@@ -4352,6 +4590,33 @@ export const AdminView: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Product Reviews & Ratings Manager Modal */}
+      {reviewsModalProduct && (
+        <AdminProductReviewsModal
+          product={reviewsModalProduct}
+          allProducts={adminProducts}
+          onClose={() => setReviewsModalProduct(null)}
+          onProductUpdated={(updated) => {
+            setReviewsModalProduct(updated);
+            setAdminProducts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+            if (editingProductId === updated.id) {
+              setProductFormData((prev) => ({
+                ...prev,
+                rating: Number(updated.rating) || 4.8,
+                reviewsCount: Math.max(0, Number(updated.reviewsCount) || 0)
+              }));
+            }
+            refreshProducts();
+          }}
+          updateProduct={updateProduct}
+          ensureAdminSession={ensureAdminSession}
+          githubPat={githubPat}
+          githubRepo={githubRepo}
+          firebaseUser={firebaseUser}
+          showToast={showToast}
+        />
       )}
     </div>
   );

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
 import { getProductRestockInfo } from '../utils/preBook.ts';
+import { FactoryDirectSection } from '../components/FactoryDirectSection.tsx';
 import { calculateShippingFee } from '../utils/commerceConfig.ts';
 import { playTactileClickSound } from '../utils/audio.ts';
 import { trackInitiateCheckout, trackPurchase } from '../utils/analytics.ts';
@@ -1259,6 +1260,7 @@ export const CheckoutView: React.FC = () => {
               <div className="pt-2 text-[11px] text-neutral-500 space-y-1 text-center">
                 <p>100% Genuine Eyewear • Easy Returns • Up to 1-Year Warranty</p>
               </div>
+              <FactoryDirectSection variant="checkout" />
             </div>
           </div>
         </form>

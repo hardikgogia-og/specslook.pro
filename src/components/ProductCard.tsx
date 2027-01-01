@@ -39,9 +39,18 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, priority = fa
     catLower.includes('clip');
 
   const lensWidth = product.specifications?.lensWidthMm;
-  const sizeBadgeText = lensWidth
-    ? `${lensWidth}mm • ${product.specifications?.frameShape || 'Standard'}`
-    : product.specifications?.frameShape || 'Standard Fit';
+  const bridgeMm = product.specifications?.bridgeMm;
+  const templeMm = product.specifications?.templeLengthMm;
+  const frameShape = product.specifications?.frameShape || 'Standard';
+  const fitValue = product.specifications?.fit || 'Standard';
+  const dimsText =
+    lensWidth && bridgeMm && templeMm
+      ? `${lensWidth}-${bridgeMm}-${templeMm}`
+      : lensWidth
+        ? `${lensWidth}mm`
+        : '';
+  const sizeBadgeText = dimsText ? `${dimsText} • ${frameShape}` : frameShape;
+  const sizeBadgeCompactText = dimsText || frameShape;
 
   const ratingValue = Number(product.rating) > 0 ? Number(product.rating).toFixed(1) : '4.8';
 
@@ -188,11 +197,19 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, priority = fa
             </a>
           </h3>
 
-          {/* Uniform Fit / Frame Size Pill */}
-          <div className="flex items-center">
-            <span className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 bg-neutral-50 border border-neutral-200 rounded-xs text-[10px] sm:text-[11px] font-semibold text-neutral-800 truncate max-w-full">
+          {/* Uniform Fit / Frame Dimensions Row */}
+          <div className="flex items-center justify-between gap-1.5 min-w-0">
+            <span
+              className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 bg-neutral-50 border border-neutral-200 rounded-xs text-[10px] sm:text-[11px] font-semibold text-neutral-800 truncate min-w-0"
+              title={`${sizeBadgeText} • Fit: ${fitValue}`}
+            >
               <Ruler className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-neutral-600 shrink-0" />
-              <span className="truncate">{sizeBadgeText}</span>
+              <span className="truncate sm:hidden">{sizeBadgeCompactText}</span>
+              <span className="truncate hidden sm:inline">{sizeBadgeText}</span>
+            </span>
+            <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wide text-neutral-600 shrink-0">
+              <span className="sm:hidden">{fitValue}</span>
+              <span className="hidden sm:inline">{fitValue} Fit</span>
             </span>
           </div>
 

@@ -9,6 +9,7 @@ export const CartDrawer: React.FC = () => {
     isCartOpen,
     setIsCartOpen,
     cart,
+    products,
     cartSubtotal,
     updateCartQuantity,
     removeFromCart,
@@ -126,6 +127,18 @@ export const CartDrawer: React.FC = () => {
             ) : (
               cart.map((item, index) => {
                 const itemImage = item.product.images?.[0] || 'https://images.unsplash.com/photo-1572635196237-14b3f281503f?auto=format&fit=crop&w=800&q=80';
+                const liveProd = products.find(p => p.id === item.productId) || item.product;
+                const isPreBookItem = Boolean(item.isPreBook || getProductRestockInfo(liveProd).isPreBook);
+                const maxStock = isPreBookItem
+                  ? null
+                  : Math.max(0, Number(item.variant?.stock ?? liveProd.stock ?? 0));
+                const totalQtyForProduct = cart.reduce((sum, ci) => {
+                  if (ci.productId === item.productId && ci.variantId === item.variantId) {
+                    return sum + Math.max(0, Number(ci.quantity) || 0);
+                  }
+                  return sum;
+                }, 0);
+                const atMaxStock = maxStock !== null && totalQtyForProduct >= maxStock;
                 return (
                   <div
                     key={`${item.productId}-${item.variantId || 'novar'}-${item.lensAddon?.id || 'none'}-${index}`}
@@ -194,24 +207,33 @@ export const CartDrawer: React.FC = () => {
 
                       {/* Quantity & Price */}
                       <div className="flex items-center justify-between mt-2 pt-1">
-                        <div className="flex items-center border border-neutral-300 rounded-xs">
-                          <button
-                            onClick={() => updateCartQuantity(item.productId, item.variantId, item.quantity - 1, item.lensAddon?.id)}
-                            className="p-1 hover:bg-neutral-100 text-neutral-600"
-                            aria-label="Decrease quantity"
-                          >
-                            <Minus className="w-3 h-3" />
-                          </button>
-                          <span className="w-7 text-center text-xs font-bold text-neutral-900">
-                            {item.quantity}
-                          </span>
-                          <button
-                            onClick={() => updateCartQuantity(item.productId, item.variantId, item.quantity + 1, item.lensAddon?.id)}
-                            className="p-1 hover:bg-neutral-100 text-neutral-600"
-                            aria-label="Increase quantity"
-                          >
-                            <Plus className="w-3 h-3" />
-                          </button>
+                        <div className="flex items-center gap-2">
+                          <div className="flex items-center border border-neutral-300 rounded-xs">
+                            <button
+                              onClick={() => updateCartQuantity(item.productId, item.variantId, item.quantity - 1, item.lensAddon?.id)}
+                              className="p-1 hover:bg-neutral-100 text-neutral-600 cursor-pointer"
+                              aria-label="Decrease quantity"
+                            >
+                              <Minus className="w-3 h-3" />
+                            </button>
+                            <span className="w-7 text-center text-xs font-bold text-neutral-900">
+                              {item.quantity}
+                            </span>
+                            <button
+                              disabled={atMaxStock}
+                              onClick={() => updateCartQuantity(item.productId, item.variantId, item.quantity + 1, item.lensAddon?.id)}
+                              className="p-1 hover:bg-neutral-100 text-neutral-600 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                              aria-label="Increase quantity"
+                              title={atMaxStock ? `Only ${maxStock} in stock` : 'Increase quantity'}
+                            >
+                              <Plus className="w-3 h-3" />
+                            </button>
+                          </div>
+                          {atMaxStock && (
+                            <span className="text-[10px] font-semibold text-amber-700">
+                              Max ({maxStock})
+                            </span>
+                          )}
                         </div>
 
                         <div className="text-right">
@@ -326,7 +348,7 @@ export const CartDrawer: React.FC = () => {
               </button>
 
               <p className="text-[10px] text-center text-neutral-400">
-                🔒 256-Bit SSL Encrypted Secure Checkout
+                🔒 256-Bit SSL Encrypted Checkout &bull; Factory-Direct Pricing Since 1995
               </p>
             </div>
           )}

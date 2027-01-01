@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { Filter, X, SlidersHorizontal, ArrowUpDown, Search, ShieldCheck, Check, Sparkles } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
 import { ProductCard } from '../components/ProductCard.tsx';
+import { FactoryDirectSection } from '../components/FactoryDirectSection.tsx';
 
 export const ShopView: React.FC = () => {
   const { products, viewParams } = useStore();
@@ -35,7 +36,7 @@ export const ShopView: React.FC = () => {
   }, [viewParams]);
 
   const categories = ['All', 'Eyeglasses', 'Sunglasses', 'Attachments'];
-  const shapes = ['All', 'Aviator', 'Wayfarer', 'Clubmaster', 'Round', 'Hexagonal', 'Square', 'Cat-Eye', 'Rectangular'];
+  const shapes = ['All', 'Aviator', 'Wayfarer', 'Clubmaster', 'Round', 'Hexagonal', 'Square', 'Cat-Eye', 'Rectangular', 'Oval', 'Geometric'];
   const genders = ['All', 'Men', 'Women', 'Kids', 'Unisex'];
   const priceBrackets = [
     { label: 'All Prices', value: 'All' },
@@ -556,6 +557,7 @@ export const ShopView: React.FC = () => {
               </span>
             </div>
           </div>
+          <FactoryDirectSection variant="shop" className="mt-6" />
         </div>
       </div>
 
