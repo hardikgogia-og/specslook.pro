@@ -489,7 +489,7 @@
         "/uploads/prod-eye-wom-03_img_3.webp"
       ],
       "specifications": {
-        "frameMaterial": "Italian Mazzucchelli Acetate",
+        "frameMaterial": "Ultra-Light TR90",
         "lensMaterial": "Clear Optical Demo",
         "lensWidthMm": 50,
         "bridgeMm": 18,
@@ -498,8 +498,8 @@
         "isPolarized": false,
         "frameShape": "Cat-Eye",
         "gender": "Women",
-        "weightGrams": 28,
-        "fit": "Standard"
+        "fit": "Standard",
+        "weightGrams": 18
       },
       "variants": [],
       "rating": 4.9,
