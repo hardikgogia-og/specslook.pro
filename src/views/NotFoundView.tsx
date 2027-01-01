@@ -23,7 +23,7 @@ export const NotFoundView: React.FC = () => {
         </div>
 
         {/* Heading */}
-        <h1 className="text-3xl sm:text-5xl font-black uppercase tracking-tight text-neutral-950 mb-3 font-serif">
+        <h1 className="text-3xl sm:text-5xl font-black uppercase tracking-tight text-neutral-950 mb-3">
           Page Not Found
         </h1>
 

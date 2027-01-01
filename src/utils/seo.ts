@@ -146,8 +146,9 @@ export function updateJsonLd(params: {
       width: '512',
       height: '512'
     },
-    slogan: 'Handcrafted Luxury Eyewear & Master Optics',
-    description: 'Specslook is an Indian direct-to-consumer luxury eyewear and optics brand founded in Gurugram, India, specializing in handcrafted titanium eyeglasses, polarized sunglasses, and doorstep home eye tests.',
+    slogan: 'Three Decades of Vision. A Future Without Limits.',
+    foundingDate: '1998',
+    description: 'Specslook is an established Indian eyewear brand founded in 1998, rooted in in-house spectacles manufacturing dating back to 1995 under Director Shivam Gogia. Holding 3 registered patents and 13 patent applications, and guided today in global management by Honey Gogia, Specslook develops Honey Comb Lenses, Auto SpecPolar Technology, eyewear retail, and doorstep home eye tests while pursuing future ambitions in accessible, intelligent vision care.',
     knowsAbout: ['Eyewear', 'Eyeglasses', 'Sunglasses', 'Optics', 'Prescription Glasses', 'Blue Light Lenses', 'Polarized Shades'],
     brand: {
       '@id': `${SITE_DOMAIN}/#brand`
@@ -230,7 +231,7 @@ export function updateJsonLd(params: {
           '@type': 'SiteNavigationElement',
           position: 4,
           name: 'About Us',
-          description: 'Specslook heritage, master optics, and flagship ateliers',
+          description: 'Manufacturing heritage since 1995, Specslook established 1998, leadership and vision',
           url: `${SITE_DOMAIN}/about/`
         },
         {

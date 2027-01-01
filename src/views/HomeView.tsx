@@ -980,16 +980,16 @@ export const HomeView: React.FC = () => {
         <div className="max-w-7xl mx-auto">
           <div className="max-w-4xl">
             <h2 className="text-xs font-black uppercase text-red-600 tracking-widest mb-1.5">
-              Official Specslook Eyewear &bull; Gurugram, India
+              Official Specslook Eyewear &bull; Heritage Since 1995 &bull; Est. 1998
             </h2>
             <h3 className="text-lg sm:text-xl font-black text-neutral-900 uppercase tracking-tight mb-2.5">
-              Specslook &mdash; Handcrafted Titanium Eyeglasses &amp; Polarized Optics
+              Specslook &mdash; Three Decades of Vision &amp; Eyewear Innovation
             </h3>
             <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed mb-3">
-              <strong>Specslook</strong> is India’s premier direct-to-consumer luxury eyewear brand, headquartered at Dreamz Mall in Gurugram, Haryana. Founded to challenge overpriced legacy optical retail, Specslook engineers master-grade Japanese titanium spectacles, Italian Mazzucchelli acetate frames, high-definition SpecPolar™ polarized sunglasses, and 6-in-1 magnetic clip-on attachments.
+              Built on in-house spectacles manufacturing beginnings in <strong>1995</strong> under Director Shivam Gogia and established as the <strong>Specslook</strong> eyewear brand in <strong>1998</strong>, Specslook brings together <strong>3 registered patents</strong> and <strong>13 patent applications</strong> (pending review) across eyewear innovation and optical retail. Our technologies and collections include <strong>Honey Comb Lenses</strong>, <strong>Auto SpecPolar Technology</strong> (photogrey adaptive polarized lenses), Japanese beta-titanium frames, and magnetic clip-on eyewear.
             </p>
             <p className="text-xs text-neutral-500 leading-relaxed">
-              Specslook offers certified 14-point computerized doorstep home eye tests, zero-cost frame trials, and prescription lens fitting across India. Official brand website: <span className="font-semibold text-neutral-700">specslook.com</span>.
+              Guided today in global management by Honey Gogia, Specslook champions affordability, accessible optical experiences, and future ambitions in intelligent vision care. Official brand website: <span className="font-semibold text-neutral-700">specslook.com</span>.
             </p>
           </div>
         </div>

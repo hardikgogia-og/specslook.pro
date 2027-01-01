@@ -125,8 +125,8 @@ const AppContent: React.FC = () => {
       });
     } else if (currentView === 'about') {
       updateSEO({
-        title: 'About Specslook | Heritage Craftsmanship & Master Optics',
-        description: 'Learn about Specslook heritage, precision Japanese titanium fabrication, bespoke optical lenses, and our flagship ateliers.',
+        title: 'About Specslook | Heritage Since 1995, Est. 1998, Patents & Vision',
+        description: 'Explore Specslook’s journey from spectacles manufacturing in 1995 under Shivam Gogia to Specslook’s establishment in 1998, leadership by Honey Gogia, 3 registered patents, 13 patent applications, Honey Comb Lenses, Auto SpecPolar Technology, and accessible vision care.',
         canonicalPath: '/about/',
         breadcrumbs: [
           { name: 'Home', url: '/' },

@@ -272,8 +272,9 @@ export function renderHomeHtml(baseHtml: string, products: Product[]): string {
         name: 'Specslook',
         legalName: 'Specslook',
         alternateName: ['Specslook Eyewear'],
-        slogan: 'Handcrafted Luxury Eyewear & Master Optics',
-        description: 'Specslook is an Indian direct-to-consumer luxury eyewear and optics brand founded in Gurugram, India, specializing in handcrafted titanium eyeglasses, polarized sunglasses, and doorstep home eye tests.',
+        slogan: 'Three Decades of Vision. A Future Without Limits.',
+        foundingDate: '1998',
+        description: 'Specslook is an established Indian eyewear brand founded in 1998, rooted in in-house spectacles manufacturing dating back to 1995 under Director Shivam Gogia. Holding 3 registered patents and 13 patent applications, and guided today in global management by Honey Gogia, Specslook develops Honey Comb Lenses, Auto SpecPolar Technology, eyewear retail, and doorstep home eye tests while pursuing future ambitions in accessible, intelligent vision care.',
         knowsAbout: ['Eyewear', 'Eyeglasses', 'Sunglasses', 'Optics', 'Prescription Glasses', 'Blue Light Lenses', 'Polarized Shades'],
         brand: {
           '@id': `${SITE_DOMAIN}/#brand`
@@ -397,7 +398,7 @@ export function renderHomeHtml(baseHtml: string, products: Product[]): string {
             '@type': 'SiteNavigationElement',
             position: 4,
             name: 'About Us',
-            description: 'Specslook heritage, master optics, and flagship ateliers',
+            description: 'Manufacturing heritage since 1995, Specslook established 1998, leadership and vision',
             url: `${SITE_DOMAIN}/about/`
           },
           {
@@ -828,28 +829,89 @@ export function renderStaticPageHtml(
       </div>
     `;
   } else if (pageKey === 'about') {
-    title = 'About Specslook | Heritage Craftsmanship & Master Optics';
-    description = 'Learn about Specslook heritage, precision Japanese titanium fabrication, bespoke optical lenses, and our flagship ateliers.';
+    title = 'About Specslook | Heritage Since 1995, Est. 1998, Patents & Vision';
+    description = 'Explore Specslook’s journey from spectacles manufacturing in 1995 under Shivam Gogia to Specslook’s establishment in 1998, leadership by Honey Gogia, 3 registered patents, 13 patent applications, Honey Comb Lenses, Auto SpecPolar Technology, and accessible vision care.';
     canonicalPath = '/about/';
-    h1 = 'Specslook Heritage & Optical Mastery';
+    h1 = 'Three Decades of Vision. A Future Without Limits.';
     content = `
-      <p class="text-base text-neutral-700 leading-relaxed mb-6">
-        Founded on the principle that luxury vision care should unite timeless aesthetics with uncompromising optical precision, Specslook crafts architectural frames from Japanese titanium and Italian Mazzucchelli acetate.
-      </p>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 my-8 text-sm">
-        <div class="border border-neutral-200 p-5 rounded-xs">
-          <h3 class="font-bold text-neutral-900 mb-2">Japanese Beta-Titanium</h3>
-          <p class="text-neutral-600">Featherweight durability, hypoallergenic skin contact, and memory-flex temples.</p>
+      <section class="mb-10 space-y-4">
+        <p class="text-xs font-bold uppercase tracking-widest text-red-600">Innovation is in our DNA &bull; 1995 Manufacturing Heritage &bull; 1998 Specslook Established</p>
+        <h2 class="text-2xl font-bold text-neutral-950">Not Just Following Innovation. Creating It.</h2>
+        <p class="text-base text-neutral-700 leading-relaxed">
+          At Specslook, innovation is more than a philosophy. It is a commitment to continuously explore, develop and advance the world of eyewear and vision care. With <strong>3 registered patents</strong> and <strong>13 patent applications</strong> (pending review — distinct from registered patents), our journey reflects a sustained focus on intellectual property, research, product development and technological possibilities.
+        </p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="border border-neutral-200 p-6">
+            <h3 class="text-xl font-bold text-neutral-950">03 — Registered Patents</h3>
+            <p class="text-sm text-neutral-600 mt-2">Formally registered intellectual property filings held within our portfolio.</p>
+          </div>
+          <div class="border border-neutral-200 p-6">
+            <h3 class="text-xl font-bold text-neutral-950">13 — Patent Applications</h3>
+            <p class="text-sm text-neutral-600 mt-2">Pending patent applications reflecting ongoing research and product development.</p>
+          </div>
         </div>
-        <div class="border border-neutral-200 p-5 rounded-xs">
-          <h3 class="font-bold text-neutral-900 mb-2">Zeiss Vision Partnership</h3>
-          <p class="text-neutral-600">Every prescription lens is computerized and verified with certified optical diagnostics.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4">
+          <div class="border border-neutral-200 p-6">
+            <h3 class="text-lg font-bold text-neutral-950">Honey Comb Lenses</h3>
+            <p class="text-sm text-neutral-600 mt-2">Designed around a fine micro-hexagonal honeycomb lens architecture focused on refined light diffusion, glare balance, and everyday visual clarity.</p>
+          </div>
+          <div class="border border-neutral-200 p-6">
+            <h3 class="text-lg font-bold text-neutral-950">Auto SpecPolar Technology</h3>
+            <p class="text-sm text-neutral-600 mt-2">Our finest version of photogrey adaptive eyewear technology, pairing seamless clear-to-photogrey tinting with polarized glare reduction.</p>
+          </div>
         </div>
-        <div class="border border-neutral-200 p-5 rounded-xs">
-          <h3 class="font-bold text-neutral-900 mb-2">Doorstep Service</h3>
-          <p class="text-neutral-600">14-point computerized eye exams delivered to your home or office with 100+ frames to try.</p>
+      </section>
+      <section class="mb-10 space-y-4">
+        <h2 class="text-2xl font-bold text-neutral-950">Our Heritage: Three Decades of Vision. One Journey of Innovation.</h2>
+        <p class="text-base text-neutral-900 font-semibold">Every great vision has a beginning.</p>
+        <p class="text-base text-neutral-700 leading-relaxed">
+          The journey began in 1995 under the leadership of Shivam Gogia, Director of the organisation, with in-house spectacles manufacturing. In 1998, Specslook was established as an eyewear brand, bringing together manufacturing experience, eyewear retail and a commitment to making quality optical solutions accessible.
+        </p>
+      </section>
+      <section class="mb-10">
+        <h2 class="text-2xl font-bold text-neutral-950 mb-4">Our Leadership: Built on Legacy. Led by the Future.</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="border border-neutral-200 p-6">
+            <h3 class="text-xl font-bold text-neutral-950">Shivam Gogia — Director of the Organisation</h3>
+            <p class="text-sm text-neutral-700 mt-2 leading-relaxed">
+              Recognised for establishing the organisation’s in-house spectacles manufacturing foundation in 1995 and leading the subsequent establishment of Specslook as an eyewear brand in 1998.
+            </p>
+          </div>
+          <div class="border border-neutral-200 p-6 bg-neutral-950 text-white">
+            <h3 class="text-xl font-bold text-white">Honey Gogia — Global Management</h3>
+            <p class="text-sm text-neutral-200 mt-2 leading-relaxed">
+              “Building on the foundation established over decades, Honey Gogia now leads Specslook’s global management and its next phase of evolution, focusing on innovative eyewear, AI-driven technology, intelligent vision-care solutions and expanding opportunities across international markets.”
+            </p>
+          </div>
         </div>
-      </div>
+      </section>
+      <section class="mb-10">
+        <h2 class="text-2xl font-bold text-neutral-950 mb-4">Our Evolution Timeline</h2>
+        <ol class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 text-sm">
+          <li class="border-t border-neutral-900 pt-4"><strong>1995 – The Foundation:</strong> In-house spectacles manufacturing begins under the leadership of Shivam Gogia.</li>
+          <li class="border-t border-neutral-900 pt-4"><strong>1998 – Specslook Is Established:</strong> Specslook begins its journey as an eyewear brand.</li>
+          <li class="border-t border-neutral-900 pt-4"><strong>Growth – Expanding Horizons:</strong> Evolution across manufacturing, eyewear retail, product innovation and global market opportunities.</li>
+          <li class="border-t border-neutral-900 pt-4"><strong>Today – The Next Generation:</strong> Honey Gogia leads global management, taking Specslook towards AI-driven technology, innovative eye-care solutions and the future of eyewear.</li>
+        </ol>
+      </section>
+      <section class="mb-10 space-y-4">
+        <h2 class="text-2xl font-bold text-neutral-950">Reimagining Eye Care: Next-Level Technology. Accessible to Everyone.</h2>
+        <p class="text-base text-neutral-700 leading-relaxed">
+          Specslook is working towards a future where innovative technology, intelligent solutions and accessible optical experiences come together to make vision care more affordable and convenient. Existing capabilities include eyewear retail, prescription lenses, and doorstep computerized home eye testing; AI-driven technologies and intelligent optical solutions represent future ambitions and developments.
+        </p>
+      </section>
+      <section class="mb-10 space-y-4">
+        <h2 class="text-2xl font-bold text-neutral-950">Our Commitment to Accessibility: Better Vision Should Never Be a Luxury.</h2>
+        <p class="text-base text-neutral-700 leading-relaxed">
+          Guided by Affordability, Accessibility, and Social Responsibility, Specslook strives to make reliable optical solutions accessible to a wider section of Indian society.
+        </p>
+      </section>
+      <section class="mb-6 space-y-3">
+        <p class="text-base text-neutral-700 leading-relaxed">
+          From manufacturing beginnings in 1995 to the establishment of Specslook in 1998, and now with 3 registered patents and 13 patent applications, our journey has always been about looking beyond what exists today.
+        </p>
+        <p class="text-lg font-bold text-neutral-950">Inventing Better Possibilities. Making Better Vision Accessible.</p>
+      </section>
     `;
   } else if (pageKey === 'home-eyetest') {
     title = 'Specslook Home Eye Test | Certified Optometrist at Doorstep';
@@ -1364,7 +1426,7 @@ export function render404Html(baseHtml: string): string {
       <div class="mb-4 inline-flex items-center justify-center w-16 h-16 rounded-full bg-red-100 text-red-600 text-2xl font-black">
         404
       </div>
-      <h1 class="text-3xl sm:text-4xl font-black uppercase tracking-tight text-neutral-950 mb-4 font-serif">
+      <h1 class="text-3xl sm:text-4xl font-black uppercase tracking-tight text-neutral-950 mb-4">
         Page Not Found
       </h1>
       <p class="text-neutral-600 text-sm sm:text-base max-w-lg mx-auto mb-8">
