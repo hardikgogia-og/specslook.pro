@@ -590,7 +590,9 @@ app.use('/uploads', express.static(uploadsDir, { maxAge: '30d', immutable: true 
 app.use('/public/uploads', express.static(uploadsDir, { maxAge: '30d', immutable: true }));
 
 // Serve public static assets (stores, logos, icons, fonts)
+// Mount /assets first so immutable 30d caching is applied instead of being shadowed by publicDir's 7d header
 const publicDir = path.join(process.cwd(), 'public');
+app.use('/assets', express.static(path.join(publicDir, 'assets'), { maxAge: '30d', immutable: true }));
 app.use(express.static(publicDir, {
   maxAge: '7d',
   setHeaders: (res, filePath) => {
@@ -599,7 +601,6 @@ app.use(express.static(publicDir, {
     }
   }
 }));
-app.use('/assets', express.static(path.join(publicDir, 'assets'), { maxAge: '30d', immutable: true }));
 
 // Fallback dynamic photo server for serverless or multi-folder deployments
 app.get(['/uploads/:filename', '/api/uploads/:filename', '/public/uploads/:filename'], (req: Request, res: Response) => {

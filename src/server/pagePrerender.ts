@@ -146,7 +146,7 @@ export const CATEGORY_CONFIGS: Record<string, CategoryPageConfig> = {
     h1: 'Magnetic Clip-On Glasses & Optical Attachments',
     intro: 'Innovative 2-in-1 and 6-in-1 optical frames featuring seamless magnetic polarized attachments for instant sunglass transformation.',
     breadcrumbName: 'Attachments & Clip-Ons',
-    filterFn: (p: Product) => p.category?.toLowerCase() === 'attachments' || p.name.toLowerCase().includes('clip-on')
+    filterFn: (p: Product) => (p.category || '').toLowerCase() === 'attachments' || (p.name || '').toLowerCase().includes('clip-on')
   },
   polarized: {
     categoryKey: 'polarized',
@@ -157,7 +157,7 @@ export const CATEGORY_CONFIGS: Record<string, CategoryPageConfig> = {
     h1: 'SpecPolar™ High-Definition Polarized Shades',
     intro: 'Precision multi-layer polarized lenses that neutralize horizontal glare while enhancing natural contrast and color clarity.',
     breadcrumbName: 'Polarized Shades',
-    filterFn: (p: Product) => (p.category?.toLowerCase() === 'sunglasses' && (p.name.toLowerCase().includes('polar') || p.description.toLowerCase().includes('polar'))) || p.slug.includes('polar')
+    filterFn: (p: Product) => ((p.category || '').toLowerCase() === 'sunglasses' && ((p.name || '').toLowerCase().includes('polar') || (p.description || '').toLowerCase().includes('polar'))) || (p.slug || '').includes('polar')
   },
   'blue-light-blockers': {
     categoryKey: 'blue-light-blockers',
@@ -168,7 +168,7 @@ export const CATEGORY_CONFIGS: Record<string, CategoryPageConfig> = {
     h1: 'Blue Light Blocking Glasses & Screen Optics',
     intro: 'Engineered for digital screens and intense monitor sessions. Certified blue-light blocking lenses designed to reduce eye strain, headaches, and glare.',
     breadcrumbName: 'Blue Light Blockers',
-    filterFn: (p: Product) => (p.category?.toLowerCase() === 'eyeglasses' && (p.name.toLowerCase().includes('blue') || p.description.toLowerCase().includes('blue'))) || p.slug.includes('blue')
+    filterFn: (p: Product) => ((p.category || '').toLowerCase() === 'eyeglasses' && ((p.name || '').toLowerCase().includes('blue') || (p.description || '').toLowerCase().includes('blue'))) || (p.slug || '').includes('blue')
   }
 };
 
