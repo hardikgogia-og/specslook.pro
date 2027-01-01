@@ -189,39 +189,10 @@
         "isPolarized": false,
         "frameShape": "Cat-Eye",
         "gender": "Women",
-        "fit": "Standard",
-        "weightGrams": 28
+        "weightGrams": 28,
+        "fit": "Standard"
       },
-      "variants": [
-        {
-          "id": "var-egm1-1",
-          "colorName": "Polished Black & Gunmetal",
-          "colorHex": "#1C1C1C",
-          "frameColor": "Gloss Black / Gunmetal",
-          "lensColor": "Clear Optical Demo",
-          "sku": "SL-EG-BRW-MEN01-BLK",
-          "stock": 16,
-          "size": "Standard (50mm)",
-          "images": [
-            "/uploads/prod-eye-men-01_img_1.jpg",
-            "/uploads/prod-eye-men-01_img_2.jpg",
-            "/uploads/prod-eye-men-01_img_3.jpg"
-          ]
-        },
-        {
-          "id": "var-egm1-2",
-          "colorName": "Vintage Tortoise & Gold",
-          "colorHex": "#6D4C41",
-          "frameColor": "Havana Tortoise / 18K Gold",
-          "lensColor": "Clear Optical Demo",
-          "sku": "SL-EG-BRW-MEN01-TRT",
-          "stock": 12,
-          "size": "Standard (50mm)",
-          "images": [
-            "/uploads/prod-eye-men-01_img_2.jpg"
-          ]
-        }
-      ],
+      "variants": [],
       "rating": 4.9,
       "reviewsCount": 84,
       "createdAt": "2026-09-13T15:32:17.489Z"
