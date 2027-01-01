@@ -123,7 +123,7 @@
       "name": "David Jacob’s 4in1 Wayfarer Black Large Attachment Eyeglasses",
       "sku": "SL-D2123",
       "category": "Attachments",
-      "price": 3999,
+      "price": 3498,
       "salePrice": 1499,
       "stock": 5,
       "description": "Upgrade your everyday eyewear with David Jacob’s 4-in-1 Magnetic Clip-On Eyeglasses—designed for seamless versatility, refined style, and all-day comfort. Crafted in a bold Large Wayfarer silhouette, the main optical frame features a sleek glossy black finish paired with precision-engineered metallic cut-out temples and spring flexible hinges for a secure, pressure-free fit.\nSwitch effortlessly from indoor clarity to outdoor protection in seconds with three ultra-lightweight, matte-finished magnetic clip-on lenses that snap securely onto the frame:\nClear Optical Base Frame: Prescription-ready glossy black Wayfarer frame with durable spring hinges for comfortable all-day wear.\nDark Polarized Clip-On: Cuts harsh sun glare and enhances visual clarity for bright daytime driving and outdoor wear.\nBlue Mirrored Clip-On: Stylish reflective sun protection ideal for sunny days, travel, and outdoor activities.\nYellow UV400 Night-Driving Clip-On: Boosts contrast and reduces headlight glare during night driving, fog, and low-light conditions.\nKey Highlights:\n4-in-1 Versatility: One optical frame + 3 interchangeable magnetic sun and night-driving attachments.\nContrast Finish: High-gloss black Wayfarer base frame paired with sleek matte-black clip-on rims.\nSpring Flexible Hinges: Adapts comfortably to wider face shapes without pinching or slipping.\nLarge Fit: Generous lens width and coverage designed for a confident, modern look.\nComplete Travel Kit: Includes a protective zippered hard carrying case to keep your frame and clip-on lenses safe on the go.",
@@ -145,6 +145,7 @@
         "isPolarized": true,
         "frameShape": "Wayfarer",
         "gender": "Unisex",
+        "fit": "Standard",
         "weightGrams": 28
       },
       "slug": "david-jacob-s-4in1-wayfarer-black-large-attachment-eyeglasses",
@@ -488,12 +489,42 @@
         "templeLengthMm": 128,
         "uvProtection": "100% UV400 Protection",
         "isPolarized": false,
-        "frameShape": "Cat-Eye",
+        "frameShape": "Round",
         "gender": "Kids",
-        "weightGrams": 28,
-        "fit": "Standard"
+        "weightGrams": 28
       },
-      "variants": [],
+      "variants": [
+        {
+          "id": "var-egk1-1",
+          "colorName": "Royal Navy & Cyan Blue",
+          "colorHex": "#0077B6",
+          "frameColor": "Navy Blue / Cyan",
+          "lensColor": "Clear Optical Demo",
+          "sku": "SL-EG-KID-FLX01-BLU",
+          "stock": 22,
+          "images": [
+            "https://d1311wbk6unapo.cloudfront.net/NushopCatalogue/tr:f-webp,w-1200,fo-auto/65ce2fa2ec4b6fd4e34e16d0/cat_img/Peter_Jones_I_Hip_Hop_Kids_Collection_I_Matte_Finished_I_Computer_Gaming_Glasses_I_For_Girls_I_Age_Group_6_12__1008RD__C0NAHV16QA_2025-07-17_2.jpg",
+            "https://d1311wbk6unapo.cloudfront.net/NushopCatalogue/tr:f-webp,w-1200,fo-auto/65ce2fa2ec4b6fd4e34e16d0/cat_img/Peter_Jones_I_Hip_Hop_Kids_Collection_I_Matte_Finished_I_Computer_Gaming_Glasses_I_For_Girls_I_Age_Group_6_12__1008RD__AEQ3VJNQB5_2025-07-17_1.jpg",
+            "https://d1311wbk6unapo.cloudfront.net/NushopCatalogue/tr:f-webp,w-1200,fo-auto/65ce2fa2ec4b6fd4e34e16d0/cat_img/Peter_Jones_I_Hip_Hop_Kids_Collection_I_Matte_Finished_I_Computer_Gaming_Glasses_I_For_Girls_I_Age_Group_6_12__1008RD__8OTA7KJ5F1_2025-07-17_3.jpg",
+            "https://d1311wbk6unapo.cloudfront.net/NushopCatalogue/tr:f-webp,w-1200,fo-auto/65ce2fa2ec4b6fd4e34e16d0/cat_img/Peter_Jones_I_Hip_Hop_Kids_Collection_I_Matte_Finished_I_Computer_Gaming_Glasses_I_For_Girls_I_Age_Group_6_12__1008RD__F7ZJVYKHOG_2025-07-17_4.jpg"
+          ]
+        },
+        {
+          "id": "var-egk1-2",
+          "colorName": "Candy Pink & Purple",
+          "colorHex": "#E056FD",
+          "frameColor": "Pink / Violet",
+          "lensColor": "Clear Optical Demo",
+          "sku": "SL-EG-KID-FLX01-PNK",
+          "stock": 18,
+          "images": [
+            "https://d1311wbk6unapo.cloudfront.net/NushopCatalogue/tr:f-webp,w-1200,fo-auto/65ce2fa2ec4b6fd4e34e16d0/cat_img/Peter_Jones_I_Hip_Hop_Kids_Collection_I_Matte_Finished_I_Computer_Gaming_Glasses_I_For_Girls_I_Age_Group_6_12__1008RD__C0NAHV16QA_2025-07-17_2.jpg",
+            "https://d1311wbk6unapo.cloudfront.net/NushopCatalogue/tr:f-webp,w-1200,fo-auto/65ce2fa2ec4b6fd4e34e16d0/cat_img/Peter_Jones_I_Hip_Hop_Kids_Collection_I_Matte_Finished_I_Computer_Gaming_Glasses_I_For_Girls_I_Age_Group_6_12__1008RD__AEQ3VJNQB5_2025-07-17_1.jpg",
+            "https://d1311wbk6unapo.cloudfront.net/NushopCatalogue/tr:f-webp,w-1200,fo-auto/65ce2fa2ec4b6fd4e34e16d0/cat_img/Peter_Jones_I_Hip_Hop_Kids_Collection_I_Matte_Finished_I_Computer_Gaming_Glasses_I_For_Girls_I_Age_Group_6_12__1008RD__8OTA7KJ5F1_2025-07-17_3.jpg",
+            "https://d1311wbk6unapo.cloudfront.net/NushopCatalogue/tr:f-webp,w-1200,fo-auto/65ce2fa2ec4b6fd4e34e16d0/cat_img/Peter_Jones_I_Hip_Hop_Kids_Collection_I_Matte_Finished_I_Computer_Gaming_Glasses_I_For_Girls_I_Age_Group_6_12__1008RD__F7ZJVYKHOG_2025-07-17_4.jpg"
+          ]
+        }
+      ],
       "rating": 4.9,
       "reviewsCount": 78,
       "createdAt": "2026-09-13T15:32:17.489Z"
