@@ -300,27 +300,10 @@
         "isPolarized": false,
         "frameShape": "Square",
         "gender": "Men",
-        "fit": "Standard",
-        "weightGrams": 32
+        "weightGrams": 32,
+        "fit": "Standard"
       },
-      "variants": [
-        {
-          "id": "var-egm3-1",
-          "colorName": "Brushed Gunmetal",
-          "colorHex": "#4B5563",
-          "frameColor": "Gunmetal",
-          "lensColor": "Clear Optical Demo",
-          "sku": "SL-EG-REC-MEN03-GNM",
-          "stock": 22,
-          "images": [
-            "/uploads/prod-eye-men-03_img_1.webp",
-            "/uploads/prod-eye-men-03_img_2.webp",
-            "/uploads/prod-eye-men-03_img_3.webp",
-            "/uploads/prod-eye-men-03_img_4.webp",
-            "/uploads/prod-eye-men-03_img_5.webp"
-          ]
-        }
-      ],
+      "variants": [],
       "rating": 4.9,
       "reviewsCount": 47,
       "createdAt": "2026-09-13T15:32:17.489Z"
@@ -490,7 +473,7 @@
         "/uploads/prod-eye-wom-03_img_3.webp"
       ],
       "specifications": {
-        "frameMaterial": "Italian Mazzucchelli Acetate",
+        "frameMaterial": "Ultra-Light TR90",
         "lensMaterial": "Clear Optical Demo",
         "lensWidthMm": 50,
         "bridgeMm": 18,
@@ -499,7 +482,7 @@
         "isPolarized": false,
         "frameShape": "Cat-Eye",
         "gender": "Women",
-        "weightGrams": 28,
+        "weightGrams": 18,
         "fit": "Standard"
       },
       "variants": [],
