@@ -2,15 +2,19 @@
   "products": [
     {
       "name": "Specslook David Jacob’s Medium Square 4-in-1 Magnetic Clip-On Eyeglasses – Gunmetal/Black",
-      "sku": "SL-D2451",
+      "sku": "SL-D2452",
       "category": "Attachments",
       "price": 3499,
       "salePrice": 1499,
       "stock": 25,
-      "description": "<p><strong>Specslook David Jacob’s Medium Square 4-in-1 Magnetic Clip-On Eyeglasses – Gunmetal/Black</strong></p><p>Upgrade your everyday vision with the <strong>Specslook David Jacob’s Medium Square 4-in-1 Magnetic Clip-On Set</strong>—designed for seamless transitions between work, bright sunlight, and night driving. Featuring a lightweight gunmetal double-bridge frame with flexible spring hinges, it locks effortlessly onto three matte black magnetic clip-on lenses in seconds.</p><p><strong>What’s Included:</strong></p><ul><li><p><strong>1x Metal Optical Frame:</strong> Medium square double-bridge design in gunmetal with clear demo lenses (ready for prescription lenses), adjustable nose pads, and spring hinges for all-day comfort.</p></li><li><p><strong>1x Dark Grey Polarized Clip-On:</strong> Cuts harsh glare from roads, water, and reflective surfaces.</p></li><li><p><strong>1x Brown UV400 Clip-On:</strong> Blocks 100% of UVA/UVB rays while enhancing contrast and warmth.</p></li><li><p><strong>1x Night-Driving Yellow UV400 Clip-On:</strong> Reduces headlight glare and brightens low-light, dusk, and overcast vision.</p></li><li><p><strong>1x Zippered Hard Travel Case:</strong> Compact protective case with storage for the frame and all three clip-ons.   </p></li></ul><p><strong>Key Specifications:</strong></p><ul><li><p><strong>Brand:</strong> Specslook (David Jacob’s Design)</p></li><li><p><strong>Shape:</strong> Medium Square Double-Bridge</p></li><li><p><strong>Size:</strong> 54 mm Lens Width | 16 mm Bridge | 142 mm Total Frame Width</p></li><li><p><strong>Material:</strong> Lightweight Metal Alloy (Gunmetal with dark temple tips)</p></li><li><p><strong>Hinges:</strong> Flexible Spring Hinges</p></li><li><p><strong>Attachment:</strong> Hidden Magnetic Clip-On System</p></li><li><p><strong>Protection:</strong> Polarized &amp; UV400</p></li><li><p><strong>Fit:</strong> Unisex (Medium)</p></li></ul>",
+      "description": "<p><strong>Specslook David Jacob’s Medium Square 4-in-1 Magnetic Clip-On Eyeglasses – Gunmetal/Black</strong></p><p>Upgrade your everyday vision with the <strong>Specslook David Jacob’s Medium Square 4-in-1 Magnetic Clip-On Set</strong>—designed for seamless transitions between work, bright sunlight, and night driving. Featuring a lightweight gunmetal double-bridge frame with flexible spring hinges, it locks effortlessly onto three matte black magnetic clip-on lenses in seconds.</p><p><strong>What’s Included:</strong></p><ul><li><p><strong>1x Metal Optical Frame:</strong> Medium square double-bridge design in gunmetal with clear demo lenses (ready for prescription lenses), adjustable nose pads, and spring hinges for all-day comfort.</p></li><li><p><strong>1x Dark Grey Polarized Clip-On:</strong> Cuts harsh glare from roads, water, and reflective surfaces.</p></li><li><p><strong>1x Brown UV400 Clip-On:</strong> Blocks 100% of UVA/UVB rays while enhancing contrast and warmth.</p></li><li><p><strong>1x Night-Driving Yellow UV400 Clip-On:</strong> Reduces headlight glare and brightens low-light, dusk, and overcast vision.</p></li><li><p><strong>1x Zippered Hard Travel Case:</strong> Compact protective case with storage for the frame and all three clip-ons.   </p></li></ul><p><strong>Key Specifications:</strong></p><ul><li><p><strong>Brand:</strong> Specslook (David Jacob’s Design)</p></li><li><p><strong>Shape:</strong> Medium Square Double-Bridge</p></li><li><p><strong>Size:</strong> 54 mm Lens Width | 16 mm Bridge | 142 mm Total Frame Width</p></li><li><p><strong>Material:</strong> Lightweight Metal Alloy (Gunmetal with dark temple tips)</p></li><li><p><strong>Hinges:</strong> Flexible Spring Hinges</p></li><li><p><strong>Attachment:</strong> Hidden Magnetic Clip-On System</p></li><li><p><strong>Protection:</strong> Polarized &amp; UV400</p></li><li><p><strong>Fit:</strong> Unisex (Medium) </p></li></ul>",
       "shortDescription": "Classic Italian styling with precision optics.",
       "images": [
-        "https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=800&q=80"
+        "/uploads/WhatsApp_Image_202_c6381a.webp",
+        "/uploads/WhatsApp_Image_202_dd207c.webp",
+        "/uploads/WhatsApp_Image_202_1c77af.webp",
+        "/uploads/WhatsApp_Image_202_eb8a60.webp",
+        "/uploads/WhatsApp_Image_202_eeacb7.webp"
       ],
       "specifications": {
         "frameMaterial": "Handcrafted Italian Mazzucchelli Acetate",
@@ -31,9 +35,9 @@
       "featured": true,
       "newArrival": true,
       "bestSeller": false,
-      "createdAt": "2027-01-01T07:13:14.715Z",
+      "createdAt": "2027-01-01T07:17:43.452Z",
       "variants": [],
-      "id": "prod-1798787594715-lc5oq"
+      "id": "prod-1798787863453-z6a9z"
     },
     {
       "name": "Specslook David Jacob’s Titanium Aviator 4in1 Magnetic Clip-ons",
@@ -1643,7 +1647,7 @@
         "Custom Prescription Lens Lab",
         "Complimentary Ultrasonic Cleaning"
       ],
-      "image": "/assets/sl1_store-BMigeH9u.webp"
+      "image": "/src/assets/images/sl1_store.webp"
     },
     {
       "id": "store-sl2",
@@ -1659,7 +1663,7 @@
         "Zero-Power Blue Cut Testing Bar",
         "Same-Day Lens Dispensing"
       ],
-      "image": "/assets/sl2_store-DXqZbg89.webp"
+      "image": "/src/assets/images/sl2_store.webp"
     },
     {
       "id": "store-sl3",
@@ -1675,7 +1679,7 @@
         "Polarized Glare Simulator",
         "VIP Doorstep Trial Service"
       ],
-      "image": "/assets/sl3_store-DIORXQ3D.webp"
+      "image": "/src/assets/images/sl3_store.webp"
     },
     {
       "id": "store-sl4",
@@ -1691,7 +1695,7 @@
         "High-Index Ultra-Thin Lenses",
         "Contact Lens Solutions Bar"
       ],
-      "image": "/assets/sl4_store-DJNQvpwO.webp"
+      "image": "/src/assets/images/sl4_store.webp"
     },
     {
       "id": "store-sl5",
@@ -1707,7 +1711,7 @@
         "Bespoke Laser Monogramming",
         "Valet Parking Available"
       ],
-      "image": "/assets/sl5_store-BADe3qoZ.webp"
+      "image": "/src/assets/images/sl5_store.webp"
     },
     {
       "id": "sl-06",
