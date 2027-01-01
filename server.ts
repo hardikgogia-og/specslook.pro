@@ -789,14 +789,28 @@ function decodeVerifiedAdminToken(token: string): AdminSessionUser | null {
   }
 }
 
+function isCrossSiteRequest(req: Request): boolean {
+  const secFetchSite = String(req.headers['sec-fetch-site'] || '').toLowerCase();
+  if (secFetchSite === 'cross-site') return true;
+  if (secFetchSite === 'same-origin' || secFetchSite === 'same-site' || secFetchSite === 'none') return false;
+  const origin = String(req.headers.origin || '').trim();
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+  if (!origin || !host) return false;
+  try {
+    return new URL(origin).host.toLowerCase() !== host.toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
 function setAdminSessionCookie(req: Request, res: Response, token: string) {
   const isHttps = Boolean(req.secure || req.headers['x-forwarded-proto'] === 'https');
+  const crossSite = isCrossSiteRequest(req);
   if (isHttps) {
     res.cookie('specslook_admin_session', token, {
       httpOnly: true,
       secure: true,
-      sameSite: 'none',
-      partitioned: true,
+      ...(crossSite ? { sameSite: 'none', partitioned: true } : { sameSite: 'lax' }),
       path: '/',
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
@@ -810,8 +824,8 @@ function setAdminSessionCookie(req: Request, res: Response, token: string) {
   }
 }
 
-// Middleware to verify admin token (supports Bearer header, cookie session, and query param for downloads)
-function requireAdminAuth(req: Request, res: Response, next: NextFunction) {
+// Middleware to verify admin token (supports Bearer header, cookie session, query param, and verified Firebase Admin ID token)
+async function requireAdminAuth(req: Request, res: Response, next: NextFunction) {
   let token: string | undefined;
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith('Bearer ')) {
@@ -825,19 +839,46 @@ function requireAdminAuth(req: Request, res: Response, next: NextFunction) {
     }
   }
 
-  if (!token) {
+  if (token) {
+    const verifiedUser = decodeVerifiedAdminToken(token);
+    if (verifiedUser || activeAdminTokens.has(token)) {
+      activeAdminTokens.add(token);
+      (req as any).adminToken = token;
+      (req as any).adminUser = verifiedUser || dbService.getAdminProfile();
+      return next();
+    }
+  }
+
+  // Seamless fallback: accept cryptographically verified Firebase Google Auth ID token for allowlisted admins
+  // (protects mobile browser sessions after tab reload or dropped cookies during photo picker/camera capture)
+  const fbHeader = String(req.headers['x-firebase-id-token'] || '').trim();
+  const candidateFbToken = fbHeader || (token && !token.startsWith('sl_adm_') ? token : '');
+  if (candidateFbToken) {
+    try {
+      const decoded = await verifyFirebaseIdToken(candidateFbToken);
+      if (getAllowedAdminEmails().has(decoded.email)) {
+        const adminUser: AdminSessionUser = {
+          id: decoded.uid,
+          username: decoded.email.split('@')[0],
+          role: 'superadmin',
+          name: decoded.name,
+          email: decoded.email,
+        };
+        const issuedToken = signAdminToken(adminUser);
+        setAdminSessionCookie(req, res, issuedToken);
+        (req as any).adminToken = issuedToken;
+        (req as any).adminUser = adminUser;
+        return next();
+      }
+    } catch {
+      // Fall through to 401 below
+    }
+  }
+
+  if (!token && !candidateFbToken) {
     return res.status(401).json({ error: 'Unauthorized: Admin authentication token required' });
   }
-
-  const verifiedUser = decodeVerifiedAdminToken(token);
-  if (!verifiedUser && !activeAdminTokens.has(token)) {
-    return res.status(401).json({ error: 'Unauthorized: Invalid or expired admin session token' });
-  }
-
-  activeAdminTokens.add(token);
-  (req as any).adminToken = token;
-  (req as any).adminUser = verifiedUser || dbService.getAdminProfile();
-  next();
+  return res.status(401).json({ error: 'Unauthorized: Invalid or expired admin session token' });
 }
 
 // Health Check
@@ -1048,10 +1089,15 @@ app.get('/api/auth/admin/me', requireAdminAuth, (req: Request, res: Response) =>
 // Admin Logout
 app.post('/api/auth/admin/logout', (req: Request, res: Response) => {
   const isHttps = Boolean(req.secure || req.headers['x-forwarded-proto'] === 'https');
+  const crossSite = isCrossSiteRequest(req);
   res.clearCookie('specslook_admin_session', {
     path: '/',
     httpOnly: true,
-    ...(isHttps ? { secure: true, sameSite: 'none', partitioned: true } : { sameSite: 'lax' })
+    ...(isHttps
+      ? crossSite
+        ? { secure: true, sameSite: 'none', partitioned: true }
+        : { secure: true, sameSite: 'lax' }
+      : { sameSite: 'lax' })
   });
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith('Bearer ')) {

@@ -407,10 +407,16 @@ export const AdminView: React.FC = () => {
       .catch(() => {});
   }, [firebaseUser, fsOrders]);
 
-  // Auto-exchange verified Firebase Google Auth user for Express Merchant Admin session
-  const syncFirebaseToAdminSession = async (user: FirebaseUser) => {
+  // Track attempted automatic Firebase -> Admin token sync per UID to prevent silent loops
+  const attemptedFirebaseSyncUidRef = useRef<string | null>(null);
+
+  // Auto-exchange verified Firebase Google Auth user for Express / Vercel Merchant Admin session
+  const syncFirebaseToAdminSession = async (
+    user: FirebaseUser,
+    forceRefresh = false
+  ): Promise<{ token: string | null; error?: string; status?: number }> => {
     try {
-      const idToken = await user.getIdToken();
+      const idToken = await user.getIdToken(forceRefresh);
       const res = await fetch('/api/auth/admin/firebase-login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -421,24 +427,83 @@ export const AdminView: React.FC = () => {
       if (res.ok && data?.token && data?.user) {
         setFirebaseSyncError('');
         loginAdmin(data.token, data.user);
-        return true;
+        return { token: String(data.token), status: res.status };
       }
-      if (res.status === 403) {
-        setFirebaseSyncError(
-          data?.error || `Google account (${user.email}) is not authorized as a Specslook admin.`
-        );
+      const errMsg =
+        data?.error ||
+        (res.status === 503
+          ? 'Server session secret (JWT_SECRET) is not configured on this domain.'
+          : res.status === 403
+          ? `Google account (${user.email}) is not authorized as a Specslook admin.`
+          : `Unable to establish admin session (HTTP ${res.status}).`);
+      if (res.status === 403 || res.status === 503) {
+        setFirebaseSyncError(errMsg);
       }
-    } catch (err) {
+      return { token: null, error: errMsg, status: res.status };
+    } catch (err: any) {
       console.warn('Auto Firebase->Merchant session sync note:', err);
+      return { token: null, error: err?.message || 'Unable to reach admin authentication server.' };
     }
-    return false;
+  };
+
+  // Recover a valid admin Bearer token (in-memory -> server cookie -> fresh Firebase Google ID token exchange)
+  const ensureAdminSession = async (): Promise<{
+    token: string | null;
+    firebaseIdToken: string | null;
+    error?: string;
+  }> => {
+    let fbIdToken: string | null = null;
+    if (firebaseUser) {
+      try {
+        fbIdToken = await firebaseUser.getIdToken();
+      } catch {
+        fbIdToken = null;
+      }
+    }
+
+    if (adminToken) {
+      return { token: adminToken, firebaseIdToken: fbIdToken };
+    }
+
+    // 1. Check existing HttpOnly cookie session
+    try {
+      const meRes = await fetch('/api/auth/admin/me', { credentials: 'include' });
+      if (meRes.ok) {
+        const meData = await meRes.json().catch(() => null);
+        if (meData?.token && meData?.user) {
+          loginAdmin(meData.token, meData.user);
+          return { token: String(meData.token), firebaseIdToken: fbIdToken };
+        }
+      }
+    } catch {
+      // Fall through to Firebase ID token exchange
+    }
+
+    // 2. If signed in via Google (survives mobile camera / photo-picker tab reloads), exchange fresh ID token
+    if (firebaseUser) {
+      const synced = await syncFirebaseToAdminSession(firebaseUser, true);
+      if (synced.token) {
+        return { token: synced.token, firebaseIdToken: fbIdToken };
+      }
+      return { token: null, firebaseIdToken: fbIdToken, error: synced.error };
+    }
+
+    return {
+      token: null,
+      firebaseIdToken: null,
+      error: 'Admin session expired or required. Please sign in.'
+    };
   };
 
   useEffect(() => {
-    if (!firebaseAuthReady || !firebaseUser) return;
+    if (!firebaseAuthReady || !firebaseUser) {
+      attemptedFirebaseSyncUidRef.current = null;
+      return;
+    }
     setFirestorePopupBlocked(false);
-    if (!adminToken) {
-      syncFirebaseToAdminSession(firebaseUser);
+    if (!adminToken && attemptedFirebaseSyncUidRef.current !== firebaseUser.uid) {
+      attemptedFirebaseSyncUidRef.current = firebaseUser.uid;
+      syncFirebaseToAdminSession(firebaseUser, false);
     }
   }, [firebaseAuthReady, firebaseUser, adminToken]);
 
@@ -1017,8 +1082,13 @@ export const AdminView: React.FC = () => {
   // Product CRUD
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!adminToken) {
-      showToast('Admin session expired or required. Please sign in.', 'error');
+    const session = await ensureAdminSession();
+    const hasGitCreds = Boolean(
+      (githubPat || localStorage.getItem('specslook_github_pat') || '').trim() &&
+      (githubRepo || localStorage.getItem('specslook_github_repo') || '').trim()
+    );
+    if (!session.token && !(firebaseUser && hasGitCreds)) {
+      showToast(session.error || 'Admin session expired or required. Please sign in.', 'error');
       return;
     }
 
@@ -1156,19 +1226,19 @@ export const AdminView: React.FC = () => {
     });
   };
 
-  // Upload photo files from user's system to server and database
+  // Upload photo files from user's system to server and database (mobile & real-domain resilient)
   const handleFilesFromSystem = async (files: FileList | File[], targetProductId?: string, isPrimary?: boolean) => {
     if (!files || files.length === 0) return;
-    if (!adminToken) {
-      showToast('Admin authentication required', 'error');
-      return;
-    }
 
     setIsUploadingPhoto(true);
     const validImageFiles = Array.from(files).filter(f => {
-      if (!f.type.startsWith('image/')) return false;
-      if (f.type.toLowerCase().includes('svg')) return false;
-      return f.size > 0;
+      if (f.size <= 0) return false;
+      const mime = String(f.type || '').toLowerCase();
+      const name = String(f.name || '').toLowerCase();
+      if (mime.includes('svg') || name.endsWith('.svg')) return false;
+      if (mime.startsWith('image/')) return true;
+      // Some mobile browsers (Android/iOS photo pickers) omit file.type; fall back to extension check
+      return /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(name);
     });
 
     if (validImageFiles.length === 0) {
@@ -1181,6 +1251,19 @@ export const AdminView: React.FC = () => {
     const repo = (githubRepo || localStorage.getItem('specslook_github_repo') || '').trim();
     const hasGitHub = Boolean(pat && repo);
 
+    // Recover fresh admin session token / Firebase ID token before uploading (survives mobile tab reloads)
+    setUploadProgressText('Verifying admin session...');
+    const session = await ensureAdminSession();
+    const activeAdminToken = session.token;
+    const activeFbIdToken = session.firebaseIdToken;
+
+    if (!activeAdminToken && !activeFbIdToken && !(firebaseUser && hasGitHub)) {
+      showToast(session.error || 'Admin session expired or required. Please sign in.', 'error');
+      setIsUploadingPhoto(false);
+      setUploadProgressText('');
+      return;
+    }
+
     const uploadSingleImageDurably = async (
       file: File,
       base64: string,
@@ -1189,6 +1272,16 @@ export const AdminView: React.FC = () => {
       const gitHeaders: Record<string, string> = {};
       if (pat) gitHeaders['x-github-token'] = pat;
       if (repo) gitHeaders['x-github-repo'] = repo;
+
+      const authHeaders: Record<string, string> = {};
+      if (activeAdminToken) {
+        authHeaders.Authorization = `Bearer ${activeAdminToken}`;
+      } else if (activeFbIdToken) {
+        authHeaders.Authorization = `Bearer ${activeFbIdToken}`;
+      }
+      if (activeFbIdToken) {
+        authHeaders['X-Firebase-Id-Token'] = activeFbIdToken;
+      }
 
       const endpoint = opts?.productId
         ? `/api/products/${encodeURIComponent(opts.productId)}/upload-image`
@@ -1199,40 +1292,44 @@ export const AdminView: React.FC = () => {
       let serverProduct: Product | undefined;
       let serverGithubSynced = false;
       let serverError = '';
+      let serverStatus = 0;
 
-      try {
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${adminToken}`,
-            ...gitHeaders
-          },
-          credentials: 'include',
-          body: JSON.stringify({
-            imageBase64: base64,
-            filename: file.name,
-            ...(opts?.productId ? { isPrimary: opts.isPrimary || false } : {})
-          })
-        });
+      if (activeAdminToken || activeFbIdToken) {
+        try {
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...authHeaders,
+              ...gitHeaders
+            },
+            credentials: 'include',
+            body: JSON.stringify({
+              imageBase64: base64,
+              filename: file.name,
+              ...(opts?.productId ? { isPrimary: opts.isPrimary || false } : {})
+            })
+          });
+          serverStatus = res.status;
 
-        const contentType = res.headers.get('content-type') || '';
-        const data = contentType.includes('application/json') ? await res.json().catch(() => null) : null;
+          const contentType = res.headers.get('content-type') || '';
+          const data = contentType.includes('application/json') ? await res.json().catch(() => null) : null;
 
-        if (res.ok && data?.success && data?.url && !String(data.url).startsWith('data:')) {
-          serverUrl = String(data.url);
-          serverFilename = String(data.filename || data.name || file.name);
-          serverProduct = data.product || undefined;
-          serverGithubSynced = Boolean(data.githubSynced);
-        } else {
-          serverError = data?.error || `Upload endpoint unavailable (HTTP ${res.status})`;
+          if (res.ok && data?.success && data?.url && !String(data.url).startsWith('data:')) {
+            serverUrl = String(data.url);
+            serverFilename = String(data.filename || data.name || file.name);
+            serverProduct = data.product || undefined;
+            serverGithubSynced = Boolean(data.githubSynced);
+          } else {
+            serverError = data?.error || `Upload endpoint unavailable (HTTP ${res.status})`;
+          }
+        } catch (err: any) {
+          serverError = err?.message || 'Upload endpoint unreachable';
         }
-      } catch (err: any) {
-        serverError = err?.message || 'Upload endpoint unreachable';
       }
 
-      // If GitHub credentials are configured and server didn't confirm GitHub commit (e.g. Vercel serverless FS),
-      // push binary image directly to GitHub public/uploads/ from browser so it never 404s in production.
+      // If GitHub credentials are configured and server didn't confirm GitHub commit (e.g. Vercel serverless FS
+      // or cookie/session unavailable on mobile), push binary image directly to GitHub public/uploads/ from browser.
       if (hasGitHub && !serverGithubSynced) {
         const ghRes = await uploadImageToGitHubDirect({
           filename: serverFilename || file.name,
@@ -1271,9 +1368,16 @@ export const AdminView: React.FC = () => {
         };
       }
 
+      if (serverStatus === 401 && !hasGitHub) {
+        throw new Error(
+          session.error ||
+            'Admin session expired on this browser. Please sign in again or connect GitHub PAT & Repo in Admin Settings.'
+        );
+      }
+
       throw new Error(
         serverError ||
-          'Upload failed. Connect your GitHub PAT & Repo in Admin Settings so photos persist permanently on Vercel.'
+          'Upload failed. Connect your GitHub PAT & Repo in Admin Settings so photos persist permanently on www.specslook.com.'
       );
     };
 
@@ -1409,7 +1513,16 @@ export const AdminView: React.FC = () => {
 
   // Quick Modal: Set Primary Cover Photo in Database
   const handleSetQuickModalPrimary = async (index: number) => {
-    if (!photoUploadTargetProd || !adminToken) return;
+    if (!photoUploadTargetProd) return;
+    const session = await ensureAdminSession();
+    const hasGitCreds = Boolean(
+      (githubPat || localStorage.getItem('specslook_github_pat') || '').trim() &&
+      (githubRepo || localStorage.getItem('specslook_github_repo') || '').trim()
+    );
+    if (!session.token && !(firebaseUser && hasGitCreds)) {
+      showToast(session.error || 'Admin session expired. Please sign in again.', 'error');
+      return;
+    }
     const currentImgs = [...photoUploadTargetProd.images];
     const target = currentImgs.splice(index, 1)[0];
     currentImgs.unshift(target);
@@ -1430,7 +1543,16 @@ export const AdminView: React.FC = () => {
 
   // Quick Modal: Delete Image from Database
   const handleDeleteQuickModalImage = async (index: number) => {
-    if (!photoUploadTargetProd || !adminToken) return;
+    if (!photoUploadTargetProd) return;
+    const session = await ensureAdminSession();
+    const hasGitCreds = Boolean(
+      (githubPat || localStorage.getItem('specslook_github_pat') || '').trim() &&
+      (githubRepo || localStorage.getItem('specslook_github_repo') || '').trim()
+    );
+    if (!session.token && !(firebaseUser && hasGitCreds)) {
+      showToast(session.error || 'Admin session expired. Please sign in again.', 'error');
+      return;
+    }
     if (photoUploadTargetProd.images.length <= 1) {
       showToast('A product must have at least one image', 'error');
       return;
@@ -1509,15 +1631,25 @@ export const AdminView: React.FC = () => {
   // Coupon Creation
   const handleCreateCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!adminToken) return;
+    const session = await ensureAdminSession();
+    if (!session.token && !session.firebaseIdToken) {
+      showToast(session.error || 'Admin session expired. Please sign in again.', 'error');
+      return;
+    }
 
     try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (session.token) {
+        headers.Authorization = `Bearer ${session.token}`;
+      } else if (session.firebaseIdToken) {
+        headers.Authorization = `Bearer ${session.firebaseIdToken}`;
+      }
+      if (session.firebaseIdToken) {
+        headers['X-Firebase-Id-Token'] = session.firebaseIdToken;
+      }
       const res = await fetch('/api/coupons', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${adminToken}`
-        },
+        headers,
         credentials: 'include',
         body: JSON.stringify(couponFormData)
       });

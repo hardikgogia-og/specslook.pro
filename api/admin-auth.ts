@@ -37,7 +37,7 @@ function applyCors(req: any, res: any) {
     res.setHeader('Vary', 'Origin');
   }
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Firebase-Id-Token');
 }
 
 function sendJson(req: any, res: any, statusCode: number, data: any) {
@@ -202,14 +202,34 @@ async function verifyFirebaseIdToken(idToken: string): Promise<{ uid: string; em
   };
 }
 
+function isCrossSiteRequest(req: any): boolean {
+  const secFetchSite = String(req?.headers?.['sec-fetch-site'] || '').toLowerCase();
+  if (secFetchSite === 'cross-site') return true;
+  if (secFetchSite === 'same-origin' || secFetchSite === 'same-site' || secFetchSite === 'none') return false;
+  const origin = String(req?.headers?.origin || '').trim();
+  const host = String(req?.headers?.['x-forwarded-host'] || req?.headers?.host || '').split(',')[0].trim();
+  if (!origin || !host) return false;
+  try {
+    return new URL(origin).host.toLowerCase() !== host.toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
 function buildCookieHeader(req: any, value: string, maxAgeSec: number): string {
   const isHttps =
     String(req?.headers?.['x-forwarded-proto'] || '').toLowerCase() === 'https' ||
     process.env.NODE_ENV === 'production' ||
     Boolean(process.env.VERCEL);
+  const crossSite = isCrossSiteRequest(req);
   const parts = [`specslook_admin_session=${encodeURIComponent(value)}`, 'Path=/', 'HttpOnly', `Max-Age=${maxAgeSec}`];
   if (isHttps) {
-    parts.push('Secure', 'SameSite=None', 'Partitioned');
+    parts.push('Secure');
+    if (crossSite) {
+      parts.push('SameSite=None', 'Partitioned');
+    } else {
+      parts.push('SameSite=Lax');
+    }
   } else {
     parts.push('SameSite=Lax');
   }

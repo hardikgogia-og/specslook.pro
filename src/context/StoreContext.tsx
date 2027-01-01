@@ -430,30 +430,45 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [adminToken, setAdminToken] = useState<string | null>(null);
   const [adminUser, setAdminUser] = useState<any | null>(null);
   const [adminAuthLoading, setAdminAuthLoading] = useState<boolean>(true);
+  const adminTokenRef = React.useRef<string | null>(null);
+  const sessionVersionRef = React.useRef<number>(0);
 
-  // Verifies admin session with the server using httpOnly session cookie
+  useEffect(() => {
+    adminTokenRef.current = adminToken;
+  }, [adminToken]);
+
+  // Verifies admin session with the server using Authorization Bearer (if present) or HttpOnly cookie
   const verifyAdminSession = async (): Promise<boolean> => {
+    const startVersion = sessionVersionRef.current;
+    const currentTok = adminTokenRef.current;
     try {
       const res = await fetch('/api/auth/admin/me', {
-        credentials: 'include'
+        credentials: 'include',
+        headers: currentTok ? { Authorization: `Bearer ${currentTok}` } : undefined
       });
+      if (startVersion !== sessionVersionRef.current) {
+        return Boolean(adminTokenRef.current);
+      }
       if (res.ok) {
         const data = await res.json();
         if (data && data.user) {
           setAdminUser(data.user);
-          const t = data.token || null;
+          const t = data.token || currentTok || null;
+          adminTokenRef.current = t;
           setAdminToken(t);
           return Boolean(t);
         }
       }
-      if (res.status === 401) {
+      // Only clear if we didn't have a freshly logged-in session override
+      if (res.status === 401 && startVersion === sessionVersionRef.current && !currentTok) {
         setAdminUser(null);
+        adminTokenRef.current = null;
         setAdminToken(null);
         return false;
       }
-      return Boolean(adminToken);
+      return Boolean(adminTokenRef.current);
     } catch {
-      return Boolean(adminToken);
+      return Boolean(adminTokenRef.current);
     } finally {
       setAdminAuthLoading(false);
     }
@@ -1368,6 +1383,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // Admin Auth - In-memory state backed by server HttpOnly cookie
   const loginAdmin = (token: string, user: any) => {
+    sessionVersionRef.current += 1;
+    adminTokenRef.current = token;
     setAdminToken(token);
     setAdminUser(user);
     setAdminAuthLoading(false);
@@ -1375,12 +1392,15 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const logoutAdmin = () => {
+    const tokenToRevoke = adminTokenRef.current || adminToken;
+    sessionVersionRef.current += 1;
     fetch('/api/auth/admin/logout', {
       method: 'POST',
-      headers: adminToken ? { Authorization: `Bearer ${adminToken}` } : {},
+      headers: tokenToRevoke ? { Authorization: `Bearer ${tokenToRevoke}` } : {},
       credentials: 'include'
     }).catch(console.error);
 
+    adminTokenRef.current = null;
     setAdminToken(null);
     setAdminUser(null);
     setAdminAuthLoading(false);
