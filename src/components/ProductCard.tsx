@@ -95,7 +95,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, priority = fa
 
       {/* Uniform Studio Product Image Stage */}
       <a
-        href={`/product/${encodeURIComponent(product.slug)}/`}
+        href={`/product/${encodeURIComponent(product.slug || product.id)}/`}
         className="relative aspect-4/3 w-full bg-white overflow-hidden cursor-pointer flex items-center justify-center p-0.5 sm:p-1 select-none touch-pan-y"
         onClick={(e) => {
           if (didSwipeRef.current) {
@@ -180,7 +180,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, priority = fa
           {/* Fixed 2-line Title Height so all cards align across rows */}
           <h3 className="font-bold text-xs sm:text-sm text-neutral-950 group-hover:text-[#EA1D24] transition-colors line-clamp-2 leading-snug min-h-[32px] sm:min-h-[38px]">
             <a
-              href={`/product/${encodeURIComponent(product.slug)}/`}
+              href={`/product/${encodeURIComponent(product.slug || product.id)}/`}
               onClick={handleOpenProduct}
               className="hover:underline"
             >

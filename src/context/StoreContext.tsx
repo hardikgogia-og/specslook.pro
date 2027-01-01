@@ -127,6 +127,21 @@ interface StoreContextType {
   closeTryOn: () => void;
 }
 
+function safeDecodeURIComponent(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+function sanitizeProductList(list: unknown): Product[] {
+  if (!Array.isArray(list)) return [];
+  return list.filter(
+    (p): p is Product => Boolean(p && typeof p === 'object' && typeof (p as Product).id === 'string' && (p as Product).id.trim())
+  );
+}
+
 // Synchronous route resolver to eliminate visual jumping / flashing before hydration
 const getInitialRoute = (): { view: AppView; params: Record<string, any> } => {
   if (typeof window === 'undefined') return { view: 'home', params: {} };
@@ -152,7 +167,7 @@ const getInitialRoute = (): { view: AppView; params: Record<string, any> } => {
   const hashProductMatch = hash.match(/^(?:product|products)\/([^/]+)/i);
   const productSlugOrId = productMatch?.[1] || hashProductMatch?.[1] || search.get('product') || search.get('slug') || search.get('id');
   if (productSlugOrId) {
-    const decoded = decodeURIComponent(productSlugOrId).trim().toLowerCase();
+    const decoded = safeDecodeURIComponent(productSlugOrId).trim().toLowerCase();
     // Always route into product view so live database products created after seedData.ts load cleanly without flashing 404
     return { view: 'product', params: { slug: decoded, id: decoded } };
   }
@@ -277,12 +292,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     try {
       const saved = localStorage.getItem('specslook_products');
       if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        const parsed = sanitizeProductList(JSON.parse(saved));
+        if (parsed.length > 0) {
           // Merge with initialProducts to ensure 6-in-1 Attachments and all seed products are present
           const merged = [...parsed];
           initialProducts.forEach(ip => {
-            if (!merged.some(p => p.id === ip.id || p.slug === ip.slug)) {
+            if (!merged.some(p => p.id === ip.id || (p.slug && p.slug === ip.slug))) {
               merged.push(ip);
             }
           });
@@ -694,8 +709,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const handleStorage = (e: StorageEvent) => {
       if (e.key === 'specslook_products' && e.newValue) {
         try {
-          const parsed = JSON.parse(e.newValue);
-          if (Array.isArray(parsed)) setProducts(parsed);
+          const parsed = sanitizeProductList(JSON.parse(e.newValue));
+          if (parsed.length > 0) setProducts(parsed);
         } catch {}
       }
     };
@@ -731,7 +746,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const hashProductMatch = hash.match(/^(?:product|products)\/([^/]+)/i);
       const productSlugOrId = productMatch?.[1] || hashProductMatch?.[1] || search.get('product') || search.get('slug') || search.get('id');
       if (productSlugOrId) {
-        const decoded = decodeURIComponent(productSlugOrId);
+        const decoded = safeDecodeURIComponent(productSlugOrId);
         setCurrentView('product');
         setViewParams({ slug: decoded, id: decoded });
         trackPageView(`/product/${decoded}/`);
@@ -864,7 +879,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
       const blogMatch = path.match(/^\/blog\/([^/]+)/i);
       if (blogMatch) {
-        const blogSlug = decodeURIComponent(blogMatch[1]);
+        const blogSlug = safeDecodeURIComponent(blogMatch[1]);
         setCurrentView('blog-post');
         setViewParams({ slug: blogSlug });
         trackPageView(`/blog/${blogSlug}/`, 'Eyewear Journal');
@@ -1049,7 +1064,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       // Graceful fallback for strict sandbox environments
     }
 
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    try {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch {
+      try { window.scrollTo(0, 0); } catch {}
+    }
   };
 
   // Cart operations
@@ -1189,11 +1208,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setAppliedCoupon(null);
   };
 
-  const cartSubtotal = cart.reduce(
-    (sum, item) => sum + (item.product.salePrice + (item.lensAddon?.price || 0)) * item.quantity,
-    0
-  );
-  const cartItemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const cartSubtotal = cart.reduce((sum, item) => {
+    const unit = Number(item?.product?.salePrice) || Number(item?.product?.price) || 0;
+    const addon = Number(item?.lensAddon?.price) || 0;
+    const qty = Math.max(0, Number(item?.quantity) || 0);
+    return sum + (unit + addon) * qty;
+  }, 0);
+  const cartItemCount = cart.reduce((sum, item) => sum + Math.max(0, Number(item?.quantity) || 0), 0);
 
   // Wishlist operations
   const toggleWishlist = (product: Product) => {

@@ -38,6 +38,12 @@ export const Navbar: React.FC = () => {
     }
   }, [isSearchOpen]);
 
+  useEffect(() => {
+    return () => {
+      if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+    };
+  }, []);
+
   const qLower = searchQuery.trim().toLowerCase();
   const searchResults = qLower
     ? products
@@ -583,19 +589,21 @@ export const Navbar: React.FC = () => {
                     className="p-3 flex items-center gap-3 hover:bg-neutral-50 cursor-pointer transition-colors"
                   >
                     <img
-                      src={product.images[0]}
-                      alt={product.name}
+                      src={product.images?.[0] || '/shop-logopng.webp'}
+                      alt={product.name || 'Specslook Eyewear'}
                       className="w-12 h-10 object-contain object-center bg-white border border-neutral-200/80 p-0.5 rounded-xs shrink-0"
                     />
                     <div className="flex-1">
                       <div className="text-xs font-bold text-neutral-900">{product.name}</div>
                       <div className="text-[11px] text-neutral-500">
-                        {product.category} • For {product.specifications.gender} • {product.specifications.frameShape}
+                        {product.category || 'Eyewear'}
+                        {product.specifications?.gender ? ` • For ${product.specifications.gender}` : ''}
+                        {product.specifications?.frameShape ? ` • ${product.specifications.frameShape}` : ''}
                       </div>
                     </div>
                     <div className="text-right">
                       <div className="text-xs font-bold text-neutral-900">
-                        ₹{product.salePrice.toLocaleString('en-IN')}
+                        ₹{(Number(product.salePrice) || Number(product.price) || 0).toLocaleString('en-IN')}
                       </div>
                       <div className="text-[10px] text-red-600 font-medium">View Frame &rarr;</div>
                     </div>

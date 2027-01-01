@@ -165,20 +165,23 @@ export const ProductDetailView: React.FC = () => {
     let target = (viewParams.slug || viewParams.id || '').toString().trim();
 
     if (!target && typeof window !== 'undefined') {
+      const safeDecode = (v: string) => {
+        try { return decodeURIComponent(v); } catch { return v; }
+      };
       const path = window.location.pathname;
       const match = path.match(/^\/(?:product|products)\/([^/]+)/i);
       if (match && match[1]) {
-        target = decodeURIComponent(match[1].trim());
+        target = safeDecode(match[1].trim());
       } else {
         const search = new URLSearchParams(window.location.search);
         const qTarget = search.get('product') || search.get('slug') || search.get('id');
         if (qTarget) {
-          target = decodeURIComponent(qTarget.trim());
+          target = safeDecode(qTarget.trim());
         } else {
           const hash = window.location.hash.replace('#', '');
           const hashMatch = hash.match(/^(?:product|products)\/([^/]+)/i);
           if (hashMatch && hashMatch[1]) {
-            target = decodeURIComponent(hashMatch[1].trim());
+            target = safeDecode(hashMatch[1].trim());
           }
         }
       }
@@ -190,20 +193,27 @@ export const ProductDetailView: React.FC = () => {
       if (target) {
         const lowerTarget = target.toLowerCase();
         found = products.find(p =>
-          p.slug.toLowerCase() === lowerTarget ||
-          p.id.toLowerCase() === lowerTarget ||
-          (p.sku && p.sku.toLowerCase() === lowerTarget)
+          p && (
+            (p.slug || '').toLowerCase() === lowerTarget ||
+            (p.id || '').toLowerCase() === lowerTarget ||
+            (p.sku && p.sku.toLowerCase() === lowerTarget)
+          )
         );
 
         // Fuzzy fallback if exact slug didn't match (including legacy chromance -> polarvue)
         if (!found) {
           const aliasTarget = lowerTarget.replace(/chromance/g, 'polarvue');
-          found = products.find(p =>
-            p.slug.toLowerCase() === aliasTarget ||
-            p.slug.toLowerCase().includes(lowerTarget) ||
-            lowerTarget.includes(p.slug.toLowerCase()) ||
-            p.name.toLowerCase().includes(lowerTarget)
-          );
+          found = products.find(p => {
+            if (!p) return false;
+            const slugLower = (p.slug || '').toLowerCase();
+            const nameLower = (p.name || '').toLowerCase();
+            return (
+              slugLower === aliasTarget ||
+              (slugLower && slugLower.includes(lowerTarget)) ||
+              (slugLower && lowerTarget.includes(slugLower)) ||
+              (nameLower && nameLower.includes(lowerTarget))
+            );
+          });
         }
       }
 
@@ -260,7 +270,8 @@ export const ProductDetailView: React.FC = () => {
       try {
         const key = 'specslook_recently_viewed';
         const raw = localStorage.getItem(key);
-        const existing: string[] = raw ? JSON.parse(raw) : [];
+        const parsed = raw ? JSON.parse(raw) : [];
+        const existing: string[] = Array.isArray(parsed) ? parsed : [];
         const updated = [found.id, ...existing.filter((id) => id !== found!.id)].slice(0, 8);
         localStorage.setItem(key, JSON.stringify(updated));
       } catch {}
@@ -422,11 +433,13 @@ export const ProductDetailView: React.FC = () => {
 
   const currentImage = allImages[activeImageIndex] || allImages[0];
   const inWishlist = isInWishlist(product.id);
-  const discountPercent = product.price > 0 && product.price > product.salePrice
-    ? Math.round(((product.price - product.salePrice) / product.price) * 100)
+  const safeSalePrice = Number(product.salePrice) || Number(product.price) || 0;
+  const safeMrpPrice = Number(product.price) || safeSalePrice;
+  const discountPercent = safeMrpPrice > 0 && safeMrpPrice > safeSalePrice
+    ? Math.round(((safeMrpPrice - safeSalePrice) / safeMrpPrice) * 100)
     : 0;
 
-  const effectiveUnitPrice = product.salePrice + selectedLensAddon.price;
+  const effectiveUnitPrice = safeSalePrice + (Number(selectedLensAddon?.price) || 0);
   const restockInfo = getProductRestockInfo(product);
   const isSoldOut = restockInfo.isSoldOut;
   const isPreBookEnabled = restockInfo.isPreBook;
@@ -443,15 +456,18 @@ export const ProductDetailView: React.FC = () => {
   };
 
   const handleShare = () => {
-    if (navigator.share) {
+    if (typeof navigator !== 'undefined' && navigator.share) {
       navigator.share({
         title: product.name,
         text: `Check out ${product.name} on Specslook`,
         url: window.location.href
-      }).catch(console.error);
+      }).catch(() => {});
+    } else if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(window.location.href)
+        .then(() => showToast('Product link copied to clipboard'))
+        .catch(() => showToast('Unable to copy link', 'error'));
     } else {
-      navigator.clipboard.writeText(window.location.href);
-      showToast('Product link copied to clipboard');
+      showToast('Share link ready: copy from your browser address bar', 'info');
     }
   };
 
@@ -702,11 +718,11 @@ export const ProductDetailView: React.FC = () => {
                   {[...Array(5)].map((_, i) => (
                     <Star
                       key={i}
-                      className={`w-3.5 h-3.5 ${i < Math.floor(product.rating) ? 'fill-amber-400' : 'text-neutral-300'}`}
+                      className={`w-3.5 h-3.5 ${i < Math.floor(Number(product.rating) || 4.8) ? 'fill-amber-400' : 'text-neutral-300'}`}
                     />
                   ))}
                 </div>
-                <span className="text-xs font-bold text-neutral-900">{product.rating}</span>
+                <span className="text-xs font-bold text-neutral-900">{(Number(product.rating) || 4.8).toFixed(1)}</span>
                 <span className="text-xs text-neutral-500 font-medium">
                   ({Math.max(Number(product.reviewsCount) || 0, reviews.length).toLocaleString('en-US')} reviews)
                 </span>
@@ -718,11 +734,11 @@ export const ProductDetailView: React.FC = () => {
               <div>
                 <div className="flex items-baseline gap-2.5">
                   <span className="text-2xl sm:text-3xl font-black text-neutral-900 tracking-tight">
-                    ₹{product.salePrice.toLocaleString('en-IN')}
+                    ₹{safeSalePrice.toLocaleString('en-IN')}
                   </span>
-                  {product.price > product.salePrice && (
+                  {safeMrpPrice > safeSalePrice && (
                     <span className="text-sm text-neutral-400 line-through">
-                      ₹{product.price.toLocaleString('en-IN')}
+                      ₹{safeMrpPrice.toLocaleString('en-IN')}
                     </span>
                   )}
                 </div>
@@ -879,7 +895,7 @@ export const ProductDetailView: React.FC = () => {
               <div>
                 <span className="font-bold text-neutral-900 uppercase tracking-wider">Total Item Price: </span>
                 <span className="text-neutral-600 font-medium">
-                  ₹{product.salePrice.toLocaleString('en-IN')} {selectedLensAddon.price > 0 && `+ ₹${selectedLensAddon.price.toLocaleString('en-IN')} (${selectedLensAddon.name})`}
+                  ₹{safeSalePrice.toLocaleString('en-IN')} {(selectedLensAddon?.price || 0) > 0 && `+ ₹${(selectedLensAddon.price || 0).toLocaleString('en-IN')} (${selectedLensAddon.name})`}
                 </span>
               </div>
               <div className="text-right">
@@ -896,7 +912,7 @@ export const ProductDetailView: React.FC = () => {
                 <Ruler className="w-4 h-4 text-neutral-600" />
                 <span className="font-bold text-neutral-800">Dimensions:</span>
                 <span className="text-neutral-600">
-                  {product.specifications.lensWidthMm}-{product.specifications.bridgeMm}-{product.specifications.templeLengthMm} mm
+                  {product.specifications?.lensWidthMm || '52'}-{product.specifications?.bridgeMm || '18'}-{product.specifications?.templeLengthMm || '140'} mm
                 </span>
               </div>
               <span className="text-[11px] text-neutral-500 uppercase tracking-wider font-semibold">
@@ -1096,29 +1112,29 @@ export const ProductDetailView: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-xs">
               <span className="text-[11px] uppercase text-neutral-500 font-bold block">Frame Material</span>
-              <span className="text-xs font-semibold text-neutral-900 mt-0.5 block">{product.specifications.frameMaterial}</span>
+              <span className="text-xs font-semibold text-neutral-900 mt-0.5 block">{product.specifications?.frameMaterial || 'Handcrafted Acetate / Metal'}</span>
             </div>
             <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-xs">
               <span className="text-[11px] uppercase text-neutral-500 font-bold block">Lens Material</span>
-              <span className="text-xs font-semibold text-neutral-900 mt-0.5 block">{product.specifications.lensMaterial}</span>
+              <span className="text-xs font-semibold text-neutral-900 mt-0.5 block">{product.specifications?.lensMaterial || 'Optical Grade Polycarbonate'}</span>
             </div>
             <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-xs">
               <span className="text-[11px] uppercase text-neutral-500 font-bold block">UV Protection</span>
-              <span className="text-xs font-semibold text-neutral-900 mt-0.5 block">{product.specifications.uvProtection}</span>
+              <span className="text-xs font-semibold text-neutral-900 mt-0.5 block">{product.specifications?.uvProtection || 'UV400 (100%)'}</span>
             </div>
             <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-xs">
               <span className="text-[11px] uppercase text-neutral-500 font-bold block">Polarized Optics</span>
               <span className="text-xs font-semibold text-neutral-900 mt-0.5 block">
-                {product.specifications.isPolarized ? 'Yes — High Contrast Glare Cancellation' : 'Classic Untinted / Standard UV'}
+                {product.specifications?.isPolarized ? 'Yes — High Contrast Glare Cancellation' : 'Classic Untinted / Standard UV'}
               </span>
             </div>
             <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-xs">
               <span className="text-[11px] uppercase text-neutral-500 font-bold block">Frame Shape</span>
-              <span className="text-xs font-semibold text-neutral-900 mt-0.5 block">{product.specifications.frameShape}</span>
+              <span className="text-xs font-semibold text-neutral-900 mt-0.5 block">{product.specifications?.frameShape || 'Classic'}</span>
             </div>
             <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-xs">
               <span className="text-[11px] uppercase text-neutral-500 font-bold block">Weight</span>
-              <span className="text-xs font-semibold text-neutral-900 mt-0.5 block">{product.specifications.weightGrams} grams</span>
+              <span className="text-xs font-semibold text-neutral-900 mt-0.5 block">{product.specifications?.weightGrams || 22} grams</span>
             </div>
             <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-xs flex items-start gap-3">
               <Truck className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
@@ -1304,7 +1320,8 @@ export const ProductDetailView: React.FC = () => {
         {(() => {
           try {
             const raw = typeof window !== 'undefined' ? localStorage.getItem('specslook_recently_viewed') : null;
-            const ids: string[] = raw ? JSON.parse(raw) : [];
+            const parsed = raw ? JSON.parse(raw) : [];
+            const ids: string[] = Array.isArray(parsed) ? parsed : [];
             const recentItems = ids
               .filter((id) => id !== product.id)
               .map((id) => products.find((p) => p.id === id))

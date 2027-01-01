@@ -364,19 +364,19 @@ export const CheckoutView: React.FC = () => {
       country: formData.country
     },
     items: cart.map(item => {
-      const itemUnitPrice = item.product.salePrice + (item.lensAddon?.price || 0);
+      const itemUnitPrice = (Number(item.product?.salePrice) || Number(item.product?.price) || 0) + (Number(item.lensAddon?.price) || 0);
       const restockInfo = getProductRestockInfo(item.product);
       const itemIsPreBook = Boolean(item.isPreBook || restockInfo.isPreBook);
       const itemRestockDate = item.restockDate || (itemIsPreBook ? restockInfo.restockLabel : undefined);
       const itemDispatchNote = item.dispatchNote || (itemIsPreBook ? restockInfo.dispatchNote : undefined);
       return {
         productId: item.productId,
-        productName: item.product.name,
-        sku: item.variant?.sku || item.product.sku,
+        productName: item.product?.name || 'Specslook Eyewear',
+        sku: item.variant?.sku || item.product?.sku,
         variantName: item.variant?.colorName,
         lensAddon: item.lensAddon,
         selectedLensType: item.lensAddon?.name || item.selectedLensType,
-        image: item.variant?.images?.[0] || item.product.images[0],
+        image: item.variant?.images?.[0] || item.product?.images?.[0] || '',
         price: itemUnitPrice,
         quantity: item.quantity,
         total: itemUnitPrice * item.quantity,
@@ -496,7 +496,7 @@ export const CheckoutView: React.FC = () => {
         id: item.productId,
         name: item.product.name,
         qty: item.quantity,
-        price: item.product.salePrice + (item.lensAddon?.price || 0),
+        price: (Number(item.product?.salePrice) || Number(item.product?.price) || 0) + (Number(item.lensAddon?.price) || 0),
         lensType: item.lensAddon?.name || item.selectedLensType || 'Standard',
         rx: itemRx
       };
@@ -569,7 +569,7 @@ export const CheckoutView: React.FC = () => {
         }
       }
 
-      if (!res.ok || !data) {
+      if (!res || !res.ok || !data) {
         setIsSubmitting(false);
         setErrorMessage(data?.error || data?.message || 'Could not initiate payment. Please try again.');
         return;
@@ -1101,7 +1101,7 @@ export const CheckoutView: React.FC = () => {
               {/* Items List */}
               <div className="max-h-64 overflow-y-auto divide-y divide-neutral-100 pr-1 space-y-3">
                 {cart.map((item, idx) => {
-                  const unitPrice = item.product.salePrice + (item.lensAddon?.price || 0);
+                  const unitPrice = (Number(item.product?.salePrice) || Number(item.product?.price) || 0) + (Number(item.lensAddon?.price) || 0);
                   const itemImage = item.product.images?.[0] || 'https://images.unsplash.com/photo-1572635196237-14b3f281503f?auto=format&fit=crop&w=800&q=80';
                   return (
                     <div key={idx} className="pt-3 first:pt-0 flex items-center gap-3">

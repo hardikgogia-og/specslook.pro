@@ -143,7 +143,7 @@ export const LensSelectionDrawer: React.FC<LensSelectionDrawerProps> = ({
           ? SINGLE_VISION_LENS_ADDONS.filter((l) => l.id !== 'sl-photouv')
           : SINGLE_VISION_LENS_ADDONS;
 
-  const totalCalculatedPrice = product.salePrice + (tempLens.price || 0);
+  const totalCalculatedPrice = (Number(product?.salePrice) || Number(product?.price) || 0) + (Number(tempLens?.price) || 0);
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden flex justify-end">
@@ -733,7 +733,7 @@ export const LensSelectionDrawer: React.FC<LensSelectionDrawerProps> = ({
               <div>
                 <span className="text-[10px] text-neutral-500 uppercase tracking-wider block">Estimated Total</span>
                 <span className="text-base font-black text-neutral-900">
-                  ₹{(product.salePrice + (tempLens.price || 0)).toLocaleString('en-IN')}
+                  ₹{totalCalculatedPrice.toLocaleString('en-IN')}
                 </span>
               </div>
               <button

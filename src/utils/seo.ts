@@ -25,7 +25,7 @@ export interface SEOOptions {
  */
 export function updateSEO(options: SEOOptions): void {
   if (typeof document === 'undefined') return;
-
+  try {
   const {
     title,
     description,
@@ -101,6 +101,9 @@ export function updateSEO(options: SEOOptions): void {
     breadcrumbs,
     customSchemas
   });
+  } catch (err) {
+    console.warn('SEO metadata update skipped:', err);
+  }
 }
 
 /**

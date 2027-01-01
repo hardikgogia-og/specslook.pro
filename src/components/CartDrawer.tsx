@@ -216,11 +216,11 @@ export const CartDrawer: React.FC = () => {
 
                         <div className="text-right">
                           <span className="font-bold text-sm text-neutral-900">
-                            ₹{(((item.product.salePrice + (item.lensAddon?.price || 0))) * item.quantity).toLocaleString('en-IN')}
+                            ₹{(((Number(item.product?.salePrice) || Number(item.product?.price) || 0) + (Number(item.lensAddon?.price) || 0)) * (Number(item.quantity) || 1)).toLocaleString('en-IN')}
                           </span>
-                          {item.product.price > item.product.salePrice && (
+                          {(Number(item.product?.price) || 0) > (Number(item.product?.salePrice) || 0) && (
                             <div className="text-[10px] text-neutral-400 line-through">
-                              ₹{(((item.product.price + (item.lensAddon?.price || 0))) * item.quantity).toLocaleString('en-IN')}
+                              ₹{(((Number(item.product?.price) || 0) + (Number(item.lensAddon?.price) || 0)) * (Number(item.quantity) || 1)).toLocaleString('en-IN')}
                             </div>
                           )}
                         </div>

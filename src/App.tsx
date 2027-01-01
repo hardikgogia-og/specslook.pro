@@ -5,14 +5,23 @@ import { Footer } from './components/Footer.tsx';
 import { CartDrawer } from './components/CartDrawer.tsx';
 import { SnowfallOverlay } from './components/SnowfallOverlay.tsx';
 
+function isChunkErrorMessage(msg: string): boolean {
+  return (
+    /Loading chunk [\w-]+ failed/i.test(msg) ||
+    /Failed to fetch dynamically imported module/i.test(msg) ||
+    /Importing a module script failed/i.test(msg) ||
+    /ChunkLoadError/i.test(msg)
+  );
+}
+
 class AppErrorBoundary extends Component<
-  { children: ReactNode },
+  { children: ReactNode; compact?: boolean },
   { hasError: boolean; message: string }
 > {
-  declare props: { children: ReactNode };
+  declare props: { children: ReactNode; compact?: boolean };
   state: { hasError: boolean; message: string } = { hasError: false, message: '' };
 
-  constructor(props: { children: ReactNode }) {
+  constructor(props: { children: ReactNode; compact?: boolean }) {
     super(props);
   }
 
@@ -22,27 +31,81 @@ class AppErrorBoundary extends Component<
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('Specslook ErrorBoundary caught:', error, info);
+    if (isChunkErrorMessage(error?.message || '') && typeof window !== 'undefined') {
+      try {
+        const key = 'specslook_chunk_reload_ts';
+        const last = Number(sessionStorage.getItem(key) || '0');
+        if (Date.now() - last > 30000) {
+          sessionStorage.setItem(key, String(Date.now()));
+          window.location.reload();
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    }
   }
 
   render() {
     if (this.state.hasError) {
+      const containerClass = this.props.compact
+        ? 'min-h-[60vh] bg-neutral-50 flex items-center justify-center p-6'
+        : 'min-h-screen bg-neutral-50 flex items-center justify-center p-6';
       return (
-        <div className="min-h-screen bg-neutral-50 flex items-center justify-center p-6">
+        <div className={containerClass}>
           <div className="bg-white border border-neutral-200 rounded-xs p-6 max-w-md w-full text-center space-y-4 shadow-sm">
             <h2 className="text-lg font-black uppercase text-neutral-900">Something went wrong</h2>
-            <p className="text-xs text-neutral-600">{this.state.message}</p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-5 py-2.5 uppercase tracking-wider cursor-pointer"
-            >
-              Reload Page
-            </button>
+            <p className="text-xs text-neutral-600">
+              We hit a temporary hiccup while loading this page. Your shopping bag is safe.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-5 py-2.5 uppercase tracking-wider cursor-pointer"
+              >
+                Reload Page
+              </button>
+              <a
+                href="/"
+                className="bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold px-5 py-2.5 uppercase tracking-wider cursor-pointer"
+              >
+                Go Home
+              </a>
+            </div>
           </div>
         </div>
       );
     }
     return this.props.children;
+  }
+}
+
+class SectionErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
+  declare props: { children: ReactNode };
+  state: { hasError: boolean } = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error) {
+    console.warn('Specslook non-critical widget caught:', error?.message || error);
+  }
+
+  render() {
+    if (this.state.hasError) return null;
+    return this.props.children;
+  }
+}
+
+function safeScrollTop() {
+  if (typeof window === 'undefined') return;
+  try {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  } catch {
+    try {
+      window.scrollTo(0, 0);
+    } catch {}
   }
 }
 
@@ -90,22 +153,23 @@ const AppContent: React.FC = () => {
   const { currentView, viewParams, toasts } = useStore();
   const latestToast = toasts && toasts.length > 0 ? toasts[toasts.length - 1] : null;
 
-  // Scroll to top on view or category param change
+  // Scroll to top on view or category param change (safe for older mobile WebViews)
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    safeScrollTop();
   }, [currentView, viewParams]);
 
-  // Prefetch frequent customer views on idle to make route transitions instant
+  // Prefetch frequent customer views on idle to make route transitions instant (swallow network errors)
   useEffect(() => {
     const prefetchRoutes = () => {
-      import('./views/ShopView.tsx');
-      import('./views/ProductDetailView.tsx');
-      import('./views/StoresView.tsx');
+      import('./views/ShopView.tsx').catch(() => {});
+      import('./views/ProductDetailView.tsx').catch(() => {});
+      import('./views/StoresView.tsx').catch(() => {});
     };
     if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
       (window as any).requestIdleCallback(prefetchRoutes, { timeout: 2500 });
     } else {
-      setTimeout(prefetchRoutes, 1500);
+      const timer = setTimeout(prefetchRoutes, 1500);
+      return () => clearTimeout(timer);
     }
   }, []);
 
@@ -393,7 +457,11 @@ const AppContent: React.FC = () => {
   return (
     <div className="min-h-screen flex flex-col bg-white selection:bg-[#8B1E24] selection:text-white">
       {/* Subtle Luxury Christmas Snowfall Overlay */}
-      {!isAdmin && <SnowfallOverlay />}
+      {!isAdmin && (
+        <SectionErrorBoundary>
+          <SnowfallOverlay />
+        </SectionErrorBoundary>
+      )}
 
       {/* Toast Notification Banner */}
       {latestToast && (
@@ -404,16 +472,22 @@ const AppContent: React.FC = () => {
       )}
 
       {/* Slide-out Cart Drawer */}
-      <CartDrawer />
+      <SectionErrorBoundary>
+        <CartDrawer />
+      </SectionErrorBoundary>
 
       {/* Customer Navigation Bar (Hidden in Admin for dedicated focus) */}
       {!isAdmin && <Navbar />}
 
-      {/* Dynamic View Body wrapped in Suspense for instant chunk loading */}
+      {/* Dynamic View Body wrapped in route-keyed ErrorBoundary + Suspense */}
       <main className="flex-1">
-        <Suspense fallback={<ViewLoadingFallback />}>
-          {renderCurrentView()}
-        </Suspense>
+        <React.Fragment key={`${currentView}:${viewParams?.slug || viewParams?.id || ''}`}>
+          <AppErrorBoundary compact>
+            <Suspense fallback={<ViewLoadingFallback />}>
+              {renderCurrentView()}
+            </Suspense>
+          </AppErrorBoundary>
+        </React.Fragment>
       </main>
 
       {/* Customer Footer (Hidden in Admin) */}
@@ -421,16 +495,20 @@ const AppContent: React.FC = () => {
 
       {/* Floating WhatsApp Orders Widget (+91 83688 53448) - Hidden on product pages to keep glass selection clean */}
       {!isAdmin && !isProductPage && (
-        <Suspense fallback={null}>
-          <WhatsAppWidget phoneNumber="918368853448" />
-        </Suspense>
+        <SectionErrorBoundary>
+          <Suspense fallback={null}>
+            <WhatsAppWidget phoneNumber="918368853448" />
+          </Suspense>
+        </SectionErrorBoundary>
       )}
 
       {/* Premium Recent Purchase Notification Popup */}
       {!isAdmin && (
-        <Suspense fallback={null}>
-          <RecentPurchasePopup />
-        </Suspense>
+        <SectionErrorBoundary>
+          <Suspense fallback={null}>
+            <RecentPurchasePopup />
+          </Suspense>
+        </SectionErrorBoundary>
       )}
     </div>
   );

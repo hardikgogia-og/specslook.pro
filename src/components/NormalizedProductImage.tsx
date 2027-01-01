@@ -8,6 +8,15 @@ interface NormalizedResult {
 
 const normalizationCache = new Map<string, NormalizedResult>();
 const aspectRatioCache = new Map<string, number>();
+const MAX_CACHE_ENTRIES = 40;
+
+function setBoundedCache<T>(map: Map<string, T>, key: string, value: T) {
+  if (map.size >= MAX_CACHE_ENTRIES && !map.has(key)) {
+    const oldestKey = map.keys().next().value;
+    if (oldestKey !== undefined) map.delete(oldestKey);
+  }
+  map.set(key, value);
+}
 
 const TARGET_WIDTH = 720;
 const TARGET_HEIGHT = 540; // 4:3 uniform studio aspect
@@ -96,6 +105,12 @@ function normalizeLoadedSameOriginImg(img: HTMLImageElement, src: string): Promi
           return;
         }
 
+        if (!img.complete || !img.naturalWidth || !img.naturalHeight) {
+          const res: NormalizedResult = { src, isNormalizedCanvas: false, aspectRatio: naturalRatio };
+          setBoundedCache(normalizationCache, src, res);
+          resolve(res);
+          return;
+        }
         probeCtx.drawImage(img, 0, 0, sw, sh);
         const { data } = probeCtx.getImageData(0, 0, sw, sh);
 
@@ -190,7 +205,7 @@ function normalizeLoadedSameOriginImg(img: HTMLImageElement, src: string): Promi
           isNormalizedCanvas: true,
           aspectRatio: TARGET_WIDTH / TARGET_HEIGHT
         };
-        normalizationCache.set(src, res);
+        setBoundedCache(normalizationCache, src, res);
         resolve(res);
       } catch {
         const res: NormalizedResult = { src, isNormalizedCanvas: false, aspectRatio: naturalRatio };
