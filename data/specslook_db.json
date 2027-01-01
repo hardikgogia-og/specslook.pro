@@ -291,7 +291,7 @@
         "/uploads/prod-eye-men-03_img_5.webp"
       ],
       "specifications": {
-        "frameMaterial": "Handcrafted Italian Mazzucchelli Acetate",
+        "frameMaterial": "Pure Beta Titanium",
         "lensMaterial": "Clear Optical Demo",
         "lensWidthMm": 53,
         "bridgeMm": 18,
@@ -300,10 +300,26 @@
         "isPolarized": false,
         "frameShape": "Square",
         "gender": "Men",
-        "weightGrams": 32,
-        "fit": "Standard"
+        "weightGrams": 28
       },
-      "variants": [],
+      "variants": [
+        {
+          "id": "var-egm3-1",
+          "colorName": "Brushed Gunmetal",
+          "colorHex": "#4B5563",
+          "frameColor": "Gunmetal",
+          "lensColor": "Clear Optical Demo",
+          "sku": "SL-EG-REC-MEN03-GNM",
+          "stock": 22,
+          "images": [
+            "/uploads/prod-eye-men-03_img_1.webp",
+            "/uploads/prod-eye-men-03_img_2.webp",
+            "/uploads/prod-eye-men-03_img_3.webp",
+            "/uploads/prod-eye-men-03_img_4.webp",
+            "/uploads/prod-eye-men-03_img_5.webp"
+          ]
+        }
+      ],
       "rating": 4.9,
       "reviewsCount": 47,
       "createdAt": "2026-09-13T15:32:17.489Z"
@@ -411,7 +427,8 @@
         "isPolarized": false,
         "frameShape": "Square",
         "gender": "Women",
-        "weightGrams": 28
+        "fit": "Standard",
+        "weightGrams": 32
       },
       "variants": [
         {
