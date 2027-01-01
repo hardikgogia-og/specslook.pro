@@ -291,7 +291,7 @@
         "/uploads/prod-eye-men-03_img_5.webp"
       ],
       "specifications": {
-        "frameMaterial": "Pure Beta Titanium",
+        "frameMaterial": "Handcrafted Italian Mazzucchelli Acetate",
         "lensMaterial": "Clear Optical Demo",
         "lensWidthMm": 53,
         "bridgeMm": 18,
@@ -300,7 +300,8 @@
         "isPolarized": false,
         "frameShape": "Square",
         "gender": "Men",
-        "weightGrams": 28
+        "fit": "Standard",
+        "weightGrams": 32
       },
       "variants": [
         {
@@ -489,7 +490,7 @@
         "/uploads/prod-eye-wom-03_img_3.webp"
       ],
       "specifications": {
-        "frameMaterial": "Ultra-Light TR90",
+        "frameMaterial": "Italian Mazzucchelli Acetate",
         "lensMaterial": "Clear Optical Demo",
         "lensWidthMm": 50,
         "bridgeMm": 18,
@@ -498,7 +499,7 @@
         "isPolarized": false,
         "frameShape": "Cat-Eye",
         "gender": "Women",
-        "weightGrams": 18,
+        "weightGrams": 28,
         "fit": "Standard"
       },
       "variants": [],
