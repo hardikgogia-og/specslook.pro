@@ -145,8 +145,8 @@
         "isPolarized": true,
         "frameShape": "Wayfarer",
         "gender": "Unisex",
-        "fit": "Standard",
-        "weightGrams": 28
+        "weightGrams": 28,
+        "fit": "Standard"
       },
       "slug": "david-jacob-s-4in1-wayfarer-black-large-attachment-eyeglasses",
       "brand": "SPECSLOOK LUXURY",
@@ -489,42 +489,12 @@
         "templeLengthMm": 128,
         "uvProtection": "100% UV400 Protection",
         "isPolarized": false,
-        "frameShape": "Round",
+        "frameShape": "Cat-Eye",
         "gender": "Kids",
-        "weightGrams": 28
+        "weightGrams": 28,
+        "fit": "Standard"
       },
-      "variants": [
-        {
-          "id": "var-egk1-1",
-          "colorName": "Royal Navy & Cyan Blue",
-          "colorHex": "#0077B6",
-          "frameColor": "Navy Blue / Cyan",
-          "lensColor": "Clear Optical Demo",
-          "sku": "SL-EG-KID-FLX01-BLU",
-          "stock": 22,
-          "images": [
-            "https://d1311wbk6unapo.cloudfront.net/NushopCatalogue/tr:f-webp,w-1200,fo-auto/65ce2fa2ec4b6fd4e34e16d0/cat_img/Peter_Jones_I_Hip_Hop_Kids_Collection_I_Matte_Finished_I_Computer_Gaming_Glasses_I_For_Girls_I_Age_Group_6_12__1008RD__C0NAHV16QA_2025-07-17_2.jpg",
-            "https://d1311wbk6unapo.cloudfront.net/NushopCatalogue/tr:f-webp,w-1200,fo-auto/65ce2fa2ec4b6fd4e34e16d0/cat_img/Peter_Jones_I_Hip_Hop_Kids_Collection_I_Matte_Finished_I_Computer_Gaming_Glasses_I_For_Girls_I_Age_Group_6_12__1008RD__AEQ3VJNQB5_2025-07-17_1.jpg",
-            "https://d1311wbk6unapo.cloudfront.net/NushopCatalogue/tr:f-webp,w-1200,fo-auto/65ce2fa2ec4b6fd4e34e16d0/cat_img/Peter_Jones_I_Hip_Hop_Kids_Collection_I_Matte_Finished_I_Computer_Gaming_Glasses_I_For_Girls_I_Age_Group_6_12__1008RD__8OTA7KJ5F1_2025-07-17_3.jpg",
-            "https://d1311wbk6unapo.cloudfront.net/NushopCatalogue/tr:f-webp,w-1200,fo-auto/65ce2fa2ec4b6fd4e34e16d0/cat_img/Peter_Jones_I_Hip_Hop_Kids_Collection_I_Matte_Finished_I_Computer_Gaming_Glasses_I_For_Girls_I_Age_Group_6_12__1008RD__F7ZJVYKHOG_2025-07-17_4.jpg"
-          ]
-        },
-        {
-          "id": "var-egk1-2",
-          "colorName": "Candy Pink & Purple",
-          "colorHex": "#E056FD",
-          "frameColor": "Pink / Violet",
-          "lensColor": "Clear Optical Demo",
-          "sku": "SL-EG-KID-FLX01-PNK",
-          "stock": 18,
-          "images": [
-            "https://d1311wbk6unapo.cloudfront.net/NushopCatalogue/tr:f-webp,w-1200,fo-auto/65ce2fa2ec4b6fd4e34e16d0/cat_img/Peter_Jones_I_Hip_Hop_Kids_Collection_I_Matte_Finished_I_Computer_Gaming_Glasses_I_For_Girls_I_Age_Group_6_12__1008RD__C0NAHV16QA_2025-07-17_2.jpg",
-            "https://d1311wbk6unapo.cloudfront.net/NushopCatalogue/tr:f-webp,w-1200,fo-auto/65ce2fa2ec4b6fd4e34e16d0/cat_img/Peter_Jones_I_Hip_Hop_Kids_Collection_I_Matte_Finished_I_Computer_Gaming_Glasses_I_For_Girls_I_Age_Group_6_12__1008RD__AEQ3VJNQB5_2025-07-17_1.jpg",
-            "https://d1311wbk6unapo.cloudfront.net/NushopCatalogue/tr:f-webp,w-1200,fo-auto/65ce2fa2ec4b6fd4e34e16d0/cat_img/Peter_Jones_I_Hip_Hop_Kids_Collection_I_Matte_Finished_I_Computer_Gaming_Glasses_I_For_Girls_I_Age_Group_6_12__1008RD__8OTA7KJ5F1_2025-07-17_3.jpg",
-            "https://d1311wbk6unapo.cloudfront.net/NushopCatalogue/tr:f-webp,w-1200,fo-auto/65ce2fa2ec4b6fd4e34e16d0/cat_img/Peter_Jones_I_Hip_Hop_Kids_Collection_I_Matte_Finished_I_Computer_Gaming_Glasses_I_For_Girls_I_Age_Group_6_12__1008RD__F7ZJVYKHOG_2025-07-17_4.jpg"
-          ]
-        }
-      ],
+      "variants": [],
       "rating": 4.9,
       "reviewsCount": 78,
       "createdAt": "2026-09-13T15:32:17.489Z"
